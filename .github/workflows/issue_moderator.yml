@@ -1,0 +1,160 @@
+name: Issue Comment Moderator
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: issue-moderator-${{ github.event.issue.number }}-${{ github.actor }}
+  cancel-in-progress: false
+
+jobs:
+  moderate-comment:
+    name: Moderate Slash Command & Contributor Etiquette
+    runs-on: ubuntu-latest
+    # Do not run on pull request comments, only issue discussions
+    if: ${{ !github.event.issue.pull_request }}
+    steps:
+      - name: Intercept & Educate on Slash Commands
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comment = context.payload.comment;
+            const issue = context.payload.issue;
+            const commenter = comment.user.login;
+
+            // 1. Ignore bots and repository maintainers/collaborators
+            if (comment.user.type === 'Bot') {
+              console.log(`Skipping bot comment by ${commenter}`);
+              return;
+            }
+
+            const privilegedRoles = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            if (privilegedRoles.includes(comment.author_association)) {
+              console.log(`Skipping maintainer/collaborator comment by ${commenter} (${comment.author_association})`);
+              return;
+            }
+
+            // 2. Detect unhandled bot commands (/assign, /claim, .take, etc.)
+            const body = comment.body.trim();
+            const slashCommandPattern = /(^|\s)[\/!\.](assign|claim|take|assign-me|wip)(\b|\s|$)/i;
+            const match = body.match(slashCommandPattern);
+
+            if (!match) {
+              // Not a slash command; let normal conversation proceed
+              return;
+            }
+
+            const matchedCommand = match[0].trim();
+            console.log(`Detected unhandled command "${matchedCommand}" from @${commenter} on Issue #${issue.number}`);
+
+            // 3. Prevent duplicate notifications: Check if bot already educated this user in this issue
+            const existingComments = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              per_page: 50
+            });
+
+            const alreadyEducated = existingComments.data.some(c =>
+              c.user?.type === 'Bot' &&
+              c.body?.includes(`@${commenter}`) &&
+              c.body?.includes('RoomMate does not use automated slash-command bots')
+            );
+
+            // 4. Acknowledge with an 'eyes' reaction and minimize comment as OFF_TOPIC
+            try {
+              await github.rest.reactions.createForIssueComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: comment.id,
+                content: 'eyes'
+              });
+            } catch (err) {
+              console.warn('Could not add reaction:', err.message);
+            }
+
+            try {
+              if (comment.node_id) {
+                await github.graphql(`
+                  mutation MinimizeComment($id: ID!) {
+                    minimizeComment(input: { subjectId: $id, classifier: OFF_TOPIC }) {
+                      minimizedComment {
+                        isMinimized
+                      }
+                    }
+                  }
+                `, { id: comment.node_id });
+                console.log(`Minimized comment ${comment.id} as OFF_TOPIC`);
+              }
+            } catch (err) {
+              console.warn('Could not minimize comment via GraphQL:', err.message);
+            }
+
+            if (alreadyEducated) {
+              console.log(`@${commenter} has already received an educational notice on this issue. Skipping comment creation.`);
+              return;
+            }
+
+            // 5. Check if user already has assigned open issues (Workload / Fair Play rule)
+            let activeAssignedIssues = [];
+            try {
+              const userAssignedRes = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                assignee: commenter,
+                per_page: 10
+              });
+              // Filter out PRs if any returned
+              activeAssignedIssues = (userAssignedRes.data || []).filter(item => !item.pull_request);
+            } catch (err) {
+              console.warn('Could not fetch user assigned issues:', err.message);
+            }
+
+            let assignmentNotice = '';
+            if (activeAssignedIssues.length > 0) {
+              const issuesList = activeAssignedIssues
+                .map(i => `- #${i.number}: "${i.title}"`)
+                .join('\n');
+              assignmentNotice = `> [!WARNING]\n> **Active Assignment Detected**:\n> You are currently assigned to:\n${issuesList}\n>\n> To keep opportunities fair for all WoCS participants, please complete your active issue and have your PR reviewed and merged before claiming another task.`;
+            }
+
+            // 6. Post friendly, maintainer-grade educational comment
+            const lines = [
+              `👋 Hi @${commenter}, welcome to **RoomMate**!`,
+              '',
+              `We noticed you commented \`${matchedCommand}\`. Please note that **RoomMate does not use automated slash-command bots for issue assignments.**`,
+              '',
+              '### 📋 Contribution Etiquette & Rules:',
+              '1. **Fair Allocation (1 Issue at a Time)**: To ensure all community and WoCS contributors have an equal opportunity, each contributor can only work on **one issue at a time** until their PR is reviewed, approved, and merged.',
+              '2. **How to Request Assignment**: Please comment below sharing a brief (1–2 sentence) overview of your proposed approach or how you plan to tackle this task. Maintainers will review and assign you manually.',
+              `3. **Thread Cleanliness**: Please feel free to delete your \`${matchedCommand}\` comment (we have minimized it as off-topic in the meantime) so that the issue discussion remains clear and easy to follow for others.`,
+              ''
+            ];
+
+            if (assignmentNotice) {
+              lines.push(assignmentNotice, '');
+            }
+
+            lines.push(
+              '📖 For local setup, coding rules, and conventions, please check our [Contributing Guide](https://github.com/souravseal99/RoomMate/blob/develop/CONTRIBUTING.md).',
+              '',
+              'Thank you for your enthusiasm and understanding! 🏡✨'
+            );
+
+            const responseBody = lines.join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: responseBody
+            });
+
+            console.log(`Posted graceful educational notice to @${commenter} on Issue #${issue.number}`);

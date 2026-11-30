@@ -1,0 +1,118 @@
+name: Sweep Slash Command Spam
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (simulate without modifying/minimizing comments)"
+        type: boolean
+        required: true
+        default: false
+      issue_number:
+        description: "Target specific issue number (leave 0 to scan all open issues)"
+        type: string
+        required: false
+        default: "0"
+      action_type:
+        description: "Action to take on slash command spam"
+        type: choice
+        required: true
+        default: "minimize"
+        options:
+          - minimize
+          - delete
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sweep-spam:
+    name: Sweep Unhandled Slash Commands
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan & Moderate Comments
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
+            const targetIssueStr = (context.payload.inputs?.issue_number || '0').trim();
+            const actionType = context.payload.inputs?.action_type || 'minimize';
+            const targetIssueNum = parseInt(targetIssueStr, 10);
+
+            console.log(`🧹 Running Slash Spam Sweeper (dry_run: ${dryRun}, targetIssue: ${targetIssueNum || 'ALL'}, action: ${actionType})`);
+
+            // Fetch target issues
+            let issuesToScan = [];
+            if (targetIssueNum > 0) {
+              const res = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: targetIssueNum
+              });
+              if (!res.data.pull_request) {
+                issuesToScan.push(res.data);
+              }
+            } else {
+              const res = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                per_page: 100
+              });
+              issuesToScan = res.data.filter(i => !i.pull_request);
+            }
+
+            console.log(`Found ${issuesToScan.length} issue(s) to inspect.`);
+
+            const slashPattern = /^\s*[\/!\.](assign|claim|take|assign-me|wip)\b/i;
+            const privilegedRoles = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            let spamCount = 0;
+
+            for (const issue of issuesToScan) {
+              const commentsRes = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                per_page: 100
+              });
+
+              for (const comment of commentsRes.data) {
+                if (comment.user?.type === 'Bot') continue;
+                if (privilegedRoles.includes(comment.author_association)) continue;
+
+                const body = comment.body.trim();
+                if (slashPattern.test(body)) {
+                  spamCount++;
+                  console.log(`[SPAM FOUND] Issue #${issue.number} | Comment ID ${comment.id} by @${comment.user.login}: "${body}"`);
+
+                  if (!dryRun) {
+                    if (actionType === 'delete') {
+                      await github.rest.issues.deleteComment({
+                        owner: context.repo.owner,
+                        repo: context.repo.repo,
+                        comment_id: comment.id
+                      });
+                      console.log(`  -> Deleted comment ${comment.id}`);
+                    } else {
+                      if (comment.node_id) {
+                        await github.graphql(`
+                          mutation MinimizeComment($id: ID!) {
+                            minimizeComment(input: { subjectId: $id, classifier: OFF_TOPIC }) {
+                              minimizedComment {
+                                isMinimized
+                              }
+                            }
+                          }
+                        `, { id: comment.node_id });
+                        console.log(`  -> Minimized comment ${comment.id} as OFF_TOPIC`);
+                      }
+                    }
+                  } else {
+                    console.log(`  -> [DRY RUN] Would ${actionType} comment ${comment.id}`);
+                  }
+                }
+              }
+            }
+
+            console.log(`\n🎉 Sweep Complete! Processed ${spamCount} spam comment(s).`);
