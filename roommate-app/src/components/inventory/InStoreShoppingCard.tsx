@@ -1,4 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { ShoppingCart, Users, Share2, ShoppingBag, Trash2, Plus, CheckCircle2 } from 'lucide-react';
 import type { ShoppingCartItem } from '@/types/inventoryTypes';
 import { toast } from 'sonner';
@@ -7,6 +10,21 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+
+const checkoutSchema = z.object({
+  receiptTotal: z.coerce.number().positive('Enter a valid receipt total').finite(),
+  receiptDescription: z.string().trim().min(1, 'Enter a description for this grocery expense').max(200),
+  splitMode: z.enum(['EQUAL', 'CUSTOM']),
+  selectedSplitMemberIds: z.array(z.string()),
+}).refine(
+  (values) => values.splitMode !== 'CUSTOM' || values.selectedSplitMemberIds.length > 0,
+  {
+    message: 'Select at least one household member to split this expense',
+    path: ['selectedSplitMemberIds'],
+  },
+);
+
+type CheckoutFormInput = z.input<typeof checkoutSchema>;
 
 interface InStoreShoppingCardProps {
   cartItems: ShoppingCartItem[];
@@ -36,12 +54,25 @@ export function InStoreShoppingCard({
   // Local state for checked/crossed off items during shopping run
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [inlineInput, setInlineInput] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [receiptTotal, setReceiptTotal] = useState('');
-  const [receiptDescription, setReceiptDescription] = useState('Weekly Grocery Run');
-  const [splitMode, setSplitMode] = useState<'EQUAL' | 'CUSTOM'>('EQUAL');
-  const [selectedSplitMemberIds, setSelectedSplitMemberIds] = useState<string[]>([]);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutFormInput, unknown, z.output<typeof checkoutSchema>>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      receiptTotal: '',
+      receiptDescription: 'Weekly Grocery Run',
+      splitMode: 'EQUAL',
+      selectedSplitMemberIds: [],
+    },
+  });
+  const splitMode = watch('splitMode');
+  const selectedSplitMemberIds = watch('selectedSplitMemberIds');
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -63,87 +94,44 @@ export function InStoreShoppingCard({
     setInlineInput('');
   };
 
-  // Simulated average staple price for realistic flatmate ledger totals
-  const estimatedTotal = useMemo(() => {
-    if (cartItems.length === 0) return 0;
-    // Weighted estimated calculation
-    return cartItems.reduce((acc, item) => {
-      const unitEst = item.itemName.toLowerCase().includes('coffee')
-        ? 14.5
-        : item.itemName.toLowerCase().includes('oil')
-          ? 12.99
-          : item.itemName.toLowerCase().includes('paper')
-            ? 18.0
-            : item.itemName.toLowerCase().includes('soap')
-              ? 5.2
-              : item.itemName.toLowerCase().includes('egg')
-                ? 4.5
-                : 3.89;
-      return acc + unitEst * (item.quantity || 1);
-    }, 0);
-  }, [cartItems]);
-
-  const splitPerPerson = memberCount > 0 ? (estimatedTotal / memberCount).toFixed(2) : '0.00';
-
   const itemsToCheckout = checkedIds.size > 0
     ? cartItems.filter((item) => checkedIds.has(item.shoppingCartId))
     : cartItems;
-  const checkoutEstimate = itemsToCheckout.reduce((total, item) => {
-    const unitEst = item.itemName.toLowerCase().includes('coffee') ? 14.5
-      : item.itemName.toLowerCase().includes('oil') ? 12.99
-        : item.itemName.toLowerCase().includes('paper') ? 18
-          : item.itemName.toLowerCase().includes('soap') ? 5.2
-            : item.itemName.toLowerCase().includes('egg') ? 4.5 : 3.89;
-    return total + unitEst * (item.quantity || 1);
-  }, 0);
 
   const openCheckout = () => {
     if (!itemsToCheckout.length) {
       toast.info('Your cart is empty');
       return;
     }
-    setReceiptTotal(checkoutEstimate.toFixed(2));
-    setReceiptDescription('Weekly Grocery Run');
-    setSplitMode('EQUAL');
-    setSelectedSplitMemberIds(members.map((member) => member.userId));
+    reset({
+      receiptTotal: '',
+      receiptDescription: 'Weekly Grocery Run',
+      splitMode: 'EQUAL',
+      selectedSplitMemberIds: [],
+    });
     setIsCheckoutOpen(true);
   };
 
-  const handleBulkCheckout = async () => {
-    const amount = Number(receiptTotal);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Enter a valid receipt total');
-      return;
-    }
-    if (splitMode === 'CUSTOM' && selectedSplitMemberIds.length === 0) {
-      toast.error('Select at least one household member to split this expense');
-      return;
-    }
-    if (!receiptDescription.trim()) {
-      toast.error('Enter a description for this grocery expense');
-      return;
-    }
-    setIsSubmitting(true);
+  const handleBulkCheckout = async (values: z.output<typeof checkoutSchema>) => {
     try {
       await onCheckout(
         itemsToCheckout.map((item) => item.shoppingCartId),
-        amount,
-        receiptDescription.trim(),
-        splitMode === 'CUSTOM' ? selectedSplitMemberIds : undefined,
+        values.receiptTotal,
+        values.receiptDescription,
+        values.splitMode === 'CUSTOM' ? values.selectedSplitMemberIds : undefined,
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
+      reset();
       toast.success(`Checked out ${itemsToCheckout.length} item(s). Expense logged and pantry restocked.`);
     } catch {
       toast.error('Checkout failed. Please try again.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleShareList = async () => {
     const listText = cartItems.map((item) => `• ${item.itemName} (x${item.quantity})`).join('\n');
-    const shareMessage = `${householdName} Grocery List:\n${listText}\n\nEstimated Total: $${estimatedTotal.toFixed(2)}`;
+    const shareMessage = `${householdName} Grocery List:\n${listText}`;
 
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(shareMessage);
@@ -275,23 +263,21 @@ export function InStoreShoppingCard({
           </Button>
         </form>
 
-        {/* Communal Split Summary */}
+        {/* Checkout Summary */}
         <div className="p-4 bg-muted/30 border-t border-border/70 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Estimated Total:</span>
-            <span className="font-bold text-foreground text-sm">${estimatedTotal.toFixed(2)}</span>
+            <span className="text-muted-foreground">Items selected for checkout:</span>
+            <span className="font-bold text-foreground text-sm">{itemsToCheckout.length} / {cartItems.length}</span>
           </div>
-
           <div className="p-2.5 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-primary" />
-              <span className="text-muted-foreground">{memberCount}-Way Flatmate Split:</span>
+              <span className="text-muted-foreground">Expense split:</span>
             </div>
-            <span className="font-semibold text-primary">${splitPerPerson} / flatmate</span>
+            <span className="font-semibold text-primary">Confirmed at checkout</span>
           </div>
-
           <p className="text-[10px] text-muted-foreground italic text-center">
-            Auto-split to {householdName} Ledger upon checkout
+            Enter the actual receipt total before recording the shared expense.
           </p>
         </div>
 
@@ -304,7 +290,7 @@ export function InStoreShoppingCard({
             className="w-full min-h-[44px] rounded-xl font-bold text-xs sm:text-sm gap-2"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Check Out Cart (${checkoutEstimate.toFixed(2)})</span>
+            <span>Check Out Cart</span>
           </Button>
 
           <Button
@@ -340,17 +326,19 @@ export function InStoreShoppingCard({
             </div>
             <label className="block space-y-1.5 text-sm font-medium">
               Receipt total
-              <Input type="number" min="0.01" step="0.01" value={receiptTotal} onChange={(event) => setReceiptTotal(event.target.value)} required />
+              <Input type="number" min="0.01" step="0.01" {...register('receiptTotal')} required />
+              {errors.receiptTotal?.message && <p role="alert" className="text-xs text-destructive">{errors.receiptTotal.message}</p>}
             </label>
             <label className="block space-y-1.5 text-sm font-medium">
               Expense description
-              <Input value={receiptDescription} maxLength={200} onChange={(event) => setReceiptDescription(event.target.value)} required />
+              <Input maxLength={200} {...register('receiptDescription')} required />
+              {errors.receiptDescription?.message && <p role="alert" className="text-xs text-destructive">{errors.receiptDescription.message}</p>}
             </label>
             <div className="space-y-2">
               <p className="text-sm font-medium">Expense split</p>
               <div className="flex gap-2">
-                <Button type="button" size="sm" variant={splitMode === 'EQUAL' ? 'default' : 'outline'} onClick={() => setSplitMode('EQUAL')}>Split equally</Button>
-                <Button type="button" size="sm" variant={splitMode === 'CUSTOM' ? 'default' : 'outline'} onClick={() => setSplitMode('CUSTOM')}>Choose members</Button>
+                <Button type="button" size="sm" variant={splitMode === 'EQUAL' ? 'default' : 'outline'} onClick={() => setValue('splitMode', 'EQUAL', { shouldValidate: true })}>Split equally</Button>
+                <Button type="button" size="sm" variant={splitMode === 'CUSTOM' ? 'default' : 'outline'} onClick={() => setValue('splitMode', 'CUSTOM', { shouldValidate: true })}>Choose members</Button>
               </div>
               {splitMode === 'CUSTOM' && (
                 <div className="max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-2">
@@ -359,11 +347,12 @@ export function InStoreShoppingCard({
                       <input
                         type="checkbox"
                         checked={selectedSplitMemberIds.includes(member.userId)}
-                        onChange={(event) => setSelectedSplitMemberIds((current) =>
-                          event.target.checked
-                            ? [...current, member.userId]
-                            : current.filter((id) => id !== member.userId)
-                        )}
+                        onChange={(event) => {
+                          const nextIds = event.target.checked
+                            ? [...selectedSplitMemberIds, member.userId]
+                            : selectedSplitMemberIds.filter((id) => id !== member.userId);
+                          setValue('selectedSplitMemberIds', nextIds, { shouldValidate: true });
+                        }}
                       />
                       {member.name}
                     </label>
@@ -375,10 +364,11 @@ export function InStoreShoppingCard({
                   ? `Split equally across all ${memberCount} household members.`
                   : `Split the receipt across ${selectedSplitMemberIds.length} selected member(s).`}
               </p>
+              {errors.selectedSplitMemberIds?.message && <p role="alert" className="text-xs text-destructive">{errors.selectedSplitMemberIds.message}</p>}
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" className="flex-1" disabled={isSubmitting} onClick={() => setIsCheckoutOpen(false)}>Cancel</Button>
-              <Button type="button" className="flex-1" disabled={isSubmitting || !receiptTotal || !receiptDescription.trim()} onClick={handleBulkCheckout}>
+              <Button type="button" className="flex-1" disabled={isSubmitting} onClick={handleSubmit(handleBulkCheckout)}>
                 {isSubmitting ? 'Checking out…' : 'Confirm checkout'}
               </Button>
             </div>
