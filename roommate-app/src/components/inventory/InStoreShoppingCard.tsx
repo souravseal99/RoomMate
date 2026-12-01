@@ -14,10 +14,11 @@ interface InStoreShoppingCardProps {
   shopperName?: string;
   shopperInitials?: string;
   memberCount?: number;
+  members?: Array<{ userId: string; name: string }>;
   isLoading?: boolean;
   onDeleteItem: (cartItemId: string) => void;
   onInlineAddItem: (name: string, quantity: number) => void;
-  onCheckout: (purchasedItemIds: string[], amount: number, description: string) => Promise<void>;
+  onCheckout: (purchasedItemIds: string[], amount: number, description: string, splitWithMemberIds?: string[]) => Promise<void>;
 }
 
 export function InStoreShoppingCard({
@@ -26,6 +27,7 @@ export function InStoreShoppingCard({
   shopperName = 'Sarah',
   shopperInitials = 'SL',
   memberCount = 4,
+  members = [],
   isLoading = false,
   onDeleteItem,
   onInlineAddItem,
@@ -38,6 +40,8 @@ export function InStoreShoppingCard({
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [receiptTotal, setReceiptTotal] = useState('');
   const [receiptDescription, setReceiptDescription] = useState('Weekly Grocery Run');
+  const [splitMode, setSplitMode] = useState<'EQUAL' | 'CUSTOM'>('EQUAL');
+  const [selectedSplitMemberIds, setSelectedSplitMemberIds] = useState<string[]>([]);
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -100,6 +104,8 @@ export function InStoreShoppingCard({
     }
     setReceiptTotal(checkoutEstimate.toFixed(2));
     setReceiptDescription('Weekly Grocery Run');
+    setSplitMode('EQUAL');
+    setSelectedSplitMemberIds(members.map((member) => member.userId));
     setIsCheckoutOpen(true);
   };
 
@@ -107,6 +113,10 @@ export function InStoreShoppingCard({
     const amount = Number(receiptTotal);
     if (!Number.isFinite(amount) || amount <= 0) {
       toast.error('Enter a valid receipt total');
+      return;
+    }
+    if (splitMode === 'CUSTOM' && selectedSplitMemberIds.length === 0) {
+      toast.error('Select at least one household member to split this expense');
       return;
     }
     if (!receiptDescription.trim()) {
@@ -119,6 +129,7 @@ export function InStoreShoppingCard({
         itemsToCheckout.map((item) => item.shoppingCartId),
         amount,
         receiptDescription.trim(),
+        splitMode === 'CUSTOM' ? selectedSplitMemberIds : undefined,
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
@@ -335,7 +346,36 @@ export function InStoreShoppingCard({
               Expense description
               <Input value={receiptDescription} maxLength={200} onChange={(event) => setReceiptDescription(event.target.value)} required />
             </label>
-            <p className="text-xs text-muted-foreground">The expense will be split equally across household members. You can edit individual shares later in the expense ledger.</p>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Expense split</p>
+              <div className="flex gap-2">
+                <Button type="button" size="sm" variant={splitMode === 'EQUAL' ? 'default' : 'outline'} onClick={() => setSplitMode('EQUAL')}>Split equally</Button>
+                <Button type="button" size="sm" variant={splitMode === 'CUSTOM' ? 'default' : 'outline'} onClick={() => setSplitMode('CUSTOM')}>Choose members</Button>
+              </div>
+              {splitMode === 'CUSTOM' && (
+                <div className="max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-2">
+                  {members.map((member) => (
+                    <label key={member.userId} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={selectedSplitMemberIds.includes(member.userId)}
+                        onChange={(event) => setSelectedSplitMemberIds((current) =>
+                          event.target.checked
+                            ? [...current, member.userId]
+                            : current.filter((id) => id !== member.userId)
+                        )}
+                      />
+                      {member.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {splitMode === 'EQUAL'
+                  ? `Split equally across all ${memberCount} household members.`
+                  : `Split the receipt across ${selectedSplitMemberIds.length} selected member(s).`}
+              </p>
+            </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" className="flex-1" disabled={isSubmitting} onClick={() => setIsCheckoutOpen(false)}>Cancel</Button>
               <Button type="button" className="flex-1" disabled={isSubmitting || !receiptTotal || !receiptDescription.trim()} onClick={handleBulkCheckout}>
