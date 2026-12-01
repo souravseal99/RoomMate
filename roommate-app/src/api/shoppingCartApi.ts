@@ -38,6 +38,7 @@ export const shoppingCartApi = () => {
     purchasedItemIds: string[];
     amount: number;
     description: string;
+    splitWithMemberIds?: string[];
   }) => {
     const res = await api.post(`/shopping-cart/checkout/${householdId}`, payload);
     return res?.data || res;
