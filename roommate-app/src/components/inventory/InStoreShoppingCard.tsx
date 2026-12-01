@@ -17,7 +17,7 @@ interface InStoreShoppingCardProps {
   isLoading?: boolean;
   onDeleteItem: (cartItemId: string) => void;
   onInlineAddItem: (name: string, quantity: number) => void;
-  onCheckout: (purchasedItemIds: string[]) => void;
+  onCheckout: (purchasedItemIds: string[], amount: number, description: string) => Promise<void>;
 }
 
 export function InStoreShoppingCard({
@@ -35,6 +35,9 @@ export function InStoreShoppingCard({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [inlineInput, setInlineInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [receiptTotal, setReceiptTotal] = useState('');
+  const [receiptDescription, setReceiptDescription] = useState('Weekly Grocery Run');
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -78,23 +81,48 @@ export function InStoreShoppingCard({
 
   const splitPerPerson = memberCount > 0 ? (estimatedTotal / memberCount).toFixed(2) : '0.00';
 
-  const handleBulkCheckout = async () => {
-    if (cartItems.length === 0) {
+  const itemsToCheckout = checkedIds.size > 0
+    ? cartItems.filter((item) => checkedIds.has(item.shoppingCartId))
+    : cartItems;
+  const checkoutEstimate = itemsToCheckout.reduce((total, item) => {
+    const unitEst = item.itemName.toLowerCase().includes('coffee') ? 14.5
+      : item.itemName.toLowerCase().includes('oil') ? 12.99
+        : item.itemName.toLowerCase().includes('paper') ? 18
+          : item.itemName.toLowerCase().includes('soap') ? 5.2
+            : item.itemName.toLowerCase().includes('egg') ? 4.5 : 3.89;
+    return total + unitEst * (item.quantity || 1);
+  }, 0);
+
+  const openCheckout = () => {
+    if (!itemsToCheckout.length) {
       toast.info('Your cart is empty');
       return;
     }
+    setReceiptTotal(checkoutEstimate.toFixed(2));
+    setReceiptDescription('Weekly Grocery Run');
+    setIsCheckoutOpen(true);
+  };
 
+  const handleBulkCheckout = async () => {
+    const amount = Number(receiptTotal);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('Enter a valid receipt total');
+      return;
+    }
+    if (!receiptDescription.trim()) {
+      toast.error('Enter a description for this grocery expense');
+      return;
+    }
     setIsSubmitting(true);
     try {
-      // If some items are checked, checkout checked items; otherwise checkout all
-      const itemsToCheckout =
-        checkedIds.size > 0 ? Array.from(checkedIds) : cartItems.map((item) => item.shoppingCartId);
-
-      await onCheckout(itemsToCheckout);
-      setCheckedIds(new Set());
-      toast.success(
-        `Checked out ${itemsToCheckout.length} item${itemsToCheckout.length > 1 ? 's' : ''}! Pantry restocked.`
+      await onCheckout(
+        itemsToCheckout.map((item) => item.shoppingCartId),
+        amount,
+        receiptDescription.trim(),
       );
+      setCheckedIds(new Set());
+      setIsCheckoutOpen(false);
+      toast.success(`Checked out ${itemsToCheckout.length} item(s). Expense logged and pantry restocked.`);
     } catch {
       toast.error('Checkout failed. Please try again.');
     } finally {
@@ -261,11 +289,11 @@ export function InStoreShoppingCard({
           <Button
             type="button"
             disabled={cartItems.length === 0 || isSubmitting}
-            onClick={handleBulkCheckout}
+            onClick={openCheckout}
             className="w-full min-h-[44px] rounded-xl font-bold text-xs sm:text-sm gap-2"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Checkout Selected & Restock (${estimatedTotal.toFixed(2)})</span>
+            <span>Check Out Cart (${checkoutEstimate.toFixed(2)})</span>
           </Button>
 
           <Button
@@ -279,6 +307,44 @@ export function InStoreShoppingCard({
           </Button>
         </div>
       </Card>
+      {isCheckoutOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3" role="presentation">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grocery-checkout-title"
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl space-y-4"
+          >
+            <div className="space-y-1">
+              <h3 id="grocery-checkout-title" className="text-lg font-bold">Complete grocery checkout</h3>
+              <p className="text-sm text-muted-foreground">{itemsToCheckout.length} selected item(s) will be restocked and removed from the cart.</p>
+            </div>
+            <div className="rounded-xl bg-muted/50 p-3 text-sm space-y-1">
+              {itemsToCheckout.map((item) => (
+                <div key={item.shoppingCartId} className="flex justify-between gap-3">
+                  <span>{item.itemName} × {item.quantity}</span>
+                  <span className="text-muted-foreground">Restock</span>
+                </div>
+              ))}
+            </div>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Receipt total
+              <Input type="number" min="0.01" step="0.01" value={receiptTotal} onChange={(event) => setReceiptTotal(event.target.value)} required />
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Expense description
+              <Input value={receiptDescription} maxLength={200} onChange={(event) => setReceiptDescription(event.target.value)} required />
+            </label>
+            <p className="text-xs text-muted-foreground">The expense will be split equally across household members. You can edit individual shares later in the expense ledger.</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="flex-1" disabled={isSubmitting} onClick={() => setIsCheckoutOpen(false)}>Cancel</Button>
+              <Button type="button" className="flex-1" disabled={isSubmitting || !receiptTotal || !receiptDescription.trim()} onClick={handleBulkCheckout}>
+                {isSubmitting ? 'Checking out…' : 'Confirm checkout'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
     </aside>
   );
 }
