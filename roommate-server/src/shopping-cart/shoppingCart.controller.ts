@@ -7,8 +7,8 @@ import { getUserFromRequestBody } from "@common/utils/utils";
 export class ShoppingCartController {
   static async create(request: Request, response: Response) {
     const { itemName, quantity, householdId } = request.body;
-    const createCartItemRequest: CreateCartItemRequest = { itemName, quantity, householdId };
-    const { status, message, data } = await ShoppingCartService.create(createCartItemRequest);
+    const createCartItemPayload: CreateCartItemRequest = { itemName, quantity, householdId };
+    const { status, message, data } = await ShoppingCartService.create(createCartItemPayload);
     return response.status(status).json({ message, data });
   }
 
@@ -22,8 +22,8 @@ export class ShoppingCartController {
     const { userId } = getUserFromRequestBody(request);
     const { cartItemId } = request.params as { cartItemId: string };
     const { quantity } = request.body;
-    const updateCartItemRequest: UpdateCartItemRequest = { quantity };
-    const { status, message, data } = await ShoppingCartService.update(cartItemId, updateCartItemRequest, userId);
+    const updateCartItemPayload: UpdateCartItemRequest = { quantity };
+    const { status, message, data } = await ShoppingCartService.update(cartItemId, updateCartItemPayload, userId);
     return response.status(status).json({ message, data });
   }
 
