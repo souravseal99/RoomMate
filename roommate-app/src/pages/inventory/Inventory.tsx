@@ -122,11 +122,13 @@ export default function Inventory() {
   };
 
   // Bulk Checkout handler
-  const handleCheckout = async (purchasedItemIds: string[]) => {
+  const handleCheckout = async (purchasedItemIds: string[], amount: number, description: string) => {
     if (!householdId) return;
     await checkoutCartMutation.mutateAsync({
       householdId,
       purchasedItemIds,
+      amount,
+      description,
     });
   };
 
