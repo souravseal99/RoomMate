@@ -150,8 +150,14 @@ Running `npm run db:seed` provisions realistic multi-tenant data with pre-calcul
 ### 1. Find or Open an Issue
 
 - Browse open [GitHub Issues](https://github.com/souravseal99/RoomMate/issues).
-- Look for issues labeled **`good first issue`** or **`help wanted`**.
-- Leave a comment indicating you would like to work on it before starting to prevent duplicate efforts.
+- Look for issues labeled with level tags (e.g. `level 1`, `level 2`, `level 3`), **`good first issue`**, or **`help wanted`**.
+
+#### 📌 Issue Assignment & Anti-Spam Policy
+
+- 🚫 **No Bot Slash Commands**: Please do **not** comment `/assign`, `/claim`, or `.take`. RoomMate does **not** use automated bot assignments; slash commands are unrecognized and clutter the discussion threads.
+- 🎯 **Fair Allocation (1 Issue at a Time)**: To ensure all community and open-source participants (e.g., WoCS) have equal opportunities, each contributor may work on **only one issue at a time**. You must complete your assigned issue and have your PR reviewed, approved, and merged before claiming another task.
+- 💬 **How to Request Assignment**: Leave a friendly comment explaining that you would like to work on the issue, along with a brief (1–2 sentence) overview of your proposed solution or implementation strategy. A repository maintainer will review and assign you manually.
+- 🧹 **Thread Cleanliness**: If you accidentally posted an `/assign` comment, please delete it to keep discussion threads clean and prevent other contributors from getting confused.
 
 ### 2. Sync with Latest `develop`
 

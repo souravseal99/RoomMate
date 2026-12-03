@@ -26,10 +26,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
       - name: Filter by path
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
         id: filter
         with:
-          base: ${{ github.ref_name }}
           filters: |
             app:
               - 'roommate-app/**'

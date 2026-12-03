@@ -1,0 +1,288 @@
+name: Issue Comment Moderator
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: issue-moderator-${{ github.event.issue.number }}-${{ github.actor }}
+  cancel-in-progress: false
+
+jobs:
+  moderate-comment:
+    name: Moderate Slash Command & Contributor Etiquette
+    runs-on: ubuntu-latest
+    # Do not run on pull request comments, only issue discussions
+    if: ${{ !github.event.issue.pull_request }}
+    steps:
+      - name: Intercept Slash Commands & Handle Maintainer Onboarding
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comment = context.payload.comment;
+            const issue = context.payload.issue;
+            const commenter = comment.user.login;
+            const body = comment.body.trim();
+
+            // Ignore bots
+            if (comment.user.type === 'Bot') {
+              console.log(`Skipping bot comment by ${commenter}`);
+              return;
+            }
+
+            const isOwner = commenter === context.repo.owner || comment.author_association === 'OWNER';
+            const privilegedRoles = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
+            // =========================================================================
+            // A. MAINTAINER-ONLY COMMAND: /onboard @username
+            // Only the repository owner has access to execute this command.
+            // =========================================================================
+            if (isOwner && /^\s*\/onboard\b/i.test(body)) {
+              console.log(`Owner @${commenter} invoked /onboard on Issue #${issue.number}`);
+
+              const onboardRegex = /^\s*\/onboard(?:\s+@?([a-zA-Z0-9_\-]+))?/i;
+              const match = body.match(onboardRegex);
+              let targetUser = match ? match[1] : null;
+
+              // If no username provided directly, look for the most recent contributor comment
+              if (!targetUser) {
+                const issueComments = await github.rest.issues.listComments({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  per_page: 30
+                });
+
+                const applicant = issueComments.data.reverse().find(c =>
+                  c.user?.type !== 'Bot' && !privilegedRoles.includes(c.author_association)
+                );
+
+                if (applicant) {
+                  targetUser = applicant.user.login;
+                  console.log(`Auto-detected target contributor from recent comments: @${targetUser}`);
+                }
+              }
+
+              if (!targetUser) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  body: `⚠️ @${commenter}, please specify a contributor username: \`/onboard @username\``
+                });
+                return;
+              }
+
+              // React with rocket to acknowledge maintainer command
+              try {
+                await github.rest.reactions.createForIssueComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: comment.id,
+                  content: 'rocket'
+                });
+              } catch (err) {
+                console.warn('Could not add rocket reaction:', err.message);
+              }
+
+              // Check if user already has assigned open issues in the repo
+              let existingAssigned = [];
+              try {
+                const userIssuesRes = await github.rest.issues.listForRepo({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  state: 'open',
+                  assignee: targetUser,
+                  per_page: 10
+                });
+                existingAssigned = (userIssuesRes.data || []).filter(
+                  i => !i.pull_request && i.number !== issue.number
+                );
+              } catch (err) {
+                console.warn('Could not check user issues:', err.message);
+              }
+
+              // Assign user to the issue
+              try {
+                await github.rest.issues.addAssignees({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  assignees: [targetUser]
+                });
+                console.log(`Successfully assigned @${targetUser} to Issue #${issue.number}`);
+              } catch (assignErr) {
+                console.error(`Failed to assign @${targetUser}:`, assignErr.message);
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  body: `❌ Failed to assign @${targetUser}: ${assignErr.message}`
+                });
+                return;
+              }
+
+              // Build welcome comment matching Sourav's onboarding message
+              let warningSection = '';
+              if (existingAssigned.length > 0) {
+                const list = existingAssigned.map(i => `- #${i.number}`).join('\n');
+                warningSection = `\n> [!NOTE]\n> Contributor is also assigned to active issue(s):\n${list}\n`;
+              }
+
+              const welcomeMessage = [
+                `Hey @${targetUser} , welcome to Roommate and sure, lemme assign this to you. Here in Roommate we do try to follow each and every practice that's industry standard. Please go through (or feed your agent) the [Contribution guidelines](https://github.com/souravseal99/RoomMate/blob/develop/CONTRIBUTING.md) & [README](https://github.com/souravseal99/RoomMate/blob/develop/README.md) to have a really fun experience. As always, please feel free to reach out to me in case of any queries.`,
+                '',
+                `I've added the Roommate board and moved this one to 'TODO' status for you, once you start working on this, you can move the status accordingly 🤜🏼🤛🏼`,
+                warningSection
+              ].filter(Boolean).join('\n');
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: welcomeMessage
+              });
+
+              console.log(`Posted onboarding welcome to @${targetUser} on Issue #${issue.number}`);
+              return;
+            }
+
+            // Skip other maintainer/collaborator comments
+            if (privilegedRoles.includes(comment.author_association)) {
+              console.log(`Skipping maintainer comment by ${commenter} (${comment.author_association})`);
+              return;
+            }
+
+            // =========================================================================
+            // B. UNAUTHORIZED / CONTRIBUTOR SLASH COMMANDS (/assign, /claim, etc.)
+            // =========================================================================
+            const slashCommandPattern = /(^|\s)[\/!\.](assign|claim|take|assign-me|wip|onboard)(\b|\s|$)/i;
+            const match = body.match(slashCommandPattern);
+
+            if (!match) {
+              return;
+            }
+
+            const matchedCommand = match[0].trim();
+            console.log(`Detected unhandled command "${matchedCommand}" from @${commenter} on Issue #${issue.number}`);
+
+            // Acknowledge with an 'eyes' reaction and minimize comment as OFF_TOPIC
+            try {
+              await github.rest.reactions.createForIssueComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: comment.id,
+                content: 'eyes'
+              });
+            } catch (err) {
+              console.warn('Could not add reaction:', err.message);
+            }
+
+            try {
+              if (comment.node_id) {
+                await github.graphql(`
+                  mutation MinimizeComment($id: ID!) {
+                    minimizeComment(input: { subjectId: $id, classifier: OFF_TOPIC }) {
+                      minimizedComment {
+                        isMinimized
+                      }
+                    }
+                  }
+                `, { id: comment.node_id });
+                console.log(`Minimized comment ${comment.id} as OFF_TOPIC`);
+              }
+            } catch (err) {
+              console.warn('Could not minimize comment via GraphQL:', err.message);
+            }
+
+            // If non-owner tried /onboard, reject authorization explicitly
+            if (/^\s*\/onboard\b/i.test(body)) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `🔒 Hi @${commenter}, the \`/onboard\` command is reserved exclusively for repository maintainers. If you would like to work on this issue, please leave a comment with a brief overview of your proposed solution!`
+              });
+              return;
+            }
+
+            // Check if user already received an educational notice on this issue
+            const existingComments = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              per_page: 50
+            });
+
+            const alreadyEducated = existingComments.data.some(c =>
+              c.user?.type === 'Bot' &&
+              c.body?.includes(`@${commenter}`) &&
+              c.body?.includes('RoomMate does not use automated slash-command bots')
+            );
+
+            if (alreadyEducated) {
+              console.log(`@${commenter} has already received an educational notice on this issue. Skipping comment creation.`);
+              return;
+            }
+
+            // Check if user already has assigned open issues (Workload / Fair Play rule)
+            let activeAssignedIssues = [];
+            try {
+              const userAssignedRes = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                assignee: commenter,
+                per_page: 10
+              });
+              activeAssignedIssues = (userAssignedRes.data || []).filter(item => !item.pull_request);
+            } catch (err) {
+              console.warn('Could not fetch user assigned issues:', err.message);
+            }
+
+            let assignmentNotice = '';
+            if (activeAssignedIssues.length > 0) {
+              const issuesList = activeAssignedIssues
+                .map(i => `- #${i.number}`)
+                .join('\n');
+              assignmentNotice = `> [!WARNING]\n> **Active Assignment Detected**:\n> You are currently assigned to:\n${issuesList}\n>\n> To keep opportunities fair for all WoCS participants, please complete your active issue and have your PR reviewed and merged before claiming another task.`;
+            }
+
+            // Post friendly educational notice
+            const lines = [
+              `👋 Hi @${commenter}, welcome to **RoomMate**!`,
+              '',
+              `We noticed you commented \`${matchedCommand}\`. Please note that **RoomMate does not use automated slash-command bots for issue assignments.**`,
+              '',
+              '### 📋 Contribution Etiquette & Rules:',
+              '1. **Fair Allocation (1 Issue at a Time)**: To ensure all community and WoCS contributors have an equal opportunity, each contributor can only work on **one issue at a time** until their PR is reviewed, approved, and merged.',
+              '2. **How to Request Assignment**: Please comment below sharing a brief (1–2 sentence) overview of your proposed approach or how you plan to tackle this task. Maintainers will review and assign you manually.',
+              `3. **Thread Cleanliness**: Please feel free to delete your \`${matchedCommand}\` comment (we have minimized it as off-topic in the meantime) so that the issue discussion remains clear and easy to follow for others.`,
+              ''
+            ];
+
+            if (assignmentNotice) {
+              lines.push(assignmentNotice, '');
+            }
+
+            lines.push(
+              '📖 For local setup, coding rules, and conventions, please check our [Contributing Guide](https://github.com/souravseal99/RoomMate/blob/develop/CONTRIBUTING.md).',
+              '',
+              'Thank you for your enthusiasm and understanding! 🏡✨'
+            );
+
+            const responseBody = lines.join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: responseBody
+            });
+
+            console.log(`Posted graceful educational notice to @${commenter} on Issue #${issue.number}`);
