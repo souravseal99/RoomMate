@@ -130,8 +130,8 @@ jobs:
               // Build welcome comment matching Sourav's onboarding message
               let warningSection = '';
               if (existingAssigned.length > 0) {
-                const list = existingAssigned.map(i => `- #${i.number}: "${i.title}"`).join('\n');
-                warningSection = `\n> [!NOTE]\n> Contributor was also noted on active issue:\n${list}\n`;
+                const list = existingAssigned.map(i => `- #${i.number}`).join('\n');
+                warningSection = `\n> [!NOTE]\n> Contributor is also assigned to active issue(s):\n${list}\n`;
               }
 
               const welcomeMessage = [
@@ -248,7 +248,7 @@ jobs:
             let assignmentNotice = '';
             if (activeAssignedIssues.length > 0) {
               const issuesList = activeAssignedIssues
-                .map(i => `- #${i.number}: "${i.title}"`)
+                .map(i => `- #${i.number}`)
                 .join('\n');
               assignmentNotice = `> [!WARNING]\n> **Active Assignment Detected**:\n> You are currently assigned to:\n${issuesList}\n>\n> To keep opportunities fair for all WoCS participants, please complete your active issue and have your PR reviewed and merged before claiming another task.`;
             }

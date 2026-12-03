@@ -37,8 +37,12 @@ jobs:
           script: |
             const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
             const targetIssueStr = (context.payload.inputs?.issue_number || '0').trim();
+            if (!/^\d+$/.test(targetIssueStr)) {
+              core.setFailed(`Invalid issue_number input "${targetIssueStr}". Expected a non-negative integer.`);
+              return;
+            }
             const actionType = context.payload.inputs?.action_type || 'minimize';
-            const targetIssueNum = parseInt(targetIssueStr, 10);
+            const targetIssueNum = Number(targetIssueStr);
 
             console.log(`🧹 Running Slash Spam Sweeper (dry_run: ${dryRun}, targetIssue: ${targetIssueNum || 'ALL'}, action: ${actionType})`);
 
