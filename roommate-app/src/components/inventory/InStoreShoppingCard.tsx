@@ -110,9 +110,7 @@ export function InStoreShoppingCard({
         itemsToCheckout.map((item) => item.shoppingCartId),
         values.receiptTotal,
         values.receiptDescription,
-        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM
-          ? values.selectedSplitMemberIds
-          : undefined
+        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? values.selectedSplitMemberIds : undefined
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
