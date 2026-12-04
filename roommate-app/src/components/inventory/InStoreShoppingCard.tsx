@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ShoppingCart, Users, Share2, ShoppingBag, Trash2, Plus, CheckCircle2 } from 'lucide-react';
 import type { ShoppingCartItem } from '@/types/inventoryTypes';
 import { toast } from 'sonner';
@@ -7,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { EXPENSE_SPLIT_MODES } from './config';
+import { checkoutSchema, type CheckoutFormInput, type CheckoutFormValues } from './schema';
 
 interface InStoreShoppingCardProps {
   cartItems: ShoppingCartItem[];
@@ -14,10 +18,16 @@ interface InStoreShoppingCardProps {
   shopperName?: string;
   shopperInitials?: string;
   memberCount?: number;
+  members?: Array<{ userId: string; name: string }>;
   isLoading?: boolean;
   onDeleteItem: (cartItemId: string) => void;
   onInlineAddItem: (name: string, quantity: number) => void;
-  onCheckout: (purchasedItemIds: string[]) => void;
+  onCheckout: (
+    purchasedItemIds: string[],
+    amount: number,
+    description: string,
+    splitWithMemberIds?: string[]
+  ) => Promise<void>;
 }
 
 export function InStoreShoppingCard({
@@ -26,6 +36,7 @@ export function InStoreShoppingCard({
   shopperName = 'Sarah',
   shopperInitials = 'SL',
   memberCount = 4,
+  members = [],
   isLoading = false,
   onDeleteItem,
   onInlineAddItem,
@@ -34,7 +45,25 @@ export function InStoreShoppingCard({
   // Local state for checked/crossed off items during shopping run
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [inlineInput, setInlineInput] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutFormInput, unknown, CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      receiptTotal: '',
+      receiptDescription: 'Weekly Grocery Run',
+      splitMode: EXPENSE_SPLIT_MODES.EQUAL,
+      selectedSplitMemberIds: [],
+    },
+  });
+  const splitMode = watch('splitMode');
+  const selectedSplitMemberIds = watch('selectedSplitMemberIds');
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -56,55 +85,47 @@ export function InStoreShoppingCard({
     setInlineInput('');
   };
 
-  // Simulated average staple price for realistic flatmate ledger totals
-  const estimatedTotal = useMemo(() => {
-    if (cartItems.length === 0) return 0;
-    // Weighted estimated calculation
-    return cartItems.reduce((acc, item) => {
-      const unitEst = item.itemName.toLowerCase().includes('coffee')
-        ? 14.5
-        : item.itemName.toLowerCase().includes('oil')
-          ? 12.99
-          : item.itemName.toLowerCase().includes('paper')
-            ? 18.0
-            : item.itemName.toLowerCase().includes('soap')
-              ? 5.2
-              : item.itemName.toLowerCase().includes('egg')
-                ? 4.5
-                : 3.89;
-      return acc + unitEst * (item.quantity || 1);
-    }, 0);
-  }, [cartItems]);
+  const itemsToCheckout =
+    checkedIds.size > 0
+      ? cartItems.filter((item) => checkedIds.has(item.shoppingCartId))
+      : cartItems;
 
-  const splitPerPerson = memberCount > 0 ? (estimatedTotal / memberCount).toFixed(2) : '0.00';
-
-  const handleBulkCheckout = async () => {
-    if (cartItems.length === 0) {
+  const openCheckout = () => {
+    if (!itemsToCheckout.length) {
       toast.info('Your cart is empty');
       return;
     }
+    reset({
+      receiptTotal: '',
+      receiptDescription: 'Weekly Grocery Run',
+      splitMode: EXPENSE_SPLIT_MODES.EQUAL,
+      selectedSplitMemberIds: [],
+    });
+    setIsCheckoutOpen(true);
+  };
 
-    setIsSubmitting(true);
+  const handleBulkCheckout = async (values: CheckoutFormValues) => {
     try {
-      // If some items are checked, checkout checked items; otherwise checkout all
-      const itemsToCheckout =
-        checkedIds.size > 0 ? Array.from(checkedIds) : cartItems.map((item) => item.shoppingCartId);
-
-      await onCheckout(itemsToCheckout);
+      await onCheckout(
+        itemsToCheckout.map((item) => item.shoppingCartId),
+        values.receiptTotal,
+        values.receiptDescription,
+        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? values.selectedSplitMemberIds : undefined
+      );
       setCheckedIds(new Set());
+      setIsCheckoutOpen(false);
+      reset();
       toast.success(
-        `Checked out ${itemsToCheckout.length} item${itemsToCheckout.length > 1 ? 's' : ''}! Pantry restocked.`
+        `Checked out ${itemsToCheckout.length} item(s). Expense logged and pantry restocked.`
       );
     } catch {
       toast.error('Checkout failed. Please try again.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleShareList = async () => {
     const listText = cartItems.map((item) => `• ${item.itemName} (x${item.quantity})`).join('\n');
-    const shareMessage = `${householdName} Grocery List:\n${listText}\n\nEstimated Total: $${estimatedTotal.toFixed(2)}`;
+    const shareMessage = `${householdName} Grocery List:\n${listText}`;
 
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(shareMessage);
@@ -236,23 +257,23 @@ export function InStoreShoppingCard({
           </Button>
         </form>
 
-        {/* Communal Split Summary */}
+        {/* Checkout Summary */}
         <div className="p-4 bg-muted/30 border-t border-border/70 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Estimated Total:</span>
-            <span className="font-bold text-foreground text-sm">${estimatedTotal.toFixed(2)}</span>
+            <span className="text-muted-foreground">Items selected for checkout:</span>
+            <span className="font-bold text-foreground text-sm">
+              {itemsToCheckout.length} / {cartItems.length}
+            </span>
           </div>
-
           <div className="p-2.5 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-primary" />
-              <span className="text-muted-foreground">{memberCount}-Way Flatmate Split:</span>
+              <span className="text-muted-foreground">Expense split:</span>
             </div>
-            <span className="font-semibold text-primary">${splitPerPerson} / flatmate</span>
+            <span className="font-semibold text-primary">Confirmed at checkout</span>
           </div>
-
           <p className="text-[10px] text-muted-foreground italic text-center">
-            Auto-split to {householdName} Ledger upon checkout
+            Enter the actual receipt total before recording the shared expense.
           </p>
         </div>
 
@@ -261,11 +282,11 @@ export function InStoreShoppingCard({
           <Button
             type="button"
             disabled={cartItems.length === 0 || isSubmitting}
-            onClick={handleBulkCheckout}
+            onClick={openCheckout}
             className="w-full min-h-[44px] rounded-xl font-bold text-xs sm:text-sm gap-2"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Checkout Selected & Restock (${estimatedTotal.toFixed(2)})</span>
+            <span>Check Out Cart</span>
           </Button>
 
           <Button
@@ -279,6 +300,130 @@ export function InStoreShoppingCard({
           </Button>
         </div>
       </Card>
+      {isCheckoutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3"
+          role="presentation"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grocery-checkout-title"
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl space-y-4"
+          >
+            <div className="space-y-1">
+              <h3 id="grocery-checkout-title" className="text-lg font-bold">
+                Complete grocery checkout
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {itemsToCheckout.length} selected item(s) will be restocked and removed from the
+                cart.
+              </p>
+            </div>
+            <div className="rounded-xl bg-muted/50 p-3 text-sm space-y-1">
+              {itemsToCheckout.map((item) => (
+                <div key={item.shoppingCartId} className="flex justify-between gap-3">
+                  <span>
+                    {item.itemName} × {item.quantity}
+                  </span>
+                  <span className="text-muted-foreground">Restock</span>
+                </div>
+              ))}
+            </div>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Receipt total
+              <Input type="number" min="0.01" step="0.01" {...register('receiptTotal')} required />
+              {errors.receiptTotal?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.receiptTotal.message}
+                </p>
+              )}
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Expense description
+              <Input maxLength={200} {...register('receiptDescription')} required />
+              {errors.receiptDescription?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.receiptDescription.message}
+                </p>
+              )}
+            </label>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Expense split</p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={splitMode === EXPENSE_SPLIT_MODES.EQUAL ? 'default' : 'outline'}
+                  onClick={() =>
+                    setValue('splitMode', EXPENSE_SPLIT_MODES.EQUAL, { shouldValidate: true })
+                  }
+                >
+                  Split equally
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? 'default' : 'outline'}
+                  onClick={() =>
+                    setValue('splitMode', EXPENSE_SPLIT_MODES.CUSTOM, { shouldValidate: true })
+                  }
+                >
+                  Choose members
+                </Button>
+              </div>
+              {splitMode === EXPENSE_SPLIT_MODES.CUSTOM && (
+                <div className="max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-2">
+                  {members.map((member) => (
+                    <label key={member.userId} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={selectedSplitMemberIds.includes(member.userId)}
+                        onChange={(event) => {
+                          const nextIds = event.target.checked
+                            ? [...selectedSplitMemberIds, member.userId]
+                            : selectedSplitMemberIds.filter((id) => id !== member.userId);
+                          setValue('selectedSplitMemberIds', nextIds, { shouldValidate: true });
+                        }}
+                      />
+                      {member.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {splitMode === EXPENSE_SPLIT_MODES.EQUAL
+                  ? `Split equally across all ${memberCount} household members.`
+                  : `Split the receipt across ${selectedSplitMemberIds.length} selected member(s).`}
+              </p>
+              {errors.selectedSplitMemberIds?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.selectedSplitMemberIds.message}
+                </p>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                disabled={isSubmitting}
+                onClick={() => setIsCheckoutOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleBulkCheckout)}
+              >
+                {isSubmitting ? 'Checking out…' : 'Confirm checkout'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
     </aside>
   );
 }

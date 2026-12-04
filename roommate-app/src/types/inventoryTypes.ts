@@ -1,3 +1,18 @@
+import type { ExpenseResponse } from '@/types/expenseTypes';
+
+export interface ShoppingCartCheckoutInput {
+  purchasedItemIds: string[];
+  amount: number;
+  description: string;
+  splitWithMemberIds?: string[];
+}
+
+export interface ShoppingCartCheckoutResult {
+  expense: ExpenseResponse;
+  purchasedCount: number;
+  restockedCount: number;
+}
+
 export interface InventoryItem {
   inventoryItemId: string;
   name: string;
