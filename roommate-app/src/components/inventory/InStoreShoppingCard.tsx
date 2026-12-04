@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { ShoppingCart, Users, Share2, ShoppingBag, Trash2, Plus, CheckCircle2 } from 'lucide-react';
 import type { ShoppingCartItem } from '@/types/inventoryTypes';
 import { toast } from 'sonner';
@@ -10,24 +9,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-
-const checkoutSchema = z
-  .object({
-    receiptTotal: z.coerce.number().positive('Enter a valid receipt total').finite(),
-    receiptDescription: z
-      .string()
-      .trim()
-      .min(1, 'Enter a description for this grocery expense')
-      .max(200),
-    splitMode: z.enum(['EQUAL', 'CUSTOM']),
-    selectedSplitMemberIds: z.array(z.string()),
-  })
-  .refine((values) => values.splitMode !== 'CUSTOM' || values.selectedSplitMemberIds.length > 0, {
-    message: 'Select at least one household member to split this expense',
-    path: ['selectedSplitMemberIds'],
-  });
-
-type CheckoutFormInput = z.input<typeof checkoutSchema>;
+import { EXPENSE_SPLIT_MODES } from './config';
+import {
+  checkoutSchema,
+  type CheckoutFormInput,
+  type CheckoutFormValues,
+} from './schema';
 
 interface InStoreShoppingCardProps {
   cartItems: ShoppingCartItem[];
@@ -70,12 +57,12 @@ export function InStoreShoppingCard({
     setValue,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CheckoutFormInput, unknown, z.output<typeof checkoutSchema>>({
+  } = useForm<CheckoutFormInput, unknown, CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       receiptTotal: '',
       receiptDescription: 'Weekly Grocery Run',
-      splitMode: 'EQUAL',
+      splitMode: EXPENSE_SPLIT_MODES.EQUAL,
       selectedSplitMemberIds: [],
     },
   });
@@ -115,19 +102,19 @@ export function InStoreShoppingCard({
     reset({
       receiptTotal: '',
       receiptDescription: 'Weekly Grocery Run',
-      splitMode: 'EQUAL',
+      splitMode: EXPENSE_SPLIT_MODES.EQUAL,
       selectedSplitMemberIds: [],
     });
     setIsCheckoutOpen(true);
   };
 
-  const handleBulkCheckout = async (values: z.output<typeof checkoutSchema>) => {
+  const handleBulkCheckout = async (values: CheckoutFormValues) => {
     try {
       await onCheckout(
         itemsToCheckout.map((item) => item.shoppingCartId),
         values.receiptTotal,
         values.receiptDescription,
-        values.splitMode === 'CUSTOM' ? values.selectedSplitMemberIds : undefined
+        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? values.selectedSplitMemberIds : undefined
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
@@ -371,21 +358,21 @@ export function InStoreShoppingCard({
                 <Button
                   type="button"
                   size="sm"
-                  variant={splitMode === 'EQUAL' ? 'default' : 'outline'}
-                  onClick={() => setValue('splitMode', 'EQUAL', { shouldValidate: true })}
+                  variant={splitMode === EXPENSE_SPLIT_MODES.EQUAL ? 'default' : 'outline'}
+                  onClick={() => setValue('splitMode', EXPENSE_SPLIT_MODES.EQUAL, { shouldValidate: true })}
                 >
                   Split equally
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  variant={splitMode === 'CUSTOM' ? 'default' : 'outline'}
-                  onClick={() => setValue('splitMode', 'CUSTOM', { shouldValidate: true })}
+                  variant={splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? 'default' : 'outline'}
+                  onClick={() => setValue('splitMode', EXPENSE_SPLIT_MODES.CUSTOM, { shouldValidate: true })}
                 >
                   Choose members
                 </Button>
               </div>
-              {splitMode === 'CUSTOM' && (
+              {splitMode === EXPENSE_SPLIT_MODES.CUSTOM && (
                 <div className="max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-2">
                   {members.map((member) => (
                     <label key={member.userId} className="flex items-center gap-2 text-sm">
@@ -405,7 +392,7 @@ export function InStoreShoppingCard({
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                {splitMode === 'EQUAL'
+                {splitMode === EXPENSE_SPLIT_MODES.EQUAL
                   ? `Split equally across all ${memberCount} household members.`
                   : `Split the receipt across ${selectedSplitMemberIds.length} selected member(s).`}
               </p>
