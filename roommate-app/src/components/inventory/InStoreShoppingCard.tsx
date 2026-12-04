@@ -10,11 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { EXPENSE_SPLIT_MODES } from './config';
-import {
-  checkoutSchema,
-  type CheckoutFormInput,
-  type CheckoutFormValues,
-} from './schema';
+import { checkoutSchema, type CheckoutFormInput, type CheckoutFormValues } from './schema';
 
 interface InStoreShoppingCardProps {
   cartItems: ShoppingCartItem[];
