@@ -14,8 +14,7 @@ export const checkoutSchema = z
   })
   .refine(
     (values) =>
-      values.splitMode !== EXPENSE_SPLIT_MODES.CUSTOM ||
-      values.selectedSplitMemberIds.length > 0,
+      values.splitMode !== EXPENSE_SPLIT_MODES.CUSTOM || values.selectedSplitMemberIds.length > 0,
     {
       message: 'Select at least one household member to split this expense',
       path: ['selectedSplitMemberIds'],
