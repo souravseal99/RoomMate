@@ -9,10 +9,7 @@ export const checkoutSchema = z
       .trim()
       .min(1, 'Enter a description for this grocery expense')
       .max(200),
-    splitMode: z.enum([
-      EXPENSE_SPLIT_MODES.EQUAL,
-      EXPENSE_SPLIT_MODES.CUSTOM,
-    ] as const),
+    splitMode: z.enum([EXPENSE_SPLIT_MODES.EQUAL, EXPENSE_SPLIT_MODES.CUSTOM] as const),
     selectedSplitMemberIds: z.array(z.string()),
   })
   .refine(
