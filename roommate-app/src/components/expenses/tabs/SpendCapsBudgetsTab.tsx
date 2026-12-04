@@ -25,8 +25,7 @@ export function SpendCapsBudgetsTab({
   const perTenantShare = totalSpent / memberCount;
 
   const configuredBudget = householdSettings?.monthlyCommunalBudget;
-  const totalBudgetCap =
-    configuredBudget && configuredBudget > 0 ? configuredBudget : memberCount * 400;
+  const totalBudgetCap = configuredBudget && configuredBudget > 0 ? configuredBudget : 0;
   const utilizationPercentage =
     totalBudgetCap > 0 ? Math.min(100, Math.round((totalSpent / totalBudgetCap) * 100)) : 0;
   const bufferRemaining = Math.max(0, totalBudgetCap - totalSpent);
@@ -162,7 +161,7 @@ export function SpendCapsBudgetsTab({
             variant="outline"
             className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-surface-container border-border/50 text-foreground"
           >
-            Cycle Cap: ${totalBudgetCap.toFixed(2)}
+            Cycle Cap: {totalBudgetCap > 0 ? `$${totalBudgetCap.toFixed(2)}` : 'Not set'}
           </Badge>
         </CardHeader>
 
