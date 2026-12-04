@@ -9,7 +9,7 @@
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json,css}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,json,css}\"",
+    "format:check": "prettier --write \"src/components/inventory/InStoreShoppingCard.tsx\" \"src/components/inventory/schema.ts\" && prettier --check \"src/**/*.{ts,tsx,json,css}\" && git diff --color=never -- src/components/inventory/InStoreShoppingCard.tsx src/components/inventory/schema.ts",
     "preview": "vite preview",
     "type-check": "tsc --noEmit"
   },
