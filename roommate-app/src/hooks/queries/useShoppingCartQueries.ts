@@ -142,12 +142,13 @@ export function useCheckoutCartMutation() {
       amount: number;
       description: string;
       splitWithMemberIds?: string[];
-    }) => shoppingCartApi().checkout(variables.householdId, {
-      purchasedItemIds: variables.purchasedItemIds,
-      amount: variables.amount,
-      description: variables.description,
-      splitWithMemberIds: variables.splitWithMemberIds,
-    }),
+    }) =>
+      shoppingCartApi().checkout(variables.householdId, {
+        purchasedItemIds: variables.purchasedItemIds,
+        amount: variables.amount,
+        description: variables.description,
+        splitWithMemberIds: variables.splitWithMemberIds,
+      }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: shoppingCartKeys.list(variables.householdId) });
       queryClient.invalidateQueries({ queryKey: inventoryKeys.list(variables.householdId) });

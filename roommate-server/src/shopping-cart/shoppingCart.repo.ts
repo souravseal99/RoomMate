@@ -24,7 +24,9 @@ export class ShoppingCartRepo {
   }
 
   static async getById(cartItemId: string) {
-    return await prisma.shoppingCart.findUnique({ where: { shoppingCartId: cartItemId } });
+    return await prisma.shoppingCart.findUnique({
+      where: { shoppingCartId: cartItemId },
+    });
   }
 
   static async getCartItemsByHouseholdId(householdId: string) {
@@ -34,7 +36,10 @@ export class ShoppingCartRepo {
     });
   }
 
-  static async update(cartItemId: string, updateCartItemRequest: UpdateCartItemRequest) {
+  static async update(
+    cartItemId: string,
+    updateCartItemRequest: UpdateCartItemRequest,
+  ) {
     return await prisma.shoppingCart.update({
       where: { shoppingCartId: cartItemId },
       data: { quantity: updateCartItemRequest.quantity },
@@ -42,7 +47,9 @@ export class ShoppingCartRepo {
   }
 
   static async delete(cartItemId: string) {
-    return await prisma.shoppingCart.delete({ where: { shoppingCartId: cartItemId } });
+    return await prisma.shoppingCart.delete({
+      where: { shoppingCartId: cartItemId },
+    });
   }
 
   static async checkout(input: CheckoutCartInput) {
@@ -55,7 +62,9 @@ export class ShoppingCartRepo {
       });
 
       if (cartItems.length !== input.purchasedItemIds.length) {
-        throw new Error("One or more selected cart items were not found in this household");
+        throw new Error(
+          "One or more selected cart items were not found in this household",
+        );
       }
 
       const inventory = await tx.inventoryItem.findMany({
@@ -65,12 +74,17 @@ export class ShoppingCartRepo {
       let restockedCount = 0;
       for (const cartItem of cartItems) {
         const match = inventory.find(
-          (item) => item.name.trim().toLocaleLowerCase() === cartItem.itemName.trim().toLocaleLowerCase(),
+          (item) =>
+            item.name.trim().toLocaleLowerCase() ===
+            cartItem.itemName.trim().toLocaleLowerCase(),
         );
         if (match) {
           await tx.inventoryItem.update({
             where: { inventoryItemId: match.inventoryItemId },
-            data: { quantity: { increment: cartItem.quantity }, lastUpdated: new Date() },
+            data: {
+              quantity: { increment: cartItem.quantity },
+              lastUpdated: new Date(),
+            },
           });
           restockedCount += 1;
         }
@@ -86,17 +100,26 @@ export class ShoppingCartRepo {
       });
 
       const totalCents = Math.round(input.amount * 100);
-      const baseShare = Math.floor(totalCents / input.splitWithMemberIds.length);
+      const baseShare = Math.floor(
+        totalCents / input.splitWithMemberIds.length,
+      );
       let remainder = totalCents - baseShare * input.splitWithMemberIds.length;
       await tx.expenseSplit.createMany({
         data: input.splitWithMemberIds.map((userId) => {
           const shareCents = baseShare + (remainder-- > 0 ? 1 : 0);
-          return { expenseId: expense.expenseId, userId, shareAmount: shareCents / 100 };
+          return {
+            expenseId: expense.expenseId,
+            userId,
+            shareAmount: shareCents / 100,
+          };
         }),
       });
 
       await tx.shoppingCart.deleteMany({
-        where: { householdId: input.householdId, shoppingCartId: { in: input.purchasedItemIds } },
+        where: {
+          householdId: input.householdId,
+          shoppingCartId: { in: input.purchasedItemIds },
+        },
       });
 
       await tx.activity.create({
@@ -121,14 +144,21 @@ export class ShoppingCartRepo {
   }
 
   static async addLowStockItems(householdId: string) {
-    const allItems = await prisma.inventoryItem.findMany({ where: { householdId } });
-    const lowStockItems = allItems.filter((item) => item.quantity <= item.lowThreshold);
+    const allItems = await prisma.inventoryItem.findMany({
+      where: { householdId },
+    });
+    const lowStockItems = allItems.filter(
+      (item) => item.quantity <= item.lowThreshold,
+    );
     const cartItems = lowStockItems.map((item) => ({
       itemName: item.name,
       quantity: Math.max(1, item.lowThreshold - item.quantity),
       householdId,
     }));
     if (cartItems.length === 0) return { count: 0 };
-    return await prisma.shoppingCart.createMany({ data: cartItems, skipDuplicates: true });
+    return await prisma.shoppingCart.createMany({
+      data: cartItems,
+      skipDuplicates: true,
+    });
   }
 }

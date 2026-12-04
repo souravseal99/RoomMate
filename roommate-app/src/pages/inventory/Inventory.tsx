@@ -122,7 +122,12 @@ export default function Inventory() {
   };
 
   // Bulk Checkout handler
-  const handleCheckout = async (purchasedItemIds: string[], amount: number, description: string, splitWithMemberIds?: string[]) => {
+  const handleCheckout = async (
+    purchasedItemIds: string[],
+    amount: number,
+    description: string,
+    splitWithMemberIds?: string[]
+  ) => {
     if (!householdId) return;
     await checkoutCartMutation.mutateAsync({
       householdId,
@@ -191,7 +196,10 @@ export default function Inventory() {
             shopperName={shopperName}
             shopperInitials={shopperInitials}
             memberCount={memberCount}
-            members={householdMembers.map((member) => ({ userId: member.userId, name: member.user?.name || 'Household member' }))}
+            members={householdMembers.map((member) => ({
+              userId: member.userId,
+              name: member.user?.name || 'Household member',
+            }))}
             isLoading={isCartLoading}
             onDeleteItem={handleDeleteCartItem}
             onInlineAddItem={handleInlineAddGroceryItem}

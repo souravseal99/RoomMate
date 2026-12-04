@@ -11,18 +11,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
-const checkoutSchema = z.object({
-  receiptTotal: z.coerce.number().positive('Enter a valid receipt total').finite(),
-  receiptDescription: z.string().trim().min(1, 'Enter a description for this grocery expense').max(200),
-  splitMode: z.enum(['EQUAL', 'CUSTOM']),
-  selectedSplitMemberIds: z.array(z.string()),
-}).refine(
-  (values) => values.splitMode !== 'CUSTOM' || values.selectedSplitMemberIds.length > 0,
-  {
+const checkoutSchema = z
+  .object({
+    receiptTotal: z.coerce.number().positive('Enter a valid receipt total').finite(),
+    receiptDescription: z
+      .string()
+      .trim()
+      .min(1, 'Enter a description for this grocery expense')
+      .max(200),
+    splitMode: z.enum(['EQUAL', 'CUSTOM']),
+    selectedSplitMemberIds: z.array(z.string()),
+  })
+  .refine((values) => values.splitMode !== 'CUSTOM' || values.selectedSplitMemberIds.length > 0, {
     message: 'Select at least one household member to split this expense',
     path: ['selectedSplitMemberIds'],
-  },
-);
+  });
 
 type CheckoutFormInput = z.input<typeof checkoutSchema>;
 
@@ -36,7 +39,12 @@ interface InStoreShoppingCardProps {
   isLoading?: boolean;
   onDeleteItem: (cartItemId: string) => void;
   onInlineAddItem: (name: string, quantity: number) => void;
-  onCheckout: (purchasedItemIds: string[], amount: number, description: string, splitWithMemberIds?: string[]) => Promise<void>;
+  onCheckout: (
+    purchasedItemIds: string[],
+    amount: number,
+    description: string,
+    splitWithMemberIds?: string[]
+  ) => Promise<void>;
 }
 
 export function InStoreShoppingCard({
@@ -94,9 +102,10 @@ export function InStoreShoppingCard({
     setInlineInput('');
   };
 
-  const itemsToCheckout = checkedIds.size > 0
-    ? cartItems.filter((item) => checkedIds.has(item.shoppingCartId))
-    : cartItems;
+  const itemsToCheckout =
+    checkedIds.size > 0
+      ? cartItems.filter((item) => checkedIds.has(item.shoppingCartId))
+      : cartItems;
 
   const openCheckout = () => {
     if (!itemsToCheckout.length) {
@@ -118,12 +127,14 @@ export function InStoreShoppingCard({
         itemsToCheckout.map((item) => item.shoppingCartId),
         values.receiptTotal,
         values.receiptDescription,
-        values.splitMode === 'CUSTOM' ? values.selectedSplitMemberIds : undefined,
+        values.splitMode === 'CUSTOM' ? values.selectedSplitMemberIds : undefined
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
       reset();
-      toast.success(`Checked out ${itemsToCheckout.length} item(s). Expense logged and pantry restocked.`);
+      toast.success(
+        `Checked out ${itemsToCheckout.length} item(s). Expense logged and pantry restocked.`
+      );
     } catch {
       toast.error('Checkout failed. Please try again.');
     }
@@ -267,7 +278,9 @@ export function InStoreShoppingCard({
         <div className="p-4 bg-muted/30 border-t border-border/70 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Items selected for checkout:</span>
-            <span className="font-bold text-foreground text-sm">{itemsToCheckout.length} / {cartItems.length}</span>
+            <span className="font-bold text-foreground text-sm">
+              {itemsToCheckout.length} / {cartItems.length}
+            </span>
           </div>
           <div className="p-2.5 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
@@ -305,7 +318,10 @@ export function InStoreShoppingCard({
         </div>
       </Card>
       {isCheckoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3" role="presentation">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3"
+          role="presentation"
+        >
           <section
             role="dialog"
             aria-modal="true"
@@ -313,13 +329,20 @@ export function InStoreShoppingCard({
             className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl space-y-4"
           >
             <div className="space-y-1">
-              <h3 id="grocery-checkout-title" className="text-lg font-bold">Complete grocery checkout</h3>
-              <p className="text-sm text-muted-foreground">{itemsToCheckout.length} selected item(s) will be restocked and removed from the cart.</p>
+              <h3 id="grocery-checkout-title" className="text-lg font-bold">
+                Complete grocery checkout
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {itemsToCheckout.length} selected item(s) will be restocked and removed from the
+                cart.
+              </p>
             </div>
             <div className="rounded-xl bg-muted/50 p-3 text-sm space-y-1">
               {itemsToCheckout.map((item) => (
                 <div key={item.shoppingCartId} className="flex justify-between gap-3">
-                  <span>{item.itemName} × {item.quantity}</span>
+                  <span>
+                    {item.itemName} × {item.quantity}
+                  </span>
                   <span className="text-muted-foreground">Restock</span>
                 </div>
               ))}
@@ -327,18 +350,40 @@ export function InStoreShoppingCard({
             <label className="block space-y-1.5 text-sm font-medium">
               Receipt total
               <Input type="number" min="0.01" step="0.01" {...register('receiptTotal')} required />
-              {errors.receiptTotal?.message && <p role="alert" className="text-xs text-destructive">{errors.receiptTotal.message}</p>}
+              {errors.receiptTotal?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.receiptTotal.message}
+                </p>
+              )}
             </label>
             <label className="block space-y-1.5 text-sm font-medium">
               Expense description
               <Input maxLength={200} {...register('receiptDescription')} required />
-              {errors.receiptDescription?.message && <p role="alert" className="text-xs text-destructive">{errors.receiptDescription.message}</p>}
+              {errors.receiptDescription?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.receiptDescription.message}
+                </p>
+              )}
             </label>
             <div className="space-y-2">
               <p className="text-sm font-medium">Expense split</p>
               <div className="flex gap-2">
-                <Button type="button" size="sm" variant={splitMode === 'EQUAL' ? 'default' : 'outline'} onClick={() => setValue('splitMode', 'EQUAL', { shouldValidate: true })}>Split equally</Button>
-                <Button type="button" size="sm" variant={splitMode === 'CUSTOM' ? 'default' : 'outline'} onClick={() => setValue('splitMode', 'CUSTOM', { shouldValidate: true })}>Choose members</Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={splitMode === 'EQUAL' ? 'default' : 'outline'}
+                  onClick={() => setValue('splitMode', 'EQUAL', { shouldValidate: true })}
+                >
+                  Split equally
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={splitMode === 'CUSTOM' ? 'default' : 'outline'}
+                  onClick={() => setValue('splitMode', 'CUSTOM', { shouldValidate: true })}
+                >
+                  Choose members
+                </Button>
               </div>
               {splitMode === 'CUSTOM' && (
                 <div className="max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-2">
@@ -364,11 +409,28 @@ export function InStoreShoppingCard({
                   ? `Split equally across all ${memberCount} household members.`
                   : `Split the receipt across ${selectedSplitMemberIds.length} selected member(s).`}
               </p>
-              {errors.selectedSplitMemberIds?.message && <p role="alert" className="text-xs text-destructive">{errors.selectedSplitMemberIds.message}</p>}
+              {errors.selectedSplitMemberIds?.message && (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.selectedSplitMemberIds.message}
+                </p>
+              )}
             </div>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" className="flex-1" disabled={isSubmitting} onClick={() => setIsCheckoutOpen(false)}>Cancel</Button>
-              <Button type="button" className="flex-1" disabled={isSubmitting} onClick={handleSubmit(handleBulkCheckout)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                disabled={isSubmitting}
+                onClick={() => setIsCheckoutOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleBulkCheckout)}
+              >
                 {isSubmitting ? 'Checking out…' : 'Confirm checkout'}
               </Button>
             </div>

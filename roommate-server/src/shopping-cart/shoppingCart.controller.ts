@@ -7,14 +7,21 @@ import { getUserFromRequestBody } from "@common/utils/utils";
 export class ShoppingCartController {
   static async create(request: Request, response: Response) {
     const { itemName, quantity, householdId } = request.body;
-    const createCartItemPayload: CreateCartItemRequest = { itemName, quantity, householdId };
-    const { status, message, data } = await ShoppingCartService.create(createCartItemPayload);
+    const createCartItemPayload: CreateCartItemRequest = {
+      itemName,
+      quantity,
+      householdId,
+    };
+    const { status, message, data } = await ShoppingCartService.create(
+      createCartItemPayload,
+    );
     return response.status(status).json({ message, data });
   }
 
   static async getCartItemsByHouseholdId(request: Request, response: Response) {
     const { householdId } = request.params as { householdId: string };
-    const { status, message, data } = await ShoppingCartService.getCartItemsByHouseholdId(householdId);
+    const { status, message, data } =
+      await ShoppingCartService.getCartItemsByHouseholdId(householdId);
     return response.status(status).json({ message, data });
   }
 
@@ -23,20 +30,28 @@ export class ShoppingCartController {
     const { cartItemId } = request.params as { cartItemId: string };
     const { quantity } = request.body;
     const updateCartItemPayload: UpdateCartItemRequest = { quantity };
-    const { status, message, data } = await ShoppingCartService.update(cartItemId, updateCartItemPayload, userId);
+    const { status, message, data } = await ShoppingCartService.update(
+      cartItemId,
+      updateCartItemPayload,
+      userId,
+    );
     return response.status(status).json({ message, data });
   }
 
   static async delete(request: Request, response: Response) {
     const { userId } = getUserFromRequestBody(request);
     const { cartItemId } = request.params as { cartItemId: string };
-    const { status, message, data } = await ShoppingCartService.delete(cartItemId, userId);
+    const { status, message, data } = await ShoppingCartService.delete(
+      cartItemId,
+      userId,
+    );
     return response.status(status).json({ message, data });
   }
 
   static async addLowStockItems(request: Request, response: Response) {
     const { householdId } = request.params as { householdId: string };
-    const { status, message, data } = await ShoppingCartService.addLowStockItems(householdId);
+    const { status, message, data } =
+      await ShoppingCartService.addLowStockItems(householdId);
     return response.status(status).json({ message, data });
   }
 

@@ -34,12 +34,15 @@ export const shoppingCartApi = () => {
     await api.delete(`/shopping-cart/${cartItemId}`);
   };
 
-  const checkout = async (householdId: string, payload: {
-    purchasedItemIds: string[];
-    amount: number;
-    description: string;
-    splitWithMemberIds?: string[];
-  }) => {
+  const checkout = async (
+    householdId: string,
+    payload: {
+      purchasedItemIds: string[];
+      amount: number;
+      description: string;
+      splitWithMemberIds?: string[];
+    }
+  ) => {
     const res = await api.post(`/shopping-cart/checkout/${householdId}`, payload);
     return res?.data || res;
   };
