@@ -33,7 +33,7 @@ export class ShoppingCartService {
       );
     } catch {
       return ApiResponse.error(
-        "Failed to get cart items",
+        `Failed to get cart items by household id - ${householdId}`,
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
