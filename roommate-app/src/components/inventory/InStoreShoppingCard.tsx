@@ -114,7 +114,9 @@ export function InStoreShoppingCard({
         itemsToCheckout.map((item) => item.shoppingCartId),
         values.receiptTotal,
         values.receiptDescription,
-        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? values.selectedSplitMemberIds : undefined
+        values.splitMode === EXPENSE_SPLIT_MODES.CUSTOM
+          ? values.selectedSplitMemberIds
+          : undefined
       );
       setCheckedIds(new Set());
       setIsCheckoutOpen(false);
@@ -359,7 +361,9 @@ export function InStoreShoppingCard({
                   type="button"
                   size="sm"
                   variant={splitMode === EXPENSE_SPLIT_MODES.EQUAL ? 'default' : 'outline'}
-                  onClick={() => setValue('splitMode', EXPENSE_SPLIT_MODES.EQUAL, { shouldValidate: true })}
+                  onClick={() =>
+                    setValue('splitMode', EXPENSE_SPLIT_MODES.EQUAL, { shouldValidate: true })
+                  }
                 >
                   Split equally
                 </Button>
@@ -367,7 +371,9 @@ export function InStoreShoppingCard({
                   type="button"
                   size="sm"
                   variant={splitMode === EXPENSE_SPLIT_MODES.CUSTOM ? 'default' : 'outline'}
-                  onClick={() => setValue('splitMode', EXPENSE_SPLIT_MODES.CUSTOM, { shouldValidate: true })}
+                  onClick={() =>
+                    setValue('splitMode', EXPENSE_SPLIT_MODES.CUSTOM, { shouldValidate: true })
+                  }
                 >
                   Choose members
                 </Button>
