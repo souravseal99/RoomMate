@@ -167,11 +167,6 @@ export function Dashboard() {
     setIsSettleModalOpen(true);
   };
 
-  const budgetSpent = activeHousehold?.settings?.monthlyCommunalBudget
-    ? Math.round(activeHousehold.settings.monthlyCommunalBudget * 0.78)
-    : 1420;
-  const budgetTotal = activeHousehold?.settings?.monthlyCommunalBudget || 1800;
-
   return (
     <div className="w-full max-w-[1240px] mx-auto py-1 sm:py-2 space-y-4">
       {/* 1. Dashboard Overview Hero */}
@@ -204,8 +199,8 @@ export function Dashboard() {
             balances={balancesData?.balances || []}
             settlements={balancesData?.settlements || []}
             recentBills={balancesData?.recentBills || []}
-            budgetSpent={balancesData?.budget?.spent ?? budgetSpent}
-            budgetTotal={balancesData?.budget?.total ?? budgetTotal}
+            budgetSpent={balancesData?.budget?.spent ?? 0}
+            budgetTotal={balancesData?.budget?.total ?? 0}
             onOpenSettleModal={(target) => handleOpenSettle(target)}
           />
 
