@@ -13,6 +13,11 @@ export interface ShoppingCartCheckoutResult {
   restockedCount: number;
 }
 
+export interface ShoppingCartCheckoutResponse {
+  message: string;
+  data: ShoppingCartCheckoutResult;
+}
+
 export interface InventoryItem {
   inventoryItemId: string;
   name: string;
