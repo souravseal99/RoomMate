@@ -4,13 +4,9 @@ import type {
   CreateCartItemInput,
   UpdateCartItemInput,
   ShoppingCartCheckoutInput,
+  ShoppingCartCheckoutResponse,
   ShoppingCartCheckoutResult,
 } from '@/types/inventoryTypes';
-
-interface ShoppingCartCheckoutResponse {
-  message: string;
-  data: ShoppingCartCheckoutResult;
-}
 
 export const shoppingCartApi = () => {
   const getCartItemsByHousehold = async (householdId: string): Promise<ShoppingCartItem[]> => {
