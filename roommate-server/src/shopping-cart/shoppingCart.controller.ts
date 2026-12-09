@@ -8,14 +8,14 @@ export class ShoppingCartController {
   static async create(request: Request, response: Response) {
     const { itemName, quantity, householdId } = request.body;
 
-    const createCartItemRequest: CreateCartItemRequest = {
+    const createCartItemPayload: CreateCartItemRequest = {
       itemName,
       quantity,
       householdId,
     };
 
     const { status, message, data } = await ShoppingCartService.create(
-      createCartItemRequest,
+      createCartItemPayload,
     );
 
     return response.status(status).json({
@@ -41,11 +41,11 @@ export class ShoppingCartController {
     const { cartItemId } = request.params as { cartItemId: string };
     const { quantity } = request.body;
 
-    const updateCartItemRequest: UpdateCartItemRequest = { quantity };
+    const updateCartItemPayload: UpdateCartItemRequest = { quantity };
 
     const { status, message, data } = await ShoppingCartService.update(
       cartItemId,
-      updateCartItemRequest,
+      updateCartItemPayload,
       userId,
     );
 

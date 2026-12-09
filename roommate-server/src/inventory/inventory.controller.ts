@@ -8,7 +8,7 @@ export class InventoryController {
   static async create(request: Request, response: Response) {
     const { name, quantity, lowThreshold, householdId } = request.body;
 
-    const createItemRequest: CreateItemRequest = {
+    const createItemPayload: CreateItemRequest = {
       name,
       quantity,
       lowThreshold,
@@ -16,7 +16,7 @@ export class InventoryController {
     };
 
     const { status, message, data } =
-      await InventoryService.createItem(createItemRequest);
+      await InventoryService.createItem(createItemPayload);
 
     return response.status(status).json({
       message: message,
@@ -41,7 +41,7 @@ export class InventoryController {
     const { itemId } = request.params as { itemId: string };
     const { name, quantity, lowThreshold } = request.body;
 
-    const updateItemRequest: UpdateItemRequest = {
+    const updateItemPayload: UpdateItemRequest = {
       name,
       quantity,
       lowThreshold,
@@ -49,7 +49,7 @@ export class InventoryController {
 
     const { status, message, data } = await InventoryService.update(
       itemId,
-      updateItemRequest,
+      updateItemPayload,
       userId,
     );
 
