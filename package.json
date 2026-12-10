@@ -27,7 +27,6 @@
     "db:seed": "npm run db:seed --workspace=roommate-server",
     "db:seed:idempotent": "npm run db:seed:idempotent --workspace=roommate-server",
     "db:studio": "npm run db:studio --workspace=roommate-server",
-   
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "type-check:app": "npm run type-check --workspace=roommate-app",

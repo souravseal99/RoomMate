@@ -4,3 +4,4 @@ dist/
 /.planning/
 /.agents/
 .ruflo
+.github\modernize\.runtime\agent-hooks
