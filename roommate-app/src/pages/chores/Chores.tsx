@@ -29,6 +29,9 @@ export function Chores() {
   const currentUserName = name || 'Sourav';
   const { activeHousehold, selectedHousehold, householdMembers = [] } = useHousehold();
   const activeHouseholdId = activeHousehold?.householdId || selectedHousehold?.key || '';
+  const isHouseholdAdmin = householdMembers.some(
+    (member) => member.userId === userId && member.role === 'ADMIN'
+  );
 
   // Filter & Dialog States
   const [filter, setFilter] = useState<ChoreFilterOption>('all');
@@ -308,8 +311,8 @@ export function Chores() {
             todayChores={filteredTodayChores}
             upcomingChores={filteredUpcomingChores}
             completedChores={filteredCompletedChores}
-            currentUserName={currentUserName}
             currentUserId={userId}
+            isAdmin={isHouseholdAdmin}
             onToggleChore={handleToggleChore}
             onDeleteChore={handleDeleteChore}
             onRequestSwap={(chore) => setSwapModalChore(chore)}
