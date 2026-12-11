@@ -16,10 +16,13 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: read
 
 # Prevent concurrent runs on rapid pushes to save API quota
+# (Avoid referencing inputs.* in top-level concurrency to prevent pull_request_target startup_failure)
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +34,9 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.actor != 'dependabot[bot]' &&
        !github.event.pull_request.draft)
+      (github.event_name == 'pull_request_target' &&
+       github.actor != 'dependabot[bot]' &&
+       github.event.pull_request.draft != true)
     steps:
       - name: Checkout Base Repository
         uses: actions/checkout@v6
@@ -160,6 +166,7 @@ jobs:
             const isExternalTargetMain = pr.base.ref === 'main' && pr.user.login !== context.repo.owner;
             const baseBranchGuidance = isExternalTargetMain
               ? `\nIMPORTANT BASE BRANCH NOTICE:\n- This contributor PR currently targets 'main'. Politely remind @${pr.user.login} to switch the PR base branch to 'develop' (via Edit -> base: develop) per CONTRIBUTING.md, unless it was explicitly requested as a release/hotfix.`
+              ? `\nIMPORTANT BASE BRANCH NOTICE:\n- This contributor PR currently targets 'main'. Politely remind @${pr.user.login} to switch the PR base branch to 'develop' (via Edit -> base: develop) per CONTRIBUTING.md, and set hasChangeRequests to true.`
               : '';
 
             const systemInstruction = [
@@ -213,6 +220,17 @@ jobs:
 
             // 4. Secure API Call using Header Authentication and Static Trusted Prompt
             const staticReviewPrompt = 'Perform an architectural compliance and mentorship code review for the pull request according to the project standards and changed files list in your instructions.';
+              'DECISION & OUTPUT FORMAT:',
+              '- Set hasChangeRequests = true ONLY if there are clear policy or architecture violations (e.g. wrong base branch for contributor, editing immutable UI primitives, modifying workflows without maintainer request, or missing critical conventions). Minor optional tips should still have hasChangeRequests = false.',
+              '- Format reviewMarkdown cleanly in GitHub Flavored Markdown:',
+              `1. 👋 Friendly Greeting & Appreciation to @${pr.user.login}`,
+              '2. 🌟 What Looks Great',
+              '3. 💡 Constructive Architecture Suggestions (or "None — architecture looks clean!" if none)',
+              '4. 🚀 Next Steps / Encouraging Wrap-up'
+            ].filter(Boolean).join('\n');
+
+            // 4. Secure API Call using Header Authentication and Structured JSON Output
+            const staticReviewPrompt = 'Perform an architectural compliance and mentorship code review for the pull request according to the project standards and changed files list in your instructions. Return valid JSON matching the schema.';
 
             const callGemini = async (modelName) => {
               console.log(`Calling ${modelName} securely via header authentication...`);
@@ -251,6 +269,55 @@ jobs:
             if (response.ok) {
               const data = await response.json();
               reviewComment = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                      maxOutputTokens: 3500,
+                      responseMimeType: 'application/json',
+                      responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                          hasChangeRequests: {
+                            type: 'BOOLEAN',
+                            description: 'True if blocking architectural/policy issues require changes; false otherwise.'
+                          },
+                          changeRequestSummary: {
+                            type: 'STRING',
+                            description: 'Brief summary of required changes if hasChangeRequests is true, else empty string.'
+                          },
+                          reviewMarkdown: {
+                            type: 'STRING',
+                            description: 'GitHub Flavored Markdown mentorship review following the 4-section format.'
+                          }
+                        },
+                        required: ['hasChangeRequests', 'changeRequestSummary', 'reviewMarkdown']
+                      }
+                    }
+                  })
+                }
+              );
+            };
+
+            let response = await callGemini('gemini-2.5-flash');
+            if (response.status === 404) {
+              console.warn('gemini-2.5-flash returned 404, falling back to gemini-2.0-flash...');
+              response = await callGemini('gemini-2.0-flash');
+            }
+
+            let geminiSucceeded = false;
+            let hasChangeRequests = true;
+            let reviewComment = '';
+
+            if (response.ok) {
+              try {
+                const data = await response.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const parsed = JSON.parse(rawText);
+                if (typeof parsed.reviewMarkdown === 'string' && typeof parsed.hasChangeRequests === 'boolean') {
+                  geminiSucceeded = true;
+                  hasChangeRequests = parsed.hasChangeRequests;
+                  reviewComment = parsed.reviewMarkdown;
+                }
+              } catch (parseErr) {
+                console.error('Failed to parse structured Gemini JSON response:', parseErr.message);
+              }
             } else {
               const errBody = await response.text();
               console.error(`Gemini API error (Status ${response.status}):`, errBody);
@@ -263,6 +330,7 @@ jobs:
               // Strip potentially unsafe raw HTML tags
               cleaned = cleaned.replace(/<\/?(?:script|iframe|object|embed|form|link|style|img|svg|meta|base)[^>]*>/gi, '');
               // Neutralize mass mentions
+              cleaned = cleaned.replace(/<\/?(?:script|iframe|object|embed|form|link|style|img|svg|meta|base)[^>]*>/gi, '');
               cleaned = cleaned.replace(/@(everyone|here|channel)/gi, '@\u200B$1');
               return cleaned.trim();
             };
@@ -294,6 +362,40 @@ jobs:
             const sanitizedComment = sanitizeOutput(reviewComment);
             const validation = validateReviewOutput(sanitizedComment);
 
+            // 6. Deterministic Guardrails Before Allowing PR Approval
+            const touchesProtectedFiles = changedFiles.some(f =>
+              f.filename.startsWith('.github/workflows/') ||
+              f.filename.startsWith('roommate-app/src/components/ui/')
+            );
+
+            let hasFailingCheckRuns = false;
+            try {
+              const checksRes = await github.rest.checks.listForRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: pr.head.sha,
+                per_page: 50
+              });
+              const failedConclusions = new Set(['failure', 'timed_out', 'action_required']);
+              hasFailingCheckRuns = (checksRes.data?.check_runs || []).some(cr =>
+                cr.name !== 'Architectural & Mentorship Review' &&
+                cr.status === 'completed' &&
+                failedConclusions.has(cr.conclusion)
+              );
+            } catch (checkErr) {
+              console.warn('Could not inspect commit check runs:', checkErr.message);
+            }
+
+            const approvalBlockers = [];
+            if (!geminiSucceeded || !validation.valid) approvalBlockers.push('automated review unavailable');
+            if (hasChangeRequests) approvalBlockers.push('change requests noted in review');
+            if (isExternalTargetMain) approvalBlockers.push('contributor PR must target `develop` instead of `main`');
+            if (touchesProtectedFiles) approvalBlockers.push('modifies protected workflow or UI primitive files requiring maintainer review');
+            if (hasFailingCheckRuns) approvalBlockers.push('one or more check runs on this commit failed');
+
+            const canApprove = approvalBlockers.length === 0;
+            const reviewEvent = canApprove ? 'APPROVE' : 'COMMENT';
+
             let finalComment = sanitizedComment;
             if (!validation.valid) {
               console.warn(`⚠️ Using deterministic fallback review (${validation.reason}).`);
@@ -314,13 +416,21 @@ jobs:
 
             // 6. Publish the review safely
             console.log(`Publishing review to PR #${pr.number} (SHA: ${pr.head.sha})`);
+            } else if (canApprove) {
+              finalComment += '\n\n---\n✅ **Automated Review Verdict:** Approved — no architectural change requests found *(CI quality checks and CODEOWNER review rules still apply before merge)*.';
+            } else {
+              finalComment += `\n\n---\n📝 **Automated Review Verdict:** Commented only — pending manual approval (${approvalBlockers.join('; ')}).`;
+            }
+
+            // 7. Publish the review safely
+            console.log(`Publishing ${reviewEvent} review to PR #${pr.number} (SHA: ${pr.head.sha})`);
             await github.rest.pulls.createReview({
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: pr.number,
               commit_id: pr.head.sha,
               body: finalComment,
-              event: 'COMMENT'
+              event: reviewEvent
             });
 
-            console.log('✅ Review successfully published.');
+            console.log(`✅ Review (${reviewEvent}) successfully published.`);
