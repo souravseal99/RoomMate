@@ -24,6 +24,8 @@ export default function WeeklyShoppingList({ householdId }: Props) {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [newItemName, setNewItemName] = useState('');
   const [newItemQty, setNewItemQty] = useState(1);
+  const [receiptTotal, setReceiptTotal] = useState('');
+  const [receiptDescription, setReceiptDescription] = useState('Weekly Grocery Run');
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -64,6 +66,8 @@ export default function WeeklyShoppingList({ householdId }: Props) {
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) return;
+    const amount = Number(receiptTotal);
+    if (!Number.isFinite(amount) || amount <= 0 || !receiptDescription.trim()) return;
     // If specific items are checked, checkout checked items; otherwise checkout all items
     const itemsToCheckout =
       checkedIds.size > 0 ? Array.from(checkedIds) : cartItems.map((item) => item.shoppingCartId);
@@ -72,8 +76,12 @@ export default function WeeklyShoppingList({ householdId }: Props) {
       await checkoutMutation.mutateAsync({
         householdId,
         purchasedItemIds: itemsToCheckout,
+        amount,
+        description: receiptDescription.trim(),
       });
       setCheckedIds(new Set());
+      setReceiptTotal('');
+      setReceiptDescription('Weekly Grocery Run');
     } catch {
       // Error handled by mutation
     }
@@ -179,12 +187,41 @@ export default function WeeklyShoppingList({ householdId }: Props) {
           </Button>
         </form>
 
+        {/* Receipt details are required to record the shared expense. */}
+        {cartItems.length > 0 && (
+          <div className="space-y-2">
+            <Input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={receiptTotal}
+              onChange={(event) => setReceiptTotal(event.target.value)}
+              placeholder="Actual receipt total"
+              aria-label="Actual receipt total"
+              required
+            />
+            <Input
+              value={receiptDescription}
+              onChange={(event) => setReceiptDescription(event.target.value)}
+              placeholder="Expense description"
+              aria-label="Expense description"
+              maxLength={200}
+              required
+            />
+          </div>
+        )}
+
         {/* Checkout Action Button */}
         {cartItems.length > 0 && (
           <div className="pt-2">
             <Button
               onClick={handleCheckout}
-              disabled={checkoutMutation.isPending}
+              disabled={
+                checkoutMutation.isPending ||
+                !Number.isFinite(Number(receiptTotal)) ||
+                Number(receiptTotal) <= 0 ||
+                !receiptDescription.trim()
+              }
               className="w-full min-h-[50px] font-extrabold text-base rounded-2xl shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
             >
               {checkoutMutation.isPending ? (
