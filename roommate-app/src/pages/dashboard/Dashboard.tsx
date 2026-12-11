@@ -17,11 +17,15 @@ import {
   SettlementModal,
   DashboardSkeleton,
 } from '@/components/dashboard';
+import { AddExpenseDialog } from '@/components/expenses';
+import { AddChoreDialog } from '@/components/chores';
 
 export function Dashboard() {
   const { userId: authUserId } = useAuth();
   const currentUserId = authUserId || getCurrentUserId() || '';
   const [isSettleModalOpen, setIsSettleModalOpen] = useState(false);
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [isAddChoreOpen, setIsAddChoreOpen] = useState(false);
   const [settleRecipient, setSettleRecipient] = useState<{
     name: string;
     amount: number;
@@ -33,7 +37,7 @@ export function Dashboard() {
   });
 
   const { isLoading, isError } = useDashboardQuery();
-  const { activeHouseholdId, activeHousehold } = useHousehold();
+  const { activeHouseholdId, activeHousehold, householdMembers } = useHousehold();
   const { data: chores = [] } = useHouseholdChoresQuery(activeHouseholdId);
   const { data: inventory = [] } = useInventoryQuery(activeHouseholdId);
   const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
@@ -187,6 +191,8 @@ export function Dashboard() {
         lowStockCount={lowStockItems.length}
         debtAmount={peerDebtAmount}
         onOpenSettleModal={() => handleOpenSettle()}
+        onOpenAddExpense={() => setIsAddExpenseOpen(true)}
+        onOpenAddChore={() => setIsAddChoreOpen(true)}
       />
 
       {/* 3. Balanced 2-Column Main Grid (7 Cols Left / 5 Cols Right) */}
@@ -231,6 +237,20 @@ export function Dashboard() {
         fromUserId={settleRecipient.fromUserId}
         toUserId={settleRecipient.toUserId}
         paymentMethod="Default House Checking"
+      />
+
+      {/* Inline Quick Action Dialogs (keep the user on the Dashboard) */}
+      <AddExpenseDialog
+        open={isAddExpenseOpen}
+        onOpenChange={setIsAddExpenseOpen}
+        householdId={activeHouseholdId || ''}
+        householdMembers={householdMembers}
+        currentUserId={currentUserId}
+      />
+      <AddChoreDialog
+        open={isAddChoreOpen}
+        onOpenChange={setIsAddChoreOpen}
+        householdId={activeHouseholdId || undefined}
       />
     </div>
   );
