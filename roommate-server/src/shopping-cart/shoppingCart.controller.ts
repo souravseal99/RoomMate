@@ -7,10 +7,6 @@ import { getUserFromRequestBody } from "@common/utils/utils";
 export class ShoppingCartController {
   static async create(request: Request, response: Response) {
     const { itemName, quantity, householdId } = request.body;
--<<<<<<< chore/188-controller-payload-names
--
--=======
-->>>>>>> develop
     const createCartItemPayload: CreateCartItemRequest = {
       itemName,
       quantity,
@@ -33,7 +29,7 @@ export class ShoppingCartController {
     const { userId } = getUserFromRequestBody(request);
     const { cartItemId } = request.params as { cartItemId: string };
     const { quantity } = request.body;
-const updateCartItemPayload: UpdateCartItemRequest = { quantity };
+    const updateCartItemPayload: UpdateCartItemRequest = { quantity };
     const { status, message, data } = await ShoppingCartService.update(
       cartItemId,
       updateCartItemPayload,
