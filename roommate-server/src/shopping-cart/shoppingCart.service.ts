@@ -14,7 +14,7 @@ export class ShoppingCartService {
         "Item added to cart",
         StatusCodes.CREATED,
       );
-    } catch (error) {
+    } catch {
       return ApiResponse.error(
         "Failed to add item to cart",
         StatusCodes.INTERNAL_SERVER_ERROR,
@@ -31,9 +31,9 @@ export class ShoppingCartService {
         "Cart items retrieved",
         StatusCodes.OK,
       );
-    } catch (error) {
+    } catch {
       return ApiResponse.error(
-        "Failed to get cart items",
+        `Failed to get cart items by household id - ${householdId}`,
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
@@ -46,23 +46,20 @@ export class ShoppingCartService {
   ) {
     try {
       const cartItem = await ShoppingCartRepo.getById(cartItemId);
-      if (!cartItem) {
+      if (!cartItem)
         return ApiResponse.error("Cart item not found", StatusCodes.NOT_FOUND);
-      }
-
-      if (userId) {
-        const isMember = await HouseholdMemberRepo.isExistingUser(
+      if (
+        userId &&
+        !(await HouseholdMemberRepo.isExistingUser(
           userId,
           cartItem.householdId,
+        ))
+      ) {
+        return ApiResponse.error(
+          "You do not belong to this household",
+          StatusCodes.FORBIDDEN,
         );
-        if (!isMember) {
-          return ApiResponse.error(
-            "You do not belong to this household",
-            StatusCodes.FORBIDDEN,
-          );
-        }
       }
-
       const updatedCartItem = await ShoppingCartRepo.update(
         cartItemId,
         updateCartItemRequest,
@@ -72,7 +69,7 @@ export class ShoppingCartService {
         "Cart item updated",
         StatusCodes.OK,
       );
-    } catch (error) {
+    } catch {
       return ApiResponse.error(
         "Failed to update cart item",
         StatusCodes.INTERNAL_SERVER_ERROR,
@@ -83,34 +80,121 @@ export class ShoppingCartService {
   static async delete(cartItemId: string, userId?: string) {
     try {
       const cartItem = await ShoppingCartRepo.getById(cartItemId);
-      if (!cartItem) {
+      if (!cartItem)
         return ApiResponse.error("Cart item not found", StatusCodes.NOT_FOUND);
-      }
-
-      if (userId) {
-        const isMember = await HouseholdMemberRepo.isExistingUser(
+      if (
+        userId &&
+        !(await HouseholdMemberRepo.isExistingUser(
           userId,
           cartItem.householdId,
+        ))
+      ) {
+        return ApiResponse.error(
+          "You do not belong to this household",
+          StatusCodes.FORBIDDEN,
         );
-        if (!isMember) {
-          return ApiResponse.error(
-            "You do not belong to this household",
-            StatusCodes.FORBIDDEN,
-          );
-        }
       }
-
       await ShoppingCartRepo.delete(cartItemId);
       return ApiResponse.success(
         null,
         "Item removed from cart",
         StatusCodes.OK,
       );
-    } catch (error) {
+    } catch {
       return ApiResponse.error(
         "Failed to remove item from cart",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
+    }
+  }
+
+  static async checkout(
+    householdId: string,
+    userId: string,
+    body: {
+      purchasedItemIds?: string[];
+      amount?: number;
+      description?: string;
+      splitWithMemberIds?: string[];
+    },
+  ) {
+    if (
+      !userId ||
+      !(await HouseholdMemberRepo.isExistingUser(userId, householdId))
+    ) {
+      return ApiResponse.error(
+        "You do not belong to this household",
+        StatusCodes.FORBIDDEN,
+      );
+    }
+    const { purchasedItemIds, amount, description, splitWithMemberIds } = body;
+    if (
+      !Array.isArray(purchasedItemIds) ||
+      purchasedItemIds.length === 0 ||
+      purchasedItemIds.some((id) => typeof id !== "string" || !id.trim()) ||
+      new Set(purchasedItemIds).size !== purchasedItemIds.length
+    ) {
+      return ApiResponse.error(
+        "Select at least one unique cart item",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+    if (
+      typeof amount !== "number" ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > 1000000
+    ) {
+      return ApiResponse.error(
+        "Receipt total must be a positive amount no greater than 1,000,000",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+    const cleanDescription =
+      typeof description === "string" ? description.trim() : "";
+    if (!cleanDescription || cleanDescription.length > 200) {
+      return ApiResponse.error(
+        "A receipt description of 1–200 characters is required",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    const members = await HouseholdMemberRepo.getByHouseholdId(householdId);
+    const memberIds = new Set((members || []).map((member) => member.userId));
+    const splitIds =
+      splitWithMemberIds === undefined
+        ? Array.from(memberIds)
+        : splitWithMemberIds;
+    if (
+      !Array.isArray(splitIds) ||
+      splitIds.length === 0 ||
+      new Set(splitIds).size !== splitIds.length ||
+      splitIds.some((id) => typeof id !== "string" || !memberIds.has(id))
+    ) {
+      return ApiResponse.error(
+        "Choose valid household members for the expense split",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    try {
+      const result = await ShoppingCartRepo.checkout({
+        householdId,
+        userId,
+        purchasedItemIds,
+        amount: Math.round(amount * 100) / 100,
+        description: cleanDescription,
+        splitWithMemberIds: splitIds,
+      });
+      return ApiResponse.success(
+        result,
+        "Grocery checkout completed",
+        StatusCodes.CREATED,
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Checkout failed";
+      return ApiResponse.error(message, StatusCodes.CONFLICT);
     }
   }
 
@@ -122,7 +206,7 @@ export class ShoppingCartService {
         "Low stock items added to cart",
         StatusCodes.CREATED,
       );
-    } catch (error) {
+    } catch {
       return ApiResponse.error(
         "Failed to add low stock items",
         StatusCodes.INTERNAL_SERVER_ERROR,

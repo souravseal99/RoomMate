@@ -136,30 +136,29 @@ export function useCheckoutCartMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      householdId: _householdId,
-      purchasedItemIds,
-    }: {
+    mutationFn: async (variables: {
       householdId: string;
       purchasedItemIds: string[];
-    }) => {
-      // Delete purchased items from cart
-      await Promise.all(purchasedItemIds.map((id) => shoppingCartApi().deleteItem(id)));
-      return { success: true };
-    },
+      amount: number;
+      description: string;
+      splitWithMemberIds?: string[];
+    }) =>
+      shoppingCartApi().checkout(variables.householdId, {
+        purchasedItemIds: variables.purchasedItemIds,
+        amount: variables.amount,
+        description: variables.description,
+        splitWithMemberIds: variables.splitWithMemberIds,
+      }),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: shoppingCartKeys.list(variables.householdId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: inventoryKeys.list(variables.householdId),
-      });
+      queryClient.invalidateQueries({ queryKey: shoppingCartKeys.list(variables.householdId) });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.list(variables.householdId) });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
       eventBus.publish({
         type: APP_EVENTS.HOUSEHOLD_MUTATED,
         payload: { householdId: variables.householdId },
       });
-      toast.success('Cart checked out! Stock updated.');
+      toast.success('Grocery checkout logged to shared expenses and pantry restocked!');
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || 'Failed to checkout cart');
