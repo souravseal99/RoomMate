@@ -16,8 +16,10 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: read
 
 # Prevent concurrent runs on rapid pushes to save API quota
+# (Avoid referencing inputs.* in top-level concurrency to prevent pull_request_target startup_failure)
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
   cancel-in-progress: true
@@ -320,7 +322,7 @@ jobs:
               pull_number: pr.number,
               commit_id: pr.head.sha,
               body: finalComment,
-              event: 'COMMENT'
+              event: reviewEvent
             });
 
-            console.log('✅ Review successfully published.');
+            console.log(`✅ Review (${reviewEvent}) successfully published.`);
