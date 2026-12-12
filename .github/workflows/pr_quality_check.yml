@@ -60,9 +60,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run ESLint
-        run: npm run lint:app
-      - name: Format
-        run: npm run format:check --workspace=roommate-app
+        run: npx eslint roommate-app
+      - name: Format Check
+        run: npx prettier --check "roommate-app/src/**/*.{ts,tsx,json,css}"
       - name: Type Check
         run: npx tsc --noEmit --project roommate-app/tsconfig.json
 
@@ -85,11 +85,11 @@ jobs:
       - name: Generate Prisma Client
         run: npm run prisma:generate --workspace=roommate-server
       - name: Run ESLint
-        run: npm run lint:server
+        run: npx eslint roommate-server
       - name: Type Check
-        run: npm run type-check --workspace=roommate-server
+        run: npx tsc --noEmit -p roommate-server/tsconfig.build.json
       - name: Format Check
-        run: npm run format:check --workspace=roommate-server
+        run: npx prettier --check "roommate-server/src/**/*.{ts,js,json}"
 
   server-tests:
     name: Server Tests
