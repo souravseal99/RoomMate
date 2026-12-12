@@ -26,7 +26,7 @@ import type { ChoreItem, ChoreFrequency, ChorePriority } from '@/types/choreType
 
 export function Chores() {
   const { name, userId } = useAuth();
-  const currentUserName = name || 'Sourav';
+  const currentUserName = name || '';
   const { activeHousehold, selectedHousehold, householdMembers = [] } = useHousehold();
   const activeHouseholdId = activeHousehold?.householdId || selectedHousehold?.key || '';
   const isHouseholdAdmin = householdMembers.some(
