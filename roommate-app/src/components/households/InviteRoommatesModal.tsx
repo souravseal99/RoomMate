@@ -37,8 +37,10 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
   const inviteCode = household.inviteCode || '';
   const joinUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/join?code=${inviteCode}`
-      : `https://roommate.app/join?code=${inviteCode}`;
+      ? `${window.location.origin}/join?code=${encodeURIComponent(inviteCode)}`
+      : `https://roommate.app/join?code=${encodeURIComponent(inviteCode)}`;
+  const supportsNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const handleCopyCode = async () => {
     try {
@@ -55,7 +57,7 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
     try {
       await navigator.clipboard.writeText(joinUrl);
       setCopiedLink(true);
-      toast.success('Invite link copied to clipboard!');
+      toast.success('Invite link copied!');
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       toast.error('Failed to copy link');
@@ -70,21 +72,19 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
   };
 
   const handleNativeShare = async () => {
-    if (navigator.share) {
+    if (supportsNativeShare) {
       try {
         await navigator.share({
           title: `Join ${household.name} on RoomMate`,
-          text: `Hey! Join our shared space "${household.name}" on RoomMate using code: ${inviteCode}`,
+          text: `Hey! Join our shared flat on RoomMate with passcode ${inviteCode}:`,
           url: joinUrl,
         });
-      } catch (err: any) {
-        if (err.name !== 'AbortError') {
-          handleCopyLink();
-        }
+        return;
+      } catch {
+        // Fall back to clipboard copy if sharing is aborted or fails
       }
-    } else {
-      handleCopyLink();
     }
+    await handleCopyLink();
   };
 
   return (
@@ -166,6 +166,19 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono block">
               Quick Share
             </span>
+
+            {supportsNativeShare && (
+              <Button
+                type="button"
+                variant="default"
+                onClick={handleNativeShare}
+                className="w-full min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Share to Flat Chat</span>
+              </Button>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Button
                 type="button"
@@ -179,33 +192,29 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
 
               <Button
                 type="button"
-                variant="outline"
-                onClick={handleNativeShare}
-                className="min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl"
+                variant={supportsNativeShare ? 'outline' : 'default'}
+                onClick={handleCopyLink}
+                className={
+                  supportsNativeShare
+                    ? 'min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl'
+                    : 'min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim'
+                }
               >
-                <Share2 className="w-4 h-4 text-primary" />
-                <span>Share Device</span>
+                {copiedLink ? (
+                  <>
+                    <Check className={supportsNativeShare ? 'w-4 h-4 text-primary' : 'w-4 h-4'} />
+                    <span>Invite Link Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <LinkIcon
+                      className={supportsNativeShare ? 'w-4 h-4 text-primary' : 'w-4 h-4'}
+                    />
+                    <span>Copy Invite Link</span>
+                  </>
+                )}
               </Button>
             </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopyLink}
-              className="w-full min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>Direct Link Copied!</span>
-                </>
-              ) : (
-                <>
-                  <LinkIcon className="w-4 h-4 text-primary" />
-                  <span>Copy Direct Join Link</span>
-                </>
-              )}
-            </Button>
           </div>
         </div>
       </DialogContent>
