@@ -3,6 +3,9 @@ import type {
   ShoppingCartItem,
   CreateCartItemInput,
   UpdateCartItemInput,
+  ShoppingCartCheckoutInput,
+  ShoppingCartCheckoutResponse,
+  ShoppingCartCheckoutResult,
 } from '@/types/inventoryTypes';
 
 export const shoppingCartApi = () => {
@@ -34,12 +37,24 @@ export const shoppingCartApi = () => {
     await api.delete(`/shopping-cart/${cartItemId}`);
   };
 
+  const checkout = async (
+    householdId: string,
+    payload: ShoppingCartCheckoutInput
+  ): Promise<ShoppingCartCheckoutResult> => {
+    const response = await api.post<ShoppingCartCheckoutResponse>(
+      `/shopping-cart/checkout/${householdId}`,
+      payload
+    );
+    return response.data.data;
+  };
+
   return {
     getCartItemsByHousehold,
     addItem,
     addLowStockItems,
     updateItem,
     deleteItem,
+    checkout,
   };
 };
 
