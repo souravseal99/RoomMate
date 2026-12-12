@@ -5,7 +5,6 @@ import {
   Check,
   Clock,
   CheckCheck,
-  Bell,
   Sparkles,
   Loader2,
   RotateCcw,
@@ -31,7 +30,6 @@ import {
   useHouseholdChoresQuery,
   useDutyPunchcardQuery,
   useToggleChoreMutation,
-  useNudgeChoreMutation,
 } from '@/hooks/queries/useChoreQueries';
 import type { ChoreItem, WeekDayDutyMetric } from '@/types/choreTypes';
 import { cn } from '@/utils/utils';
@@ -86,16 +84,20 @@ function formatCompletedTime(dateStr?: string | null): string {
 const DEFAULT_WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
-  const { activeHouseholdId } = useHousehold();
+  const { activeHouseholdId, householdMembers = [] } = useHousehold();
   const { name: currentUserName, userId: authUserId } = useAuth();
   const currentUserId = authUserId || getCurrentUserId();
+  const isHouseholdAdmin = householdMembers.some(
+    (member) => member.userId === currentUserId && member.role === 'ADMIN'
+  );
+  const canManageChore = (chore: ChoreItem | null | undefined) =>
+    !!chore && (isHouseholdAdmin || (!!currentUserId && chore.assignedToId === currentUserId));
 
-  // Fetch full punchcard metrics from backend
+  // Fetch shared household punchcard metrics from backend
   const { data: punchcardData } = useDutyPunchcardQuery(activeHouseholdId);
   const { data: fallbackChores = [] } = useHouseholdChoresQuery(activeHouseholdId);
 
   const toggleChoreMutation = useToggleChoreMutation();
-  const nudgeChoreMutation = useNudgeChoreMutation();
   const [stampedIds, setStampedIds] = useState<Set<string>>(new Set());
   const [choreToUnstamp, setChoreToUnstamp] = useState<ChoreItem | null>(null);
 
@@ -125,15 +127,16 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
     null;
 
   // Recently completed chore (Card 3)
-  const recentCompletedChore = punchcardData?.recentCompletedChore || completedChores[0] || null;
+  const recentlyCompletedChore = punchcardData?.recentCompletedChore || completedChores[0] || null;
 
   const isCard1Stamped = activeChore
     ? stampedIds.has(activeChore.choreId) || activeChore.completed
     : false;
+  const canManageActiveChore = canManageChore(activeChore);
 
   const handleStampDuty = (choreToStamp?: ChoreItem | null) => {
     const target = choreToStamp || activeChore;
-    if (!target) return;
+    if (!target || !canManageChore(target)) return;
 
     if (target.completed || stampedIds.has(target.choreId)) {
       setChoreToUnstamp(target);
@@ -173,7 +176,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
   };
 
   const handleConfirmUnstamp = () => {
-    if (!choreToUnstamp) return;
+    if (!choreToUnstamp || !canManageChore(choreToUnstamp)) return;
     const choreId = choreToUnstamp.choreId;
     const choreDesc = choreToUnstamp.description;
 
@@ -214,33 +217,6 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
     }
   };
 
-  const handleNudge = (targetChore: ChoreItem) => {
-    if (nudgeChoreMutation.isPending) return;
-
-    nudgeChoreMutation.mutate(
-      {
-        choreId: targetChore.choreId,
-        householdId: activeHouseholdId || undefined,
-      },
-      {
-        onSuccess: () => {
-          toast.success(`Gentle chore nudge sent to ${targetChore.assignedToName || 'flatmate'}!`, {
-            icon: <Bell className="w-4 h-4 text-primary" />,
-          });
-        },
-        onError: (err: unknown) => {
-          const axiosError = err as { response?: { data?: { message?: string } } };
-          const msg =
-            axiosError?.response?.data?.message ||
-            `Gentle chore nudge sent to ${targetChore.assignedToName || 'flatmate'}!`;
-          toast.success(msg, {
-            icon: <Bell className="w-4 h-4 text-primary" />,
-          });
-        },
-      }
-    );
-  };
-
   // Dynamic rhythm calculations from backend
   const rhythmTotal = punchcardData?.rhythm.totalCount ?? (fallbackChores.length || 1);
   const rhythmCompleted = punchcardData?.rhythm.completedCount ?? completedChores.length;
@@ -270,27 +246,23 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
   }, [punchcardData?.rhythm.weekDays, todayIndex]);
 
   // Active chore assignee calculation
-  const isActiveAssignedToMe = activeChore
-    ? activeChore.assignedToId === currentUserId ||
-      (currentUserName &&
-        activeChore.assignedToName?.toLowerCase().includes(currentUserName.toLowerCase()))
-    : true;
+  const isActiveAssignedToMe =
+    !!currentUserId && !!activeChore && activeChore.assignedToId === currentUserId;
 
   const activeAssigneeLabel = isActiveAssignedToMe
     ? `${activeChore?.assignedToName || currentUserName || 'You'} (You)`
     : activeChore?.assignedToName || 'Flatmate';
 
   // Next chore assignee calculation
-  const isNextAssignedToMe = nextChore
-    ? nextChore.assignedToId === currentUserId ||
-      (currentUserName &&
-        nextChore.assignedToName?.toLowerCase().includes(currentUserName.toLowerCase()))
-    : false;
+  const isNextAssignedToMe =
+    !!currentUserId && !!nextChore && nextChore.assignedToId === currentUserId;
+  const canManageNextChore = canManageChore(nextChore);
+  const canManageRecentlyCompletedChore = canManageChore(recentlyCompletedChore);
 
   const nextRotationNote = punchcardData?.nextRotationNote;
 
   const hasNoChores =
-    !activeChore && !nextChore && !recentCompletedChore && fallbackChores.length === 0;
+    !activeChore && !nextChore && !recentlyCompletedChore && fallbackChores.length === 0;
 
   return (
     <Card
@@ -339,13 +311,18 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                 className={cn(
                   'p-3 sm:p-3.5 rounded-xl border transition-all',
                   isCard1Stamped
-                    ? 'bg-muted/30 border-border hover:bg-muted/50 hover:border-primary/40 cursor-pointer group'
+                    ? cn(
+                        'bg-muted/30 border-border',
+                        canManageActiveChore &&
+                          'hover:bg-muted/50 hover:border-primary/40 cursor-pointer group'
+                      )
                     : 'bg-primary/5 border border-primary/40 shadow-xs'
                 )}
               >
                 <div
                   className="flex items-start justify-between gap-3"
                   onClick={() => {
+                    if (!canManageActiveChore) return;
                     if (isCard1Stamped) {
                       setChoreToUnstamp(activeChore);
                     } else {
@@ -356,7 +333,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                   <div className="flex items-start gap-3 min-w-0">
                     <Button
                       type="button"
-                      disabled={toggleChoreMutation.isPending}
+                      disabled={!canManageActiveChore || toggleChoreMutation.isPending}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (isCard1Stamped) {
@@ -438,7 +415,11 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                       )}
                     </Badge>
                     <span className="text-[9px] font-semibold tracking-wider uppercase text-primary font-mono group-hover:underline">
-                      {isCard1Stamped ? 'Click to unstamp' : 'Click to Stamp'}
+                      {!canManageActiveChore
+                        ? ''
+                        : isCard1Stamped
+                          ? 'Click to unstamp'
+                          : 'Click to Stamp'}
                     </span>
                   </div>
                 </div>
@@ -474,7 +455,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                     </p>
                   </div>
                 </div>
-                {isNextAssignedToMe ? (
+                {canManageNextChore ? (
                   <Button
                     type="button"
                     size="sm"
@@ -488,23 +469,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                   >
                     Stamp
                   </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleNudge(nextChore)}
-                    disabled={nudgeChoreMutation.isPending}
-                    className="h-7 px-2.5 rounded-md bg-muted/40 hover:bg-muted border border-border text-foreground active:scale-95 transition-all text-[11px] font-semibold shrink-0 cursor-pointer shadow-xs flex items-center gap-1.5"
-                  >
-                    {nudgeChoreMutation.isPending ? (
-                      <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                    ) : (
-                      <Bell className="w-3 h-3 text-primary" />
-                    )}
-                    <span>Nudge</span>
-                  </Button>
-                )}
+                ) : null}
               </div>
             ) : incompleteChores.length <= 1 && completedChores.length > 0 ? (
               <div className="p-3 sm:p-3.5 rounded-xl bg-muted/20 border border-border/60 flex items-center gap-2.5 text-muted-foreground">
@@ -514,19 +479,31 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
             ) : null}
 
             {/* Stamp Card 3 (Completed Chore) */}
-            {recentCompletedChore ? (
+            {recentlyCompletedChore ? (
               <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setChoreToUnstamp(recentCompletedChore)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setChoreToUnstamp(recentCompletedChore);
+                role={canManageRecentlyCompletedChore ? 'button' : undefined}
+                tabIndex={canManageRecentlyCompletedChore ? 0 : undefined}
+                onClick={() => {
+                  if (canManageRecentlyCompletedChore) {
+                    setChoreToUnstamp(recentlyCompletedChore);
                   }
                 }}
-                aria-label={`Unstamp completed duty: ${recentCompletedChore.description}`}
-                className="p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border flex items-start justify-between gap-3 cursor-pointer hover:bg-muted/50 hover:border-primary/40 active:scale-[0.99] transition-all group"
+                onKeyDown={(e) => {
+                  if (canManageRecentlyCompletedChore && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setChoreToUnstamp(recentlyCompletedChore);
+                  }
+                }}
+                aria-label={
+                  canManageRecentlyCompletedChore
+                    ? `Unstamp completed duty: ${recentlyCompletedChore.description}`
+                    : `Completed duty, read-only: ${recentlyCompletedChore.description}`
+                }
+                className={cn(
+                  'p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border flex items-start justify-between gap-3 transition-all group',
+                  canManageRecentlyCompletedChore &&
+                    'cursor-pointer hover:bg-muted/50 hover:border-primary/40 active:scale-[0.99]'
+                )}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center text-muted-foreground mt-0.5 shrink-0 group-hover:border-primary/40 transition-colors">
@@ -536,9 +513,9 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground text-[10px] font-mono">
                         {formatCompletedTime(
-                          recentCompletedChore.completedAt || recentCompletedChore.nextDue
+                          recentlyCompletedChore.completedAt || recentlyCompletedChore.nextDue
                         )}{' '}
-                        · {recentCompletedChore.assignedToName || 'Flatmate'}
+                        · {recentlyCompletedChore.assignedToName || 'Flatmate'}
                       </span>
                       <Badge
                         variant="outline"
@@ -548,7 +525,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                       </Badge>
                     </div>
                     <h3 className="font-medium text-xs text-muted-foreground line-through mt-0.5 tracking-tight truncate">
-                      {recentCompletedChore.description}
+                      {recentlyCompletedChore.description}
                     </h3>
                   </div>
                 </div>
@@ -561,7 +538,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                     <Check className="w-3 h-3 stroke-[2.5]" />
                   </Badge>
                   <span className="text-[9px] font-semibold tracking-wider uppercase text-muted-foreground group-hover:text-primary transition-colors font-mono">
-                    Click to unstamp
+                    {canManageRecentlyCompletedChore ? 'Click to unstamp' : ''}
                   </span>
                 </div>
               </div>

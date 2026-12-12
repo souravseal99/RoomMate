@@ -10,7 +10,15 @@ import {
   WeekDayMetric,
 } from "@src/chore/utils";
 import { ActivityService } from "@src/activities/activity.service";
-import { ActivityType } from "@generated/prisma";
+import { ActivityType, Role } from "@generated/prisma";
+
+function canManageChore(
+  assignedToId: string | null,
+  userId: string,
+  role: Role,
+) {
+  return role === Role.ADMIN || assignedToId === userId;
+}
 
 export class ChoreService {
   static async add(addChoreRequest: ChoreDto) {
@@ -45,7 +53,7 @@ export class ChoreService {
 
   static async completeChore(
     updateChoreRequest: UpdateChoreType,
-    userId?: string,
+    userId: string,
   ) {
     const chore = await ChoreRepo.getChoreWithUser(
       updateChoreRequest.choreId || "",
@@ -54,15 +62,36 @@ export class ChoreService {
     if (!chore)
       return ApiResponse.error("Chore not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
+    const membership = await HouseholdMemberRepo.isExistingUser(
+      userId,
+      chore.householdId,
+    );
+    if (!membership) {
+      return ApiResponse.error(
+        "You do not belong to this household",
+        StatusCodes.FORBIDDEN,
+      );
+    }
+
+    if (!canManageChore(chore.assignedToId, userId, membership.role)) {
+      return ApiResponse.error(
+        "Only the chore owner or a household admin can update this duty",
+        StatusCodes.FORBIDDEN,
+      );
+    }
+
+    if (
+      updateChoreRequest.assignedToId !== undefined &&
+      updateChoreRequest.assignedToId !== null
+    ) {
+      const assigneeMembership = await HouseholdMemberRepo.isExistingUser(
+        updateChoreRequest.assignedToId,
         chore.householdId,
       );
-      if (!isMember) {
+      if (!assigneeMembership) {
         return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
+          "Assigned user does not belong to this household",
+          StatusCodes.BAD_REQUEST,
         );
       }
     }
@@ -446,23 +475,28 @@ export class ChoreService {
     );
   }
 
-  static async delete(choreId: string, userId?: string) {
+  static async delete(choreId: string, userId: string) {
     const chore = await ChoreRepo.getChoreWithUser(choreId);
 
     if (!chore)
       return ApiResponse.error("Chore not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
-        chore.householdId,
+    const membership = await HouseholdMemberRepo.isExistingUser(
+      userId,
+      chore.householdId,
+    );
+    if (!membership) {
+      return ApiResponse.error(
+        "You do not belong to this household",
+        StatusCodes.FORBIDDEN,
       );
-      if (!isMember) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
+    }
+
+    if (!canManageChore(chore.assignedToId, userId, membership.role)) {
+      return ApiResponse.error(
+        "Only the chore owner or a household admin can delete this duty",
+        StatusCodes.FORBIDDEN,
+      );
     }
 
     await ActivityService.removeChoreActivity(

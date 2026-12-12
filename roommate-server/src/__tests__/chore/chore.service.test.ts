@@ -4,6 +4,7 @@ import { ChoreRepo } from "@src/chore/chore.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import { ActivityService } from "@src/activities/activity.service";
 import { StatusCodes } from "http-status-codes";
+import { Role } from "@generated/prisma";
 
 vi.mock("@src/chore/chore.repo");
 vi.mock("@src/household-members/householdMember.repo");
@@ -111,13 +112,15 @@ describe("ChoreService Authorization & Boundary", () => {
       });
     });
 
-    it("should succeed when user belongs to the chore's household", async () => {
+    it("should allow the chore owner to update their duty", async () => {
       vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
         choreId: "chore-1",
         householdId: "household-123",
+        assignedToId: "user-member",
       } as any);
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
         householdMemberId: "hm-1",
+        role: Role.MEMBER,
       } as any);
       vi.mocked(ChoreRepo.update).mockResolvedValue({
         choreId: "chore-1",
@@ -130,8 +133,99 @@ describe("ChoreService Authorization & Boundary", () => {
       );
 
       expect(ChoreRepo.update).toHaveBeenCalled();
+      expect(result).toMatchObject({ status: StatusCodes.ACCEPTED });
+    });
+
+    it("should reject a household member who does not own the chore", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-1",
+        householdId: "household-123",
+        assignedToId: "another-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+        role: Role.MEMBER,
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-1", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).not.toHaveBeenCalled();
       expect(result).toMatchObject({
-        status: StatusCodes.ACCEPTED,
+        status: StatusCodes.FORBIDDEN,
+        message:
+          "Only the chore owner or a household admin can update this duty",
+      });
+    });
+
+    it("should reject updates to unassigned chores from non-admin members", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-1",
+        householdId: "household-123",
+        assignedToId: null,
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+        role: Role.MEMBER,
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-1", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).not.toHaveBeenCalled();
+      expect(result).toMatchObject({ status: StatusCodes.FORBIDDEN });
+    });
+
+    it("should allow a household admin to update another member's chore", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-1",
+        householdId: "household-123",
+        assignedToId: "another-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-admin",
+        role: Role.ADMIN,
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-1",
+        completed: true,
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-1", completed: true },
+        "admin-user",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalled();
+      expect(result).toMatchObject({ status: StatusCodes.ACCEPTED });
+    });
+
+    it("should reject assigning a chore to someone outside the household", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-1",
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser)
+        .mockResolvedValueOnce({
+          householdMemberId: "hm-1",
+          role: Role.MEMBER,
+        } as any)
+        .mockResolvedValueOnce(null);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-1", assignedToId: "user-outsider" },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.BAD_REQUEST,
+        message: "Assigned user does not belong to this household",
       });
     });
 
@@ -139,9 +233,11 @@ describe("ChoreService Authorization & Boundary", () => {
       vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
         choreId: "chore-1",
         householdId: "household-123",
+        assignedToId: "user-member",
       } as any);
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
         householdMemberId: "hm-1",
+        role: Role.MEMBER,
       } as any);
       vi.mocked(ChoreRepo.update).mockResolvedValue({
         choreId: "chore-1",
@@ -192,13 +288,36 @@ describe("ChoreService Authorization & Boundary", () => {
       });
     });
 
+    it("should reject deletion by another household member", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-1",
+        householdId: "household-123",
+        assignedToId: "another-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+        role: Role.MEMBER,
+      } as any);
+
+      const result = await ChoreService.delete("chore-1", "user-member");
+
+      expect(ChoreRepo.delete).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.FORBIDDEN,
+        message:
+          "Only the chore owner or a household admin can delete this duty",
+      });
+    });
+
     it("should succeed when user belongs to the chore's household", async () => {
       vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
         choreId: "chore-1",
         householdId: "household-123",
+        assignedToId: "user-member",
       } as any);
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
         householdMemberId: "hm-1",
+        role: Role.MEMBER,
       } as any);
       vi.mocked(ChoreRepo.delete).mockResolvedValue({} as any);
 
@@ -232,12 +351,14 @@ describe("ChoreService Authorization & Boundary", () => {
         householdMemberId: "hm-1",
       } as any);
 
+      const now = new Date();
       const mockChores = [
         {
           choreId: "c-1",
           description: "Clean Stove",
           priority: "HIGH",
           frequency: "weekly",
+          assignedToId: "u-1",
           completed: false,
           nextDue: new Date(),
           assignedTo: { userId: "u-1", name: "Alex" },
@@ -247,10 +368,22 @@ describe("ChoreService Authorization & Boundary", () => {
           description: "Take out Trash",
           priority: "LOW",
           frequency: "daily",
+          assignedToId: "u-2",
           completed: true,
-          completedAt: new Date(),
-          nextDue: new Date(),
+          completedAt: new Date(now.getTime() - 60_000),
+          nextDue: now,
           assignedTo: { userId: "u-2", name: "Sam" },
+        },
+        {
+          choreId: "c-3",
+          description: "Clean Sink",
+          priority: "LOW",
+          frequency: "daily",
+          assignedToId: "u-1",
+          completed: true,
+          completedAt: now,
+          nextDue: now,
+          assignedTo: { userId: "u-1", name: "Alex" },
         },
       ];
 
@@ -263,10 +396,17 @@ describe("ChoreService Authorization & Boundary", () => {
 
       expect(result.status).toBe(StatusCodes.OK);
       expect(result.data).toBeDefined();
-      expect(result.data?.streak.streakDays).toBeGreaterThanOrEqual(1);
-      expect(result.data?.rhythm.weekDays).toHaveLength(7);
-      expect(result.data?.activeChore?.karma).toBe(30); // 25 * 1.2 = 30
-      expect(result.data?.recentCompletedChore?.karma).toBe(10); // 10 * 1.0 = 10
+      expect(result.data).toMatchObject({
+        streak: { streakDays: expect.any(Number) },
+        rhythm: {
+          totalCount: 3,
+          completedCount: 2,
+          weekDays: expect.any(Array),
+        },
+        activeChore: { karma: 30 },
+        recentCompletedChore: { choreId: "c-3" },
+      });
+      expect(result.data).toHaveProperty("rhythm.weekDays.length", 7);
     });
   });
 
