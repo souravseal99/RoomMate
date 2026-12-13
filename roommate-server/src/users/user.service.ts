@@ -143,7 +143,10 @@ export class UserService {
     const user = await UserRepo.getUserById(userId);
     if (!user) return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
     if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) {
-      return ApiResponse.error("Invalid preferences payload", StatusCodes.BAD_REQUEST);
+      return ApiResponse.error(
+        "Invalid preferences payload",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     const allowedPreferenceKeys = new Set([
@@ -155,7 +158,10 @@ export class UserService {
       "paymentHandles",
     ]);
     if (Object.keys(prefs).some((key) => !allowedPreferenceKeys.has(key))) {
-      return ApiResponse.error("Unsupported preference field", StatusCodes.BAD_REQUEST);
+      return ApiResponse.error(
+        "Unsupported preference field",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     const current = (user as any).preferences || {};
@@ -186,7 +192,10 @@ export class UserService {
           .trim()
           .replace(field === "cashAppTag" ? /^\$/ : /^@/, "");
         if (!patterns[field].test(value)) {
-          return ApiResponse.error(`Invalid ${field} format`, StatusCodes.BAD_REQUEST);
+          return ApiResponse.error(
+            `Invalid ${field} format`,
+            StatusCodes.BAD_REQUEST,
+          );
         }
         handles[field] = value;
       }
