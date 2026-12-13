@@ -9,6 +9,7 @@ vi.mock("@src/common/utils/prisma", () => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
     },
   },
 }));
@@ -25,6 +26,7 @@ describe("UserRepo", () => {
         name: "Alice Smith",
         email: "alice@example.com",
         password: "hashed_password",
+        preferences: {},
         createdAt: new Date("2024-01-01"),
       };
       vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser);
@@ -124,6 +126,7 @@ describe("UserRepo", () => {
           name: "Alice",
           email: "alice@example.com",
           password: "hash1",
+          preferences: {},
           createdAt: new Date(),
         },
         {
@@ -131,6 +134,7 @@ describe("UserRepo", () => {
           name: "Bob",
           email: "bob@example.com",
           password: "hash2",
+          preferences: {},
           createdAt: new Date(),
         },
       ];
