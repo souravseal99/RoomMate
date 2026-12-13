@@ -39,10 +39,12 @@ export function SettlementModal({
   fromUserId,
   toUserId,
   recipientPaymentHandles,
-  currency = 'USD',
+  currency,
 }: SettlementModalProps) {
-  const formattedAmount = new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
-  const { activeHouseholdId } = useHousehold();
+  const { activeHouseholdId, householdMembers } = useHousehold();
+  const resolvedCurrency = currency || (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
+  const formattedAmount = new Intl.NumberFormat(undefined, { style: 'currency', currency: resolvedCurrency }).format(amount);
+  const resolvedPaymentHandles = recipientPaymentHandles || householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
   const createSettlementMutation = useCreateSettlementMutation();
 
   const handleConfirm = async () => {
@@ -59,7 +61,7 @@ export function SettlementModal({
         amount,
       });
       onClose();
-      toast.success(`Settled ${currency} ${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
+      toast.success(`Settled ${formattedAmount} with ${recipientName}! Ledger updated.`, {
         icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
       });
     } catch (error: any) {
@@ -125,7 +127,7 @@ export function SettlementModal({
           </CardContent>
         </Card>
 
-        <PaymentLinkActions handles={recipientPaymentHandles} amount={amount} currency={currency} recipientName={recipientName} />
+        <PaymentLinkActions handles={resolvedPaymentHandles} amount={amount} currency={resolvedCurrency} recipientName={recipientName} />
 
         {/* Action Controls */}
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
