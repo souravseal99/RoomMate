@@ -118,7 +118,7 @@ export default function Settings() {
     });
   }, [themeName]);
 
-  const handleUpdatePreference = <K extends keyof UserPreferences>(
+  const handleUpdatePreference = async <K extends keyof UserPreferences>(
     key: K,
     value: UserPreferences[K]
   ) => {
@@ -127,10 +127,11 @@ export default function Settings() {
       savePreferencesLocally(updated);
       return updated;
     });
+    try { await updateUserPreferences({ [key]: value }); } catch { toast.error('Could not sync preference to your profile'); }
     toast.success('Preference saved');
   };
 
-  const handleToggleNotification = (key: keyof UserPreferences['notifications']) => {
+  const handleToggleNotification = async (key: keyof UserPreferences['notifications']) => {
     setPreferences((prev) => {
       const updatedNotifications = {
         ...prev.notifications,
@@ -140,6 +141,8 @@ export default function Settings() {
       savePreferencesLocally(updated);
       return updated;
     });
+    const notifications = { ...preferences.notifications, [key]: !preferences.notifications[key] };
+    try { await updateUserPreferences({ notifications }); } catch { toast.error('Could not sync notification settings'); }
     toast.success('Notification settings updated');
   };
 
