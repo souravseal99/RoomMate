@@ -42,13 +42,29 @@ export function SettlementModal({
   currency,
 }: SettlementModalProps) {
   const { activeHouseholdId, householdMembers } = useHousehold();
-  const resolvedCurrency = currency || (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
-  const formattedAmount = new Intl.NumberFormat(undefined, { style: 'currency', currency: resolvedCurrency }).format(amount);
-  const resolvedPaymentHandles = recipientPaymentHandles || householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
+  const resolvedCurrency =
+    currency ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('roommate_currency') || 'USD'
+      : 'USD');
+  const formattedAmount = new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: resolvedCurrency,
+  }).format(amount);
+  const resolvedPaymentHandles =
+    recipientPaymentHandles ||
+    householdMembers.find((member) => member.userId === toUserId)?.user
+      ?.paymentHandles;
   const createSettlementMutation = useCreateSettlementMutation();
 
   const handleConfirm = async () => {
-    if (!activeHouseholdId || !fromUserId || !toUserId || !Number.isFinite(amount) || amount <= 0) {
+    if (
+      !activeHouseholdId ||
+      !fromUserId ||
+      !toUserId ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
       toast.error('Unable to record settlement. Check the recipient and amount.');
       return;
     }
@@ -65,7 +81,9 @@ export function SettlementModal({
         icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
       });
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Failed to record settlement');
+      toast.error(
+        error?.response?.data?.message || 'Failed to record settlement',
+      );
     }
   };
 
@@ -127,7 +145,12 @@ export function SettlementModal({
           </CardContent>
         </Card>
 
-        <PaymentLinkActions handles={resolvedPaymentHandles} amount={amount} currency={resolvedCurrency} recipientName={recipientName} />
+        <PaymentLinkActions
+          handles={resolvedPaymentHandles}
+          amount={amount}
+          currency={resolvedCurrency}
+          recipientName={recipientName}
+        />
 
         {/* Action Controls */}
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
@@ -143,7 +166,13 @@ export function SettlementModal({
           <Button
             type="button"
             onClick={handleConfirm}
-            disabled={createSettlementMutation.isPending || !activeHouseholdId || !fromUserId || !toUserId || amount <= 0}
+            disabled={
+              createSettlementMutation.isPending ||
+              !activeHouseholdId ||
+              !fromUserId ||
+              !toUserId ||
+              amount <= 0
+            }
             className="flex-1 min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {createSettlementMutation.isPending ? (
