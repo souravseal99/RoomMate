@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import useHousehold from '@/hooks/useHousehold';
-import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
+import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';\nimport { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';\nimport type { UserPaymentHandles } from '@/types/householdTypes';
 
 interface SettlementModalProps {
   isOpen: boolean;
@@ -22,7 +22,7 @@ interface SettlementModalProps {
   amount?: number;
   paymentMethod?: string;
   fromUserId?: string;
-  toUserId?: string;
+  toUserId?: string;\n  recipientPaymentHandles?: UserPaymentHandles;\n  currency?: string;
 }
 
 export function SettlementModal({
@@ -142,7 +142,7 @@ export function SettlementModal({
           <Button
             type="button"
             onClick={handleConfirm}
-            disabled={createSettlementMutation.isPending}
+            disabled={createSettlementMutation.isPending || !activeHouseholdId || !fromUserId || !toUserId || amount <= 0}
             className="flex-1 min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {createSettlementMutation.isPending ? (
