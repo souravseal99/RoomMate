@@ -5,7 +5,8 @@ export interface UserPreferences {
   currency: string;
   dateFormat: string;
   measurementUnit: string;
-  paymentHandles?: { upiId?: string; venmoUsername?: string; revolutTag?: string; paypalUsername?: string; cashAppTag?: string };\n  notifications: {
+  paymentHandles?: { upiId?: string; venmoUsername?: string; revolutTag?: string; paypalUsername?: string; cashAppTag?: string };
+  notifications: {
     choreAssigned: boolean;
     choreDue: boolean;
     expenseAdded: boolean;
@@ -20,6 +21,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   currency: 'USD',
   dateFormat: 'MM/DD/YYYY',
   measurementUnit: 'Metric',
+  paymentHandles: {},
   notifications: {
     choreAssigned: true,
     choreDue: true,
@@ -46,6 +48,7 @@ export const getSavedPreferences = (): UserPreferences => {
       dateFormat,
       measurementUnit,
       notifications,
+      paymentHandles: JSON.parse(localStorage.getItem('roommate_payment_handles') || '{}'),
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -57,7 +60,18 @@ export const savePreferencesLocally = (prefs: UserPreferences) => {
   localStorage.setItem('roommate_currency', prefs.currency);
   localStorage.setItem('roommate_date_format', prefs.dateFormat);
   localStorage.setItem('roommate_measurement_unit', prefs.measurementUnit);
-  localStorage.setItem('roommate_notification_prefs', JSON.stringify(prefs.notifications));\n  localStorage.setItem('roommate_payment_handles', JSON.stringify(prefs.paymentHandles || {}));\n};\n\nexport const getUserPreferences = async (): Promise<Partial<UserPreferences>> => {\n  const response = await api.get('/user/preferences');\n  return response.data.data;\n};\n\nexport const updateUserPreferences = async (prefs: Partial<UserPreferences>) => {\n  const response = await api.patch('/user/preferences', prefs);\n  return response.data.data as UserPreferences;
+  localStorage.setItem('roommate_notification_prefs', JSON.stringify(prefs.notifications));
+  localStorage.setItem('roommate_payment_handles', JSON.stringify(prefs.paymentHandles || {}));
+};
+
+export const getUserPreferences = async (): Promise<Partial<UserPreferences>> => {
+  const response = await api.get('/user/preferences');
+  return response.data.data;
+};
+
+export const updateUserPreferences = async (prefs: Partial<UserPreferences>) => {
+  const response = await api.patch('/user/preferences', prefs);
+  return response.data.data as UserPreferences;
 };
 
 export const exportHouseholdLedger = async (
