@@ -21,7 +21,7 @@ jobs:
     if: ${{ !github.event.issue.pull_request }}
     steps:
       - name: Intercept Slash Commands & Handle Maintainer Onboarding
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const comment = context.payload.comment;
