@@ -38,10 +38,18 @@ export class HouseholdMemberRepo {
             userId: true,
             name: true,
             email: true,
+            preferences: true,
           },
         },
       },
-    });
+    }).then((members) => members.map((member) => ({
+      ...member,
+      user: member.user ? {
+        ...member.user,
+        paymentHandles: (member.user.preferences as any)?.paymentHandles || {},
+        preferences: undefined,
+      } : member.user,
+    })));
   }
 
   static async getSuggestedCoMembers(userId: string) {
