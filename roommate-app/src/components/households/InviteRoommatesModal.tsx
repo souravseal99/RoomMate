@@ -76,7 +76,7 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
       try {
         await navigator.share({
           title: `Join ${household.name} on RoomMate`,
-          text: `Hey! Join our shared flat on RoomMate with passcode ${inviteCode}:`,
+          text: `Hey! Join our shared space "${household.name}" on RoomMate using code: ${inviteCode}`,
           url: joinUrl,
         });
         return;
