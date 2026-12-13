@@ -47,7 +47,7 @@ export function buildPaymentLinks(
     links.push({ provider: 'PayPal', href: `https://paypal.me/${encodeURIComponent(paypal)}/${value}${code}`, label: `Pay via PayPal (${value})` });
   }
 
-  const cashApp = clean(handles.cashAppTag);
+  const cashApp = handles.cashAppTag?.trim().replace(/^\\$/, '').replace(/^@/, '') || '';
   if (code === 'USD' && /^[A-Za-z0-9_]{1,20}$/.test(cashApp)) {
     links.push({ provider: 'Cash App', href: `https://cash.app/$${encodeURIComponent(cashApp)}`, label: 'Pay via Cash App' });
   }
