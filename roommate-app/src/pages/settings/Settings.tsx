@@ -127,7 +127,7 @@ export default function Settings() {
       savePreferencesLocally(updated);
       return updated;
     });
-    try { await updateUserPreferences({ [key]: value }); } catch { toast.error('Could not sync preference to your profile'); }
+    try { await updateUserPreferences({ [key]: value } as Partial<UserPreferences>); } catch { toast.error('Could not sync preference to your profile'); }
     toast.success('Preference saved');
   };
 
