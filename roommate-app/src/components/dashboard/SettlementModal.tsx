@@ -41,6 +41,7 @@ export function SettlementModal({
   recipientPaymentHandles,
   currency = 'USD',
 }: SettlementModalProps) {
+  const formattedAmount = new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
   const { activeHouseholdId } = useHousehold();
   const createSettlementMutation = useCreateSettlementMutation();
 
@@ -106,7 +107,7 @@ export function SettlementModal({
                 Outstanding Tab
               </span>
               <span className="font-mono font-bold text-primary text-lg tabular-nums">
-                ${amount.toFixed(2)}
+                {formattedAmount}
               </span>
             </div>
 
@@ -146,7 +147,7 @@ export function SettlementModal({
             {createSettlementMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : null}
-            <span>Confirm Transfer ${amount.toFixed(2)}</span>
+            <span>Confirm Transfer {formattedAmount}</span>
           </Button>
         </DialogFooter>
       </DialogContent>
