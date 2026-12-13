@@ -56,13 +56,16 @@ export default function Settings() {
   const householdName = activeHousehold?.name || 'Household';
 
   // Local preferences state
-  const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
+  const [preferences, setPreferences] = useState<UserPreferences>(
+    () => getSavedPreferences(),
+  );
   const [isSavingPaymentHandles, setIsSavingPaymentHandles] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
-  const [healthStatus, setHealthStatus] = useState<{ status: string; latencyMs: number } | null>(
-    null
-  );
+  const [healthStatus, setHealthStatus] = useState<{
+    status: string;
+    latencyMs: number;
+  } | null>(null);
   const [isCheckingPing, setIsCheckingPing] = useState(false);
 
   useEffect(() => {
@@ -71,7 +74,12 @@ export default function Settings() {
       .then((remote) => {
         if (!active) return;
         setPreferences((prev) => {
-          const merged = { ...prev, ...remote, paymentHandles: remote.paymentHandles || prev.paymentHandles || {} };
+          const merged = {
+            ...prev,
+            ...remote,
+            paymentHandles:
+              remote.paymentHandles || prev.paymentHandles || {},
+          };
           savePreferencesLocally(merged);
           return merged;
         });
@@ -79,10 +87,15 @@ export default function Settings() {
       .catch(() => {
         // Keep local preferences available when the preferences endpoint is offline.
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handlePaymentHandleChange = (key: keyof NonNullable<UserPreferences['paymentHandles']>, value: string) => {
+  const handlePaymentHandleChange = (
+    key: keyof NonNullable<UserPreferences['paymentHandles']>,
+    value: string,
+  ) => {
     setPreferences((prev) => ({
       ...prev,
       paymentHandles: { ...prev.paymentHandles, [key]: value },
@@ -93,7 +106,7 @@ export default function Settings() {
     const paymentHandles = Object.fromEntries(
       Object.entries(preferences.paymentHandles || {})
         .map(([key, value]) => [key, value?.trim()])
-        .filter(([, value]) => Boolean(value))
+        .filter(([, value]) => Boolean(value)),
     ) as UserPreferences['paymentHandles'];
     setIsSavingPaymentHandles(true);
     try {
@@ -120,14 +133,18 @@ export default function Settings() {
 
   const handleUpdatePreference = async <K extends keyof UserPreferences>(
     key: K,
-    value: UserPreferences[K]
+    value: UserPreferences[K],
   ) => {
     setPreferences((prev) => {
       const updated = { ...prev, [key]: value };
       savePreferencesLocally(updated);
       return updated;
     });
-    try { await updateUserPreferences({ [key]: value } as Partial<UserPreferences>); } catch { toast.error('Could not sync preference to your profile'); }
+    try {
+      await updateUserPreferences({ [key]: value } as Partial<UserPreferences>);
+    } catch {
+      toast.error('Could not sync preference to your profile');
+    }
     toast.success('Preference saved');
   };
 
@@ -141,8 +158,15 @@ export default function Settings() {
       savePreferencesLocally(updated);
       return updated;
     });
-    const notifications = { ...preferences.notifications, [key]: !preferences.notifications[key] };
-    try { await updateUserPreferences({ notifications }); } catch { toast.error('Could not sync notification settings'); }
+    const notifications = {
+      ...preferences.notifications,
+      [key]: !preferences.notifications[key],
+    };
+    try {
+      await updateUserPreferences({ notifications });
+    } catch {
+      toast.error('Could not sync notification settings');
+    }
     toast.success('Notification settings updated');
   };
 
@@ -479,8 +503,13 @@ export default function Settings() {
 
           <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
             <div className="border-b border-border/50 pb-3">
-              <h2 className="font-display font-bold text-base text-foreground">Peer Payment Handles</h2>
-              <p className="text-xs text-muted-foreground mt-1">Save the handles roommates can use to pre-fill supported payment apps. Only household members can see these handles.</p>
+              <h2 className="font-display font-bold text-base text-foreground">
+                Peer Payment Handles
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Save the handles roommates can use to pre-fill supported payment
+                apps. Only household members can see these handles.
+              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {([
@@ -491,11 +520,15 @@ export default function Settings() {
                 ['cashAppTag', 'Cash App tag', 'cashtag'],
               ] as const).map(([key, label, placeholder]) => (
                 <div key={key} className="space-y-1.5">
-                  <Label htmlFor={key} className="text-xs font-semibold">{label}</Label>
+                  <Label htmlFor={key} className="text-xs font-semibold">
+                    {label}
+                  </Label>
                   <Input
                     id={key}
                     value={preferences.paymentHandles?.[key] || ''}
-                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
+                    onChange={(event) =>
+                      handlePaymentHandleChange(key, event.target.value)
+                    }
                     placeholder={placeholder}
                     autoComplete="off"
                     maxLength={100}
@@ -505,7 +538,12 @@ export default function Settings() {
               ))}
             </div>
             <div className="flex justify-end">
-              <Button type="button" onClick={handleSavePaymentHandles} disabled={isSavingPaymentHandles} className="min-h-[42px] rounded-xl text-xs font-bold">
+              <Button
+                type="button"
+                onClick={handleSavePaymentHandles}
+                disabled={isSavingPaymentHandles}
+                className="min-h-[42px] rounded-xl text-xs font-bold"
+              >
                 {isSavingPaymentHandles ? 'Saving...' : 'Save payment handles'}
               </Button>
             </div>
