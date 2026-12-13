@@ -5,7 +5,13 @@ export interface UserPreferences {
   currency: string;
   dateFormat: string;
   measurementUnit: string;
-  paymentHandles?: { upiId?: string; venmoUsername?: string; revolutTag?: string; paypalUsername?: string; cashAppTag?: string };
+  paymentHandles?: {
+    upiId?: string;
+    venmoUsername?: string;
+    revolutTag?: string;
+    paypalUsername?: string;
+    cashAppTag?: string;
+  };
   notifications: {
     choreAssigned: boolean;
     choreDue: boolean;
@@ -36,8 +42,10 @@ export const getSavedPreferences = (): UserPreferences => {
   try {
     const raw = localStorage.getItem('roommate_notification_prefs');
     const currency = localStorage.getItem('roommate_currency') || 'USD';
-    const dateFormat = localStorage.getItem('roommate_date_format') || 'MM/DD/YYYY';
-    const measurementUnit = localStorage.getItem('roommate_measurement_unit') || 'Metric';
+    const dateFormat =
+      localStorage.getItem('roommate_date_format') || 'MM/DD/YYYY';
+    const measurementUnit =
+      localStorage.getItem('roommate_measurement_unit') || 'Metric';
     const theme = localStorage.getItem('roommate_theme') || 'bento-terracotta';
 
     const notifications = raw ? JSON.parse(raw) : DEFAULT_PREFERENCES.notifications;
@@ -48,7 +56,9 @@ export const getSavedPreferences = (): UserPreferences => {
       dateFormat,
       measurementUnit,
       notifications,
-      paymentHandles: JSON.parse(localStorage.getItem('roommate_payment_handles') || '{}'),
+      paymentHandles: JSON.parse(
+        localStorage.getItem('roommate_payment_handles') || '{}',
+      ),
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -60,8 +70,14 @@ export const savePreferencesLocally = (prefs: UserPreferences) => {
   localStorage.setItem('roommate_currency', prefs.currency);
   localStorage.setItem('roommate_date_format', prefs.dateFormat);
   localStorage.setItem('roommate_measurement_unit', prefs.measurementUnit);
-  localStorage.setItem('roommate_notification_prefs', JSON.stringify(prefs.notifications));
-  localStorage.setItem('roommate_payment_handles', JSON.stringify(prefs.paymentHandles || {}));
+  localStorage.setItem(
+    'roommate_notification_prefs',
+    JSON.stringify(prefs.notifications),
+  );
+  localStorage.setItem(
+    'roommate_payment_handles',
+    JSON.stringify(prefs.paymentHandles || {}),
+  );
 };
 
 export const getUserPreferences = async (): Promise<Partial<UserPreferences>> => {
@@ -115,7 +131,10 @@ export const exportHouseholdLedger = async (
   document.body.removeChild(link);
 };
 
-export const checkHealthLatency = async (): Promise<{ status: string; latencyMs: number }> => {
+export const checkHealthLatency = async (): Promise<{
+  status: string;
+  latencyMs: number;
+}> => {
   const start = performance.now();
   try {
     const res = await api.get('/health');
