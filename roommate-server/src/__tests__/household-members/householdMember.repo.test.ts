@@ -136,6 +136,7 @@ describe("HouseholdMemberRepo", () => {
           user: {
             name: "Alice",
             email: "alice@example.com",
+            preferences: {},
           },
         },
         {
@@ -146,6 +147,7 @@ describe("HouseholdMemberRepo", () => {
           user: {
             name: "Bob",
             email: "bob@example.com",
+            preferences: {},
           },
         },
       ];
@@ -165,6 +167,7 @@ describe("HouseholdMemberRepo", () => {
               userId: true,
               name: true,
               email: true,
+              preferences: true,
             },
           },
         },
