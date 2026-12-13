@@ -152,7 +152,7 @@ export class UserService {
         return ApiResponse.error("Invalid payment handles", StatusCodes.BAD_REQUEST);
       }
       const patterns: Record<string, RegExp> = {
-        upiId: /^[\\w.-]{2,256}@[\\w.-]{2,64}$/,
+        upiId: /^[\w.-]{2,256}@[\w.-]{2,64}$/,
         venmoUsername: /^[A-Za-z0-9_-]{1,30}$/,
         revolutTag: /^[A-Za-z0-9_-]{2,30}$/,
         paypalUsername: /^[A-Za-z0-9._-]{1,50}$/,
