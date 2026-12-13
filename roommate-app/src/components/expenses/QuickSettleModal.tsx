@@ -20,7 +20,8 @@ import {
 import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
 import { toast } from 'sonner';
 import type { HouseholdMember } from '@/types/householdTypes';
-import type { OptimizedSettlement } from '@/types/expenseTypes';\nimport { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+import type { OptimizedSettlement } from '@/types/expenseTypes';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
 
 interface QuickSettleModalProps {
   open: boolean;
@@ -75,7 +76,8 @@ export function QuickSettleModal({
   }, [open, initialSettlement, pendingSettlements, currentUserId, householdMembers]);
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
-  const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';\n  const currency = typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
+  const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
+  const currency = typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,7 +173,9 @@ export function QuickSettleModal({
             </div>
           </div>
 
-          <PaymentLinkActions handles={targetMember?.user?.paymentHandles} amount={amount} currency={currency} recipientName={payeeName} />\n\n          <DialogFooter className="pt-3 border-t border-border/40 flex-row gap-2 justify-end">
+          <PaymentLinkActions handles={targetMember?.user?.paymentHandles} amount={amount} currency={currency} recipientName={payeeName} />
+
+          <DialogFooter className="pt-3 border-t border-border/40 flex-row gap-2 justify-end">
             <Button
               type="button"
               variant="outline"
