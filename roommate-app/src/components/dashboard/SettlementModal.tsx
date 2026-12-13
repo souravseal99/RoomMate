@@ -15,8 +15,6 @@ import useHousehold from '@/hooks/useHousehold';
 import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
 import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
 import type { UserPaymentHandles } from '@/types/householdTypes';
-import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
-import type { UserPaymentHandles } from '@/types/householdTypes';
 
 interface SettlementModalProps {
   isOpen: boolean;
