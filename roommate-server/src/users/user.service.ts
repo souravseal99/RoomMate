@@ -141,7 +141,8 @@ export class UserService {
 
   static async updatePreferences(userId: string, prefs: any) {
     const user = await UserRepo.getUserById(userId);
-    if (!user) return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
+    if (!user)
+      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
     if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) {
       return ApiResponse.error(
         "Invalid preferences payload",
@@ -172,7 +173,10 @@ export class UserService {
         typeof prefs.paymentHandles !== "object" ||
         Array.isArray(prefs.paymentHandles)
       ) {
-        return ApiResponse.error("Invalid payment handles", StatusCodes.BAD_REQUEST);
+        return ApiResponse.error(
+          "Invalid payment handles",
+          StatusCodes.BAD_REQUEST,
+        );
       }
       const patterns: Record<string, RegExp> = {
         upiId: /^[\w.-]{2,256}@[\w.-]{2,64}$/,
@@ -186,7 +190,10 @@ export class UserService {
         const raw = prefs.paymentHandles[field];
         if (raw === undefined || raw === null || raw === "") continue;
         if (typeof raw !== "string" || raw.trim().length > 100) {
-          return ApiResponse.error(`Invalid ${field}`, StatusCodes.BAD_REQUEST);
+          return ApiResponse.error(
+            `Invalid ${field}`,
+            StatusCodes.BAD_REQUEST,
+          );
         }
         const value = raw
           .trim()
