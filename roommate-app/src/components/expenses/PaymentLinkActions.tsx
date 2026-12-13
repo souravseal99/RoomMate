@@ -28,7 +28,7 @@ export function PaymentLinkActions({ handles, amount, currency, recipientName }:
           </Button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">Opening a payment app does not record a payment. Return here and confirm only after the transfer succeeds.</p>
+      <p className="text-[11px] text-muted-foreground">Opening a payment app does not record a payment. UPI, Venmo, and PayPal.Me prefill supported amounts; Revolut and Cash App open the recipient profile, so enter the amount in that app. Return here and record the settlement only after the transfer succeeds.</p>
     </section>
   );
 }
