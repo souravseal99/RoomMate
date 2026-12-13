@@ -78,7 +78,7 @@ export function QuickSettleModal({
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
   const currency = typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
-  const currencySymbol = ({ USD: '
+  const currencySymbol = ({ USD: '$', INR: '₹', EUR: '€', GBP: '£', CAD: 'C$', AUD: 'A$' } as Record<string, string>)[currency] || currency;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
