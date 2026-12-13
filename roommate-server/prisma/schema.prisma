@@ -20,6 +20,7 @@ model User {
   name      String
   email     String   @unique
   password  String
+  preferences Json @default("{}")
   createdAt DateTime @default(now())
 
   // Relations
