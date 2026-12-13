@@ -170,7 +170,7 @@ export class UserService {
         if (typeof raw !== "string" || raw.trim().length > 100) {
           return ApiResponse.error(`Invalid ${field}`, StatusCodes.BAD_REQUEST);
         }
-        const value = raw.trim().replace(field === "cashAppTag" ? /^\\$/ : /^@/, "");
+        const value = raw.trim().replace(field === "cashAppTag" ? /^\$/ : /^@/, "");
         if (!patterns[field].test(value)) {
           return ApiResponse.error(`Invalid ${field} format`, StatusCodes.BAD_REQUEST);
         }
