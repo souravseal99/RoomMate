@@ -49,7 +49,7 @@ export function buildPaymentLinks(
 
   const cashApp = clean(handles.cashAppTag);
   if (code === 'USD' && /^[A-Za-z0-9_]{1,20}$/.test(cashApp)) {
-    links.push({ provider: 'Cash App', href: `https://cash.app/${encodeURIComponent(cashApp)}`, label: 'Pay via Cash App' });
+    links.push({ provider: 'Cash App', href: `https://cash.app/$${encodeURIComponent(cashApp)}`, label: 'Pay via Cash App' });
   }
 
   return links;
