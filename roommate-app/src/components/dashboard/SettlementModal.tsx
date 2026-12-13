@@ -12,7 +12,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import useHousehold from '@/hooks/useHousehold';
-import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';\nimport { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';\nimport type { UserPaymentHandles } from '@/types/householdTypes';
+import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+import type { UserPaymentHandles } from '@/types/householdTypes';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+import type { UserPaymentHandles } from '@/types/householdTypes';
 
 interface SettlementModalProps {
   isOpen: boolean;
@@ -22,7 +26,9 @@ interface SettlementModalProps {
   amount?: number;
   paymentMethod?: string;
   fromUserId?: string;
-  toUserId?: string;\n  recipientPaymentHandles?: UserPaymentHandles;\n  currency?: string;
+  toUserId?: string;
+  recipientPaymentHandles?: UserPaymentHandles;
+  currency?: string;
 }
 
 export function SettlementModal({
@@ -34,39 +40,31 @@ export function SettlementModal({
   paymentMethod = 'Default House Checking',
   fromUserId,
   toUserId,
+  recipientPaymentHandles,
+  currency = 'USD',
 }: SettlementModalProps) {
   const { activeHouseholdId } = useHousehold();
   const createSettlementMutation = useCreateSettlementMutation();
 
-  const handleConfirm = () => {
-    if (activeHouseholdId && fromUserId && toUserId) {
-      createSettlementMutation.mutate(
-        {
-          householdId: activeHouseholdId,
-          fromUserId,
-          toUserId,
-          amount,
-        },
-        {
-          onSuccess: () => {
-            onClose();
-            toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-            });
-          },
-          onError: () => {
-            onClose();
-            toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-            });
-          },
-        }
-      );
-    } else {
+  const handleConfirm = async () => {
+    if (!activeHouseholdId || !fromUserId || !toUserId || !Number.isFinite(amount) || amount <= 0) {
+      toast.error('Unable to record settlement. Check the recipient and amount.');
+      return;
+    }
+
+    try {
+      await createSettlementMutation.mutateAsync({
+        householdId: activeHouseholdId,
+        fromUserId,
+        toUserId,
+        amount,
+      });
       onClose();
-      toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
+      toast.success(`Settled ${currency} ${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
         icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
       });
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to record settlement');
     }
   };
 
@@ -127,6 +125,8 @@ export function SettlementModal({
             </div>
           </CardContent>
         </Card>
+
+        <PaymentLinkActions handles={recipientPaymentHandles} amount={amount} currency={currency} recipientName={recipientName} />
 
         {/* Action Controls */}
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
