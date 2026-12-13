@@ -64,7 +64,9 @@ export function QuickSettleModal({
 
     if (pendingSettlements.length > 0) {
       // Default to the first pending debt the current user owes.
-      const userDebt = pendingSettlements.find((settlement) => settlement.fromUserId === currentUserId);
+      const userDebt = pendingSettlements.find(
+        (settlement) => settlement.fromUserId === currentUserId,
+      );
       if (userDebt) {
         setToUserId(userDebt.toUserId);
         setAmount(userDebt.amount);
@@ -72,7 +74,8 @@ export function QuickSettleModal({
       }
 
       const firstOther = householdMembers.find(
-        (member) => (member.userId || member.householdMemberId) !== currentUserId
+        (member) =>
+          (member.userId || member.householdMemberId) !== currentUserId,
       );
       setToUserId(firstOther?.userId || firstOther?.householdMemberId || '');
       setAmount(0);
@@ -80,9 +83,11 @@ export function QuickSettleModal({
   }, [open, initialSettlement, pendingSettlements, currentUserId, householdMembers]);
 
   const targetMember = householdMembers.find(
-    (member) => (member.userId || member.householdMemberId) === toUserId
+    (member) =>
+      (member.userId || member.householdMemberId) === toUserId,
   );
-  const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
+  const payeeName =
+    targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
   const currency =
     typeof window !== 'undefined'
       ? localStorage.getItem('roommate_currency') || 'USD'
@@ -167,7 +172,11 @@ export function QuickSettleModal({
                   .map((member) => {
                     const memberId = member.userId || member.householdMemberId;
                     return (
-                      <SelectItem key={memberId} value={memberId} className="text-xs cursor-pointer">
+                      <SelectItem
+              key={memberId}
+              value={memberId}
+              className="text-xs cursor-pointer"
+            >
                         {member.user?.name || 'Roommate'}
                       </SelectItem>
                     );
