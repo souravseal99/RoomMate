@@ -30,26 +30,33 @@ export class HouseholdMemberRepo {
   }
 
   static async getByHouseholdId(householdId: string) {
-    return await prisma.householdMember.findMany({
-      where: { householdId },
-      include: {
-        user: {
-          select: {
-            userId: true,
-            name: true,
-            email: true,
-            preferences: true,
+    return await prisma.householdMember
+      .findMany({
+        where: { householdId },
+        include: {
+          user: {
+            select: {
+              userId: true,
+              name: true,
+              email: true,
+              preferences: true,
+            },
           },
         },
-      },
-    }).then((members) => members.map((member) => ({
-      ...member,
-      user: member.user ? {
-        ...member.user,
-        paymentHandles: (member.user.preferences as any)?.paymentHandles || {},
-        preferences: undefined,
-      } : member.user,
-    })));
+      })
+      .then((members) =>
+        members.map((member) => ({
+          ...member,
+          user: member.user
+            ? {
+                ...member.user,
+                paymentHandles:
+                  (member.user.preferences as any)?.paymentHandles || {},
+                preferences: undefined,
+              }
+            : member.user,
+        })),
+      );
   }
 
   static async getSuggestedCoMembers(userId: string) {
