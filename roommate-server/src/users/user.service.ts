@@ -145,6 +145,11 @@ export class UserService {
       return ApiResponse.error("Invalid preferences payload", StatusCodes.BAD_REQUEST);
     }
 
+    const allowedPreferenceKeys = new Set(["theme", "currency", "dateFormat", "measurementUnit", "notifications", "paymentHandles"]);
+    if (Object.keys(prefs).some((key) => !allowedPreferenceKeys.has(key))) {
+      return ApiResponse.error("Unsupported preference field", StatusCodes.BAD_REQUEST);
+    }
+
     const current = (user as any).preferences || {};
     const next = { ...current, ...prefs };
     if (prefs.paymentHandles !== undefined) {
@@ -165,7 +170,7 @@ export class UserService {
         if (typeof raw !== "string" || raw.trim().length > 100) {
           return ApiResponse.error(`Invalid ${field}`, StatusCodes.BAD_REQUEST);
         }
-        const value = raw.trim().replace(/^@/, "");
+        const value = raw.trim().replace(field === "cashAppTag" ? /^\\$/ : /^@/, "");
         if (!patterns[field].test(value)) {
           return ApiResponse.error(`Invalid ${field} format`, StatusCodes.BAD_REQUEST);
         }
