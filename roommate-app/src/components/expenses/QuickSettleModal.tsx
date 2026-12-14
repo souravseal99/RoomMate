@@ -77,9 +77,17 @@ export function QuickSettleModal({
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
-  const currency = typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
+  const currency =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('roommate_currency') || 'USD'
+      : 'USD';
   const d = String.fromCharCode(36);
-  const currencySymbol = ({ USD: d, INR: '₹', EUR: '€', GBP: '£', CAD: 'C' + d, AUD: 'A' + d } as Record<string, string>)[currency] || currency;
+  const currencySymbol = (
+    { USD: d, INR: '₹', EUR: '€', GBP: '£', CAD: 'C' + d, AUD: 'A' + d } as Record<
+      string,
+      string
+    >
+  )[currency] || currency;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,7 +183,12 @@ export function QuickSettleModal({
             </div>
           </div>
 
-          <PaymentLinkActions handles={targetMember?.user?.paymentHandles} amount={amount} currency={currency} recipientName={payeeName} />
+          <PaymentLinkActions
+            handles={targetMember?.user?.paymentHandles}
+            amount={amount}
+            currency={currency}
+            recipientName={payeeName}
+          />
 
           <DialogFooter className="pt-3 border-t border-border/40 flex-row gap-2 justify-end">
             <Button
