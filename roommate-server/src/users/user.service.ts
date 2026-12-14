@@ -118,42 +118,67 @@ export class UserService {
 
   static async getPreferences(userId: string) {
     const user = await UserRepo.getUserById(userId);
-    if (!user) return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
+    if (!user)
+      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
 
     const stored = (user as any).preferences || {};
-    return ApiResponse.success({
-      theme: stored.theme || "bento-terracotta",
-      currency: stored.currency || "USD",
-      dateFormat: stored.dateFormat || "MM/DD/YYYY",
-      measurementUnit: stored.measurementUnit || "Metric",
-      notifications: stored.notifications || {
-        choreAssigned: true,
-        choreDue: true,
-        expenseAdded: true,
-        settlementConfirmed: true,
-        lowStockAlerts: true,
-        frequency: "instant",
+    return ApiResponse.success(
+      {
+        theme: stored.theme || "bento-terracotta",
+        currency: stored.currency || "USD",
+        dateFormat: stored.dateFormat || "MM/DD/YYYY",
+        measurementUnit: stored.measurementUnit || "Metric",
+        notifications: stored.notifications || {
+          choreAssigned: true,
+          choreDue: true,
+          expenseAdded: true,
+          settlementConfirmed: true,
+          lowStockAlerts: true,
+          frequency: "instant",
+        },
+        paymentHandles: stored.paymentHandles || {},
       },
-      paymentHandles: stored.paymentHandles || {},
-    }, "Preferences retrieved");
+      "Preferences retrieved",
+    );
   }
 
   static async updatePreferences(userId: string, prefs: any) {
     const user = await UserRepo.getUserById(userId);
-    if (!user) return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
+    if (!user)
+      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
     if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) {
-      return ApiResponse.error("Invalid preferences payload", StatusCodes.BAD_REQUEST);
+      return ApiResponse.error(
+        "Invalid preferences payload",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
-    const allowed = new Set(["theme", "currency", "dateFormat", "measurementUnit", "notifications", "paymentHandles"]);
+    const allowed = new Set([
+      "theme",
+      "currency",
+      "dateFormat",
+      "measurementUnit",
+      "notifications",
+      "paymentHandles",
+    ]);
     if (Object.keys(prefs).some((key) => !allowed.has(key))) {
-      return ApiResponse.error("Unsupported preference field", StatusCodes.BAD_REQUEST);
+      return ApiResponse.error(
+        "Unsupported preference field",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     const next = { ...((user as any).preferences || {}), ...prefs };
     if (prefs.paymentHandles !== undefined) {
-      if (!prefs.paymentHandles || typeof prefs.paymentHandles !== "object" || Array.isArray(prefs.paymentHandles)) {
-        return ApiResponse.error("Invalid payment handles", StatusCodes.BAD_REQUEST);
+      if (
+        !prefs.paymentHandles ||
+        typeof prefs.paymentHandles !== "object" ||
+        Array.isArray(prefs.paymentHandles)
+      ) {
+        return ApiResponse.error(
+          "Invalid payment handles",
+          StatusCodes.BAD_REQUEST,
+        );
       }
 
       const patterns: Record<string, RegExp> = {
@@ -166,18 +191,29 @@ export class UserService {
       const handles: Record<string, string> = {};
       for (const field of Object.keys(prefs.paymentHandles)) {
         if (!Object.hasOwn(patterns, field)) {
-          return ApiResponse.error("Unsupported payment handle", StatusCodes.BAD_REQUEST);
+          return ApiResponse.error(
+            "Unsupported payment handle",
+            StatusCodes.BAD_REQUEST,
+          );
         }
       }
       for (const field of Object.keys(patterns)) {
         const raw = prefs.paymentHandles[field];
         if (raw === undefined || raw === null || raw === "") continue;
         if (typeof raw !== "string" || raw.trim().length > 100) {
-          return ApiResponse.error(`Invalid ${field}`, StatusCodes.BAD_REQUEST);
+          return ApiResponse.error(
+            `Invalid ${field}`,
+            StatusCodes.BAD_REQUEST,
+          );
         }
-        const value = raw.trim().replace(field === "cashAppTag" ? /^\$/ : /^@/, "");
+        const value = raw
+          .trim()
+          .replace(field === "cashAppTag" ? /^\$/ : /^@/, "");
         if (!patterns[field].test(value)) {
-          return ApiResponse.error(`Invalid ${field} format`, StatusCodes.BAD_REQUEST);
+          return ApiResponse.error(
+            `Invalid ${field} format`,
+            StatusCodes.BAD_REQUEST,
+          );
         }
         handles[field] = value;
       }
@@ -188,7 +224,10 @@ export class UserService {
       await UserRepo.updatePreferences(userId, next);
       return ApiResponse.success(next, "Preferences updated successfully");
     } catch {
-      return ApiResponse.error("Failed to update preferences", StatusCodes.INTERNAL_SERVER_ERROR);
+      return ApiResponse.error(
+        "Failed to update preferences",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
