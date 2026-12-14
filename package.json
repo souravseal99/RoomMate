@@ -19,6 +19,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.js",
+    "onboard": "node scripts/onboard-contributor.mjs",
     "dev": "docker compose down && docker compose up",
     "dev:build": "docker compose down && docker compose up --build -V",
     "dev:app": "npm run dev --workspace=roommate-app",

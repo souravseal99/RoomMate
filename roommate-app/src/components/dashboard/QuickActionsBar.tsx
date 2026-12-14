@@ -6,12 +6,16 @@ interface QuickActionsBarProps {
   lowStockCount?: number;
   debtAmount?: number;
   onOpenSettleModal?: () => void;
+  onOpenAddExpense?: () => void;
+  onOpenAddChore?: () => void;
 }
 
 export function QuickActionsBar({
   lowStockCount = 2,
   debtAmount = 15.0,
   onOpenSettleModal,
+  onOpenAddExpense,
+  onOpenAddChore,
 }: QuickActionsBarProps) {
   const navigate = useNavigate();
 
@@ -20,7 +24,7 @@ export function QuickActionsBar({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 w-full">
         {/* Action 1: Log Expense */}
         <Card
-          onClick={() => navigate('/expenses')}
+          onClick={onOpenAddExpense || (() => navigate('/expenses'))}
           className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-primary/40 rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
         >
           <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
@@ -40,7 +44,7 @@ export function QuickActionsBar({
 
         {/* Action 2: Add Chore */}
         <Card
-          onClick={() => navigate('/chores')}
+          onClick={onOpenAddChore || (() => navigate('/chores'))}
           className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-border rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
         >
           <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
