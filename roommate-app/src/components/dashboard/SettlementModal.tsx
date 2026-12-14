@@ -58,7 +58,13 @@ export function SettlementModal({
   const createSettlementMutation = useCreateSettlementMutation();
 
   const handleConfirm = async () => {
-    if (activeHouseholdId && fromUserId && toUserId && Number.isFinite(amount) && amount > 0) {
+    if (
+      activeHouseholdId &&
+      fromUserId &&
+      toUserId &&
+      Number.isFinite(amount) &&
+      amount > 0
+    ) {
       try {
         await createSettlementMutation.mutateAsync({
           householdId: activeHouseholdId,
@@ -67,14 +73,20 @@ export function SettlementModal({
           amount,
         });
         onClose();
-        toast.success(`Settled ${formattedAmount} with ${recipientName}! Ledger updated.`, {
+        toast.success(
+          `Settled ${formattedAmount} with ${recipientName}! Ledger updated.`,
+          {
           icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
         });
       } catch (error: any) {
-        toast.error(error?.response?.data?.message || 'Failed to record settlement');
+        toast.error(
+          error?.response?.data?.message || 'Failed to record settlement',
+        );
       }
     } else {
-      toast.error('Unable to record settlement. Check the recipient and amount.');
+      toast.error(
+        'Unable to record settlement. Check the recipient and amount.',
+      );
     }
   };
 
