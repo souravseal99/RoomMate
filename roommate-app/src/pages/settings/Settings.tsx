@@ -56,7 +56,9 @@ export default function Settings() {
   const householdName = activeHousehold?.name || 'Household';
 
   // Local preferences state
-  const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
+  const [preferences, setPreferences] = useState<UserPreferences>(() =>
+    getSavedPreferences(),
+  );
   const [isSavingPaymentHandles, setIsSavingPaymentHandles] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
@@ -107,12 +109,17 @@ export default function Settings() {
     setIsSavingPaymentHandles(true);
     try {
       const saved = await updateUserPreferences({ paymentHandles });
-      const updated = { ...preferences, paymentHandles: saved.paymentHandles || {} };
+      const updated = {
+        ...preferences,
+        paymentHandles: saved.paymentHandles || {},
+      };
       setPreferences(updated);
       savePreferencesLocally(updated);
       toast.success('Payment handles saved to your profile');
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Could not save payment handles');
+      toast.error(
+        error?.response?.data?.message || 'Could not save payment handles',
+      );
     } finally {
       setIsSavingPaymentHandles(false);
     }
@@ -139,7 +146,9 @@ export default function Settings() {
     toast.success('Preference saved');
   };
 
-  const handleToggleNotification = (key: keyof UserPreferences['notifications']) => {
+  const handleToggleNotification = (
+    key: keyof UserPreferences['notifications'],
+  ) => {
     setPreferences((prev) => {
       const updatedNotifications = {
         ...prev.notifications,
@@ -486,7 +495,9 @@ export default function Settings() {
           {/* Payment handles used by roommates when settling balances */}
           <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
             <div className="space-y-1 border-b border-border/50 pb-3">
-              <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
+              <h2 className="font-display font-bold text-base text-foreground">
+                Payment Handles
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Save the usernames or IDs roommates can use to pay you. Only
                 populated, validated handles are shared with members of your
@@ -502,7 +513,9 @@ export default function Settings() {
                 ['cashAppTag', 'Cash App tag', '$cashtag'],
               ] as const).map(([key, label, placeholder]) => (
                 <div className="space-y-1.5" key={key}>
-                  <Label htmlFor={key} className="text-xs font-semibold">{label}</Label>
+                  <Label htmlFor={key} className="text-xs font-semibold">
+                    {label}
+                  </Label>
                   <Input
                     id={key}
                     value={preferences.paymentHandles?.[key] || ''}
