@@ -103,7 +103,7 @@ export function SettlementModal({
                 Outstanding Tab
               </span>
               <span className="font-mono font-bold text-primary text-lg tabular-nums">
-                ${amount.toFixed(2)}
+                ${formattedAmount}
               </span>
             </div>
 
