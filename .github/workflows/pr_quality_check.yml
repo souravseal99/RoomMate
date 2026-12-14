@@ -63,13 +63,7 @@ jobs:
       - name: Run ESLint
         run: npm run lint:app
       - name: Format
-        run: |
-          npx prettier --write "roommate-app/src/components/dashboard/SettlementModal.tsx" "roommate-app/src/components/expenses/PaymentLinkActions.tsx" "roommate-app/src/components/expenses/QuickSettleModal.tsx" "roommate-app/src/pages/settings/Settings.tsx" "roommate-app/src/utils/paymentLinks.ts"
-          echo "===FORMAT_OUTPUT_START:roommate-app/src/components/dashboard/SettlementModal.tsx===" && cat "roommate-app/src/components/dashboard/SettlementModal.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/dashboard/SettlementModal.tsx==="
-          echo "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/PaymentLinkActions.tsx===" && cat "roommate-app/src/components/expenses/PaymentLinkActions.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/PaymentLinkActions.tsx==="
-          echo "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/QuickSettleModal.tsx===" && cat "roommate-app/src/components/expenses/QuickSettleModal.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/QuickSettleModal.tsx==="
-          echo "===FORMAT_OUTPUT_START:roommate-app/src/pages/settings/Settings.tsx===" && cat "roommate-app/src/pages/settings/Settings.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/pages/settings/Settings.tsx==="
-          echo "===FORMAT_OUTPUT_START:roommate-app/src/utils/paymentLinks.ts===" && cat "roommate-app/src/utils/paymentLinks.ts" && echo "===FORMAT_OUTPUT_END:roommate-app/src/utils/paymentLinks.ts==="
+        run: npm run format:check --workspace=roommate-app
       - name: Type Check
         run: npx tsc --noEmit --project roommate-app/tsconfig.json
 
