@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -32,6 +33,8 @@ import {
   savePreferencesLocally,
   exportHouseholdLedger,
   checkHealthLatency,
+  getUserPreferences,
+  updateUserPreferences,
   type UserPreferences,
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
@@ -54,12 +57,54 @@ export default function Settings() {
 
   // Local preferences state
   const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
+  const [isSavingPaymentHandles, setIsSavingPaymentHandles] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
   const [healthStatus, setHealthStatus] = useState<{ status: string; latencyMs: number } | null>(
     null
   );
   const [isCheckingPing, setIsCheckingPing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getUserPreferences()
+      .then((remote) => {
+        if (!active) return;
+        setPreferences((prev) => {
+          const merged = { ...prev, ...remote, paymentHandles: remote.paymentHandles || prev.paymentHandles || {} };
+          savePreferencesLocally(merged);
+          return merged;
+        });
+      })
+      .catch(() => {
+        // Keep locally saved preferences available if the API is unavailable.
+      });
+    return () => { active = false; };
+  }, []);
+
+  const handlePaymentHandleChange = (key: keyof NonNullable<UserPreferences['paymentHandles']>, value: string) => {
+    setPreferences((prev) => ({ ...prev, paymentHandles: { ...prev.paymentHandles, [key]: value } }));
+  };
+
+  const handleSavePaymentHandles = async () => {
+    const paymentHandles = Object.fromEntries(
+      Object.entries(preferences.paymentHandles || {})
+        .map(([key, value]) => [key, value?.trim()])
+        .filter(([, value]) => Boolean(value)),
+    ) as UserPreferences['paymentHandles'];
+    setIsSavingPaymentHandles(true);
+    try {
+      const saved = await updateUserPreferences({ paymentHandles });
+      const updated = { ...preferences, paymentHandles: saved.paymentHandles || {} };
+      setPreferences(updated);
+      savePreferencesLocally(updated);
+      toast.success('Payment handles saved to your profile');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Could not save payment handles');
+    } finally {
+      setIsSavingPaymentHandles(false);
+    }
+  };
 
   // Sync theme changes with preferences state
   useEffect(() => {
@@ -423,6 +468,35 @@ export default function Settings() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </Card>
+
+          {/* Payment handles used by roommates when settling balances */}
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+            <div className="space-y-1 border-b border-border/50 pb-3">
+              <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
+              <p className="text-xs text-muted-foreground">Save the usernames or IDs roommates can use to pay you. Only populated, validated handles are shared with members of your household.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {([
+                ['upiId', 'UPI ID', 'name@bank'],
+                ['venmoUsername', 'Venmo username', '@username'],
+                ['revolutTag', 'Revolut tag', '@username'],
+                ['paypalUsername', 'PayPal.Me username', 'username'],
+                ['cashAppTag', 'Cash App tag', '$cashtag'],
+              ] as const).map(([key, label, placeholder]) => (
+                <div className="space-y-1.5" key={key}>
+                  <Label htmlFor={key} className="text-xs font-semibold">{label}</Label>
+                  <Input id={key} value={preferences.paymentHandles?.[key] || ''} placeholder={placeholder}
+                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
+                    className="bg-surface-container-low border-input" maxLength={100} />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" onClick={handleSavePaymentHandles} disabled={isSavingPaymentHandles}>
+                {isSavingPaymentHandles ? 'Saving...' : 'Save Payment Handles'}
+              </Button>
             </div>
           </Card>
 
