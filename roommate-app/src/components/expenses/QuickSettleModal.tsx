@@ -23,6 +23,15 @@ import type { HouseholdMember } from '@/types/householdTypes';
 import type { OptimizedSettlement } from '@/types/expenseTypes';
 import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  INR: '₹',
+  EUR: '€',
+  GBP: '£',
+  CAD: 'C$',
+  AUD: 'A$',
+};
+
 interface QuickSettleModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -81,13 +90,7 @@ export function QuickSettleModal({
     typeof window !== 'undefined'
       ? localStorage.getItem('roommate_currency') || 'USD'
       : 'USD';
-  const d = String.fromCharCode(36);
-  const currencySymbol = (
-    { USD: d, INR: '₹', EUR: '€', GBP: '£', CAD: 'C' + d, AUD: 'A' + d } as Record<
-      string,
-      string
-    >
-  )[currency] || currency;
+  const currencySymbol = CURRENCY_SYMBOLS[currency] || currency;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
