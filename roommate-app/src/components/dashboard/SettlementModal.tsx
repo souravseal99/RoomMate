@@ -1,3 +1,15 @@
+[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/PaymentLinkActions.tsx===" && cat "roommate-app/src/components/expenses/PaymentLinkActions.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/PaymentLinkActions.tsx==="[0m
+[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/QuickSettleModal.tsx===" && cat "roommate-app/src/components/expenses/QuickSettleModal.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/QuickSettleModal.tsx==="[0m
+[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/pages/settings/Settings.tsx===" && cat "roommate-app/src/pages/settings/Settings.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/pages/settings/Settings.tsx==="[0m
+[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/utils/paymentLinks.ts===" && cat "roommate-app/src/utils/paymentLinks.ts" && echo "===FORMAT_OUTPUT_END:roommate-app/src/utils/paymentLinks.ts==="[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+roommate-app/src/components/dashboard/SettlementModal.tsx 75ms
+roommate-app/src/components/expenses/PaymentLinkActions.tsx 6ms
+roommate-app/src/components/expenses/QuickSettleModal.tsx 25ms
+roommate-app/src/pages/settings/Settings.tsx 50ms
+roommate-app/src/utils/paymentLinks.ts 10ms
+===FORMAT_OUTPUT_START:roommate-app/src/components/dashboard/SettlementModal.tsx===
 import { Banknote, Building2, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -44,27 +56,18 @@ export function SettlementModal({
   const { activeHouseholdId, householdMembers } = useHousehold();
   const resolvedCurrency =
     currency ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('roommate_currency') || 'USD'
-      : 'USD');
+    (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
   const formattedAmount = new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency: resolvedCurrency,
   }).format(amount);
   const resolvedPaymentHandles =
     recipientPaymentHandles ||
-    householdMembers.find((member) => member.userId === toUserId)?.user
-      ?.paymentHandles;
+    householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
   const createSettlementMutation = useCreateSettlementMutation();
 
   const handleConfirm = async () => {
-    if (
-      activeHouseholdId &&
-      fromUserId &&
-      toUserId &&
-      Number.isFinite(amount) &&
-      amount > 0
-    ) {
+    if (activeHouseholdId && fromUserId && toUserId && Number.isFinite(amount) && amount > 0) {
       try {
         await createSettlementMutation.mutateAsync({
           householdId: activeHouseholdId,
@@ -73,20 +76,14 @@ export function SettlementModal({
           amount,
         });
         onClose();
-        toast.success(
-          `Settled ${formattedAmount} with ${recipientName}! Ledger updated.`,
-          {
+        toast.success(`Settled ${formattedAmount} with ${recipientName}! Ledger updated.`, {
           icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
         });
       } catch (error: any) {
-        toast.error(
-          error?.response?.data?.message || 'Failed to record settlement',
-        );
+        toast.error(error?.response?.data?.message || 'Failed to record settlement');
       }
     } else {
-      toast.error(
-        'Unable to record settlement. Check the recipient and amount.',
-      );
+      toast.error('Unable to record settlement. Check the recipient and amount.');
     }
   };
 
