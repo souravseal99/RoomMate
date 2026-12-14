@@ -62,7 +62,10 @@ export class UserRepo {
     }
   }
 
-  static async updatePreferences(userId: string, preferences: Record<string, unknown>) {
+  static async updatePreferences(
+    userId: string,
+    preferences: Record<string, unknown>,
+  ) {
     return await prisma.user.update({
       where: { userId },
       data: { preferences: preferences as any },
