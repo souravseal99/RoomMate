@@ -71,7 +71,11 @@ export default function Settings() {
       .then((remote) => {
         if (!active) return;
         setPreferences((prev) => {
-          const merged = { ...prev, ...remote, paymentHandles: remote.paymentHandles || prev.paymentHandles || {} };
+          const merged = {
+            ...prev,
+            ...remote,
+            paymentHandles: remote.paymentHandles || prev.paymentHandles || {},
+          };
           savePreferencesLocally(merged);
           return merged;
         });
@@ -79,11 +83,19 @@ export default function Settings() {
       .catch(() => {
         // Keep locally saved preferences available if the API is unavailable.
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handlePaymentHandleChange = (key: keyof NonNullable<UserPreferences['paymentHandles']>, value: string) => {
-    setPreferences((prev) => ({ ...prev, paymentHandles: { ...prev.paymentHandles, [key]: value } }));
+  const handlePaymentHandleChange = (
+    key: keyof NonNullable<UserPreferences['paymentHandles']>,
+    value: string,
+  ) => {
+    setPreferences((prev) => ({
+      ...prev,
+      paymentHandles: { ...prev.paymentHandles, [key]: value },
+    }));
   };
 
   const handleSavePaymentHandles = async () => {
@@ -475,7 +487,11 @@ export default function Settings() {
           <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
             <div className="space-y-1 border-b border-border/50 pb-3">
               <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
-              <p className="text-xs text-muted-foreground">Save the usernames or IDs roommates can use to pay you. Only populated, validated handles are shared with members of your household.</p>
+              <p className="text-xs text-muted-foreground">
+                Save the usernames or IDs roommates can use to pay you. Only
+                populated, validated handles are shared with members of your
+                household.
+              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {([
@@ -487,14 +503,25 @@ export default function Settings() {
               ] as const).map(([key, label, placeholder]) => (
                 <div className="space-y-1.5" key={key}>
                   <Label htmlFor={key} className="text-xs font-semibold">{label}</Label>
-                  <Input id={key} value={preferences.paymentHandles?.[key] || ''} placeholder={placeholder}
-                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
-                    className="bg-surface-container-low border-input" maxLength={100} />
+                  <Input
+                    id={key}
+                    value={preferences.paymentHandles?.[key] || ''}
+                    placeholder={placeholder}
+                    onChange={(event) =>
+                      handlePaymentHandleChange(key, event.target.value)
+                    }
+                    className="bg-surface-container-low border-input"
+                    maxLength={100}
+                  />
                 </div>
               ))}
             </div>
             <div className="flex justify-end">
-              <Button type="button" onClick={handleSavePaymentHandles} disabled={isSavingPaymentHandles}>
+              <Button
+                type="button"
+                onClick={handleSavePaymentHandles}
+                disabled={isSavingPaymentHandles}
+              >
                 {isSavingPaymentHandles ? 'Saving...' : 'Save Payment Handles'}
               </Button>
             </div>
