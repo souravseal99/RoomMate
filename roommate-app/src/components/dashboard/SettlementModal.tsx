@@ -1,15 +1,3 @@
-[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/PaymentLinkActions.tsx===" && cat "roommate-app/src/components/expenses/PaymentLinkActions.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/PaymentLinkActions.tsx==="[0m
-[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/components/expenses/QuickSettleModal.tsx===" && cat "roommate-app/src/components/expenses/QuickSettleModal.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/components/expenses/QuickSettleModal.tsx==="[0m
-[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/pages/settings/Settings.tsx===" && cat "roommate-app/src/pages/settings/Settings.tsx" && echo "===FORMAT_OUTPUT_END:roommate-app/src/pages/settings/Settings.tsx==="[0m
-[36;1mecho "===FORMAT_OUTPUT_START:roommate-app/src/utils/paymentLinks.ts===" && cat "roommate-app/src/utils/paymentLinks.ts" && echo "===FORMAT_OUTPUT_END:roommate-app/src/utils/paymentLinks.ts==="[0m
-shell: /usr/bin/bash -e {0}
-##[endgroup]
-roommate-app/src/components/dashboard/SettlementModal.tsx 75ms
-roommate-app/src/components/expenses/PaymentLinkActions.tsx 6ms
-roommate-app/src/components/expenses/QuickSettleModal.tsx 25ms
-roommate-app/src/pages/settings/Settings.tsx 50ms
-roommate-app/src/utils/paymentLinks.ts 10ms
-===FORMAT_OUTPUT_START:roommate-app/src/components/dashboard/SettlementModal.tsx===
 import { Banknote, Building2, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
