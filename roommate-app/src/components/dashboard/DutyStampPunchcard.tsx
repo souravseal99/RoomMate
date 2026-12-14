@@ -419,7 +419,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                         ? ''
                         : isCard1Stamped
                           ? 'Click to unstamp'
-                          : 'Click to Stamp'}
+                          : 'Click to stamp'}
                     </span>
                   </div>
                 </div>

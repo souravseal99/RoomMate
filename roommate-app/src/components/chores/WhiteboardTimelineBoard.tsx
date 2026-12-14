@@ -97,7 +97,7 @@ export function WhiteboardTimelineBoard({
           </Card>
         ) : (
           todayChores.map((chore) => {
-            const isMe = isAssignedToSelf(chore);
+            const isSelf = isAssignedToSelf(chore);
             const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
 
@@ -118,7 +118,7 @@ export function WhiteboardTimelineBoard({
                     className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-90 shadow-2xs border ${
                       chore.completed
                         ? 'bg-emerald-600 text-white border-emerald-600'
-                        : isMe
+                        : isSelf
                           ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary hover:text-primary-foreground'
                           : 'bg-surface-container text-muted-foreground border-border hover:bg-surface-container-high'
                     }`}
@@ -130,7 +130,7 @@ export function WhiteboardTimelineBoard({
 
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {isMe ? (
+                      {isSelf ? (
                         <Badge
                           variant="default"
                           className="px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-extrabold uppercase tracking-wide"
@@ -254,7 +254,7 @@ export function WhiteboardTimelineBoard({
           </Card>
         ) : (
           upcomingChores.map((chore) => {
-            const isMe = isAssignedToSelf(chore);
+            const isSelf = isAssignedToSelf(chore);
             const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
 
@@ -318,7 +318,7 @@ export function WhiteboardTimelineBoard({
                     Swap
                   </Button>
 
-                  {!isMe && (
+                  {!isSelf && (
                     <Button
                       type="button"
                       variant="outline"
