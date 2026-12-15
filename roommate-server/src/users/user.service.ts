@@ -201,10 +201,7 @@ export class UserService {
         const raw = prefs.paymentHandles[field];
         if (raw === undefined || raw === null || raw === "") continue;
         if (typeof raw !== "string" || raw.trim().length > 100) {
-          return ApiResponse.error(
-            `Invalid ${field}`,
-            StatusCodes.BAD_REQUEST,
-          );
+          return ApiResponse.error(`Invalid ${field}`, StatusCodes.BAD_REQUEST);
         }
         const value = raw
           .trim()
