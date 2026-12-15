@@ -21,8 +21,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Format the failing server file
-        run: npx prettier --write roommate-server/src/users/user.service.ts
+      - name: Generate Prisma client required by repository checks
+        run: npm run build:server
+      - name: Format and verify the changed server file
+        run: |
+          npx prettier --write roommate-server/src/users/user.service.ts
+          npx prettier --check roommate-server/src/users/user.service.ts
       - name: Commit formatted file and remove temporary workflow
         run: |
           git config user.name "github-actions[bot]"
