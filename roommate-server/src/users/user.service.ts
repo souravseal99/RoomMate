@@ -144,9 +144,7 @@ export class UserService {
 
   static async updatePreferences(userId: string, prefs: any) {
     const user = await UserRepo.getUserById(userId);
-    if (!user) {
-      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
-    }
+    if (!user) return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
     if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) {
       return ApiResponse.error(
         "Invalid preferences payload",
