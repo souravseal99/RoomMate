@@ -6,7 +6,10 @@ import ChoreDto from "@src/common/dtos/ChoreDto";
 import UpdateChoreType from "@src/chore/types/UpdateChoreType";
 import {
   calculateChoreKarma,
+  getNextDueDate,
+  getNextRotatedAssigneeId,
   getStartAndEndOfWeek,
+  isRecurringFrequency,
   WeekDayMetric,
 } from "@src/chore/utils";
 import { ActivityService } from "@src/activities/activity.service";
@@ -67,34 +70,64 @@ export class ChoreService {
       }
     }
 
+    const { rotateAssignee, ...repoPayload } = updateChoreRequest;
+
     // Manual "Reschedule" flow
-    if (updateChoreRequest.nextDue) {
-      updateChoreRequest.nextDue = new Date(updateChoreRequest.nextDue);
+    if (repoPayload.nextDue) {
+      repoPayload.nextDue = new Date(repoPayload.nextDue);
     }
 
-    const updatedChore = await ChoreRepo.update(updateChoreRequest);
+    const isCompletionAction =
+      repoPayload.completed === true && !repoPayload.nextDue;
+    const effectiveFrequency = repoPayload.frequency ?? chore.frequency;
+    const isRecurring =
+      isCompletionAction && isRecurringFrequency(effectiveFrequency);
+
+    let previousDue: Date | undefined;
+    if (isRecurring) {
+      previousDue = chore.nextDue ? new Date(chore.nextDue) : new Date();
+      repoPayload.nextDue = getNextDueDate(previousDue, effectiveFrequency);
+      repoPayload.completed = false;
+      repoPayload.completedAt = new Date();
+
+      if (rotateAssignee && !repoPayload.assignedToId) {
+        const members = await HouseholdMemberRepo.getByHouseholdId(
+          chore.householdId,
+        );
+        const nextAssigneeId = getNextRotatedAssigneeId(
+          chore.assignedToId,
+          members.map((m) => m.userId),
+        );
+        if (nextAssigneeId) {
+          repoPayload.assignedToId = nextAssigneeId;
+        }
+      }
+    }
+
+    const updatedChore = await ChoreRepo.update(repoPayload);
     const karmaEarned = calculateChoreKarma(
-      updatedChore.priority,
-      updatedChore.frequency,
+      updatedChore.priority ?? chore.priority,
+      updatedChore.frequency ?? effectiveFrequency,
     );
 
     const targetHouseholdId = updatedChore.householdId || chore.householdId;
     const targetDescription = updatedChore.description || chore.description;
+    const completedByUserId =
+      userId || updatedChore.assignedToId || chore.assignedToId;
 
-    if (
-      updateChoreRequest.completed &&
-      (updatedChore.assignedToId || chore.assignedToId)
-    ) {
-      // Remove any prior completion activity for this chore to prevent duplicates
-      await ActivityService.removeChoreActivity(
-        targetHouseholdId,
-        updatedChore.choreId,
-        targetDescription,
-      );
+    if (isCompletionAction && completedByUserId) {
+      if (!isRecurring) {
+        // Deduplicate one-off completion activity if toggled multiple times
+        await ActivityService.removeChoreActivity(
+          targetHouseholdId,
+          updatedChore.choreId,
+          targetDescription,
+        );
+      }
 
-      void ActivityService.logActivity({
+      await ActivityService.logActivity({
         householdId: targetHouseholdId,
-        userId: (updatedChore.assignedToId || chore.assignedToId)!,
+        userId: completedByUserId,
         type: ActivityType.CHORE_COMPLETED,
         title: `stamped ${targetDescription}`,
         description: `+${karmaEarned} House Karma awarded`,
@@ -102,10 +135,21 @@ export class ChoreService {
           karma: karmaEarned,
           choreId: updatedChore.choreId,
           choreDescription: targetDescription,
+          frequency: effectiveFrequency,
+          ...(previousDue ? { cycleDueDate: previousDue.toISOString() } : {}),
+          ...(isRecurring && updatedChore.nextDue
+            ? { nextDueDate: new Date(updatedChore.nextDue).toISOString() }
+            : {}),
+          ...(repoPayload.completedAt
+            ? {
+                completedAt: new Date(repoPayload.completedAt).toISOString(),
+              }
+            : {}),
+          rolledOver: isRecurring,
         },
       });
     } else if (updateChoreRequest.completed === false) {
-      // Remove completion activities when chore is unstamped
+      // Remove completion activities when a one-off chore is unstamped
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
         updatedChore.choreId,
@@ -114,8 +158,13 @@ export class ChoreService {
     }
 
     return ApiResponse.success(
-      { ...updatedChore, karmaEarned },
-      "Chore Updated",
+      {
+        ...updatedChore,
+        karmaEarned,
+        rolledOver: isRecurring,
+        ...(previousDue ? { previousDue } : {}),
+      },
+      isRecurring ? "Chore Completed & Rolled Over" : "Chore Updated",
       StatusCodes.ACCEPTED,
     );
   }
@@ -138,7 +187,11 @@ export class ChoreService {
       );
     }
 
-    const chores = await ChoreRepo.getByHousehold(householdId);
+    const [chores, recentCompletions] = await Promise.all([
+      ChoreRepo.getByHousehold(householdId),
+      ActivityService.getRecentChoreCompletions?.(householdId, 31) ??
+        Promise.resolve([]),
+    ]);
     const now = new Date();
     const todayStart = new Date(
       now.getFullYear(),
@@ -175,10 +228,66 @@ export class ChoreService {
         return timeB - timeA;
       });
 
+    const choreMap = new Map(chores.map((c) => [c.choreId, c]));
+
+    const getActivityMeta = (act: (typeof recentCompletions)[number]) =>
+      (act.metadata as Record<string, unknown> | null) ?? null;
+
+    const getActivityChoreId = (act: (typeof recentCompletions)[number]) => {
+      const meta = getActivityMeta(act);
+      return typeof meta?.choreId === "string" ? meta.choreId : act.activityId;
+    };
+
+    const getDayCompletionSummary = (dayStart: Date, dayEnd: Date) => {
+      const dayActivities = recentCompletions.filter((act) => {
+        const created = new Date(act.createdAt);
+        return created >= dayStart && created <= dayEnd;
+      });
+      const activityChoreIds = new Set(
+        dayActivities.map((act) => getActivityChoreId(act)),
+      );
+
+      const extraCompletedChores = completedChores.filter((c) => {
+        const d = c.completedAt ? new Date(c.completedAt) : new Date(c.nextDue);
+        return d >= dayStart && d <= dayEnd && !activityChoreIds.has(c.choreId);
+      });
+
+      const dayDueChores = chores.filter((c) => {
+        const due = new Date(c.nextDue);
+        return due >= dayStart && due <= dayEnd;
+      });
+      const dueChoreIds = new Set(dayDueChores.map((c) => c.choreId));
+
+      const completedCount = dayActivities.length + extraCompletedChores.length;
+      const extraTotal =
+        extraCompletedChores.filter((c) => !dueChoreIds.has(c.choreId)).length +
+        dayActivities.filter((a) => !dueChoreIds.has(getActivityChoreId(a)))
+          .length;
+      const totalCount = Math.max(
+        dayDueChores.length + extraTotal,
+        completedCount,
+      );
+
+      const hasOverdueUnfinished = dayDueChores.some(
+        (c) =>
+          !c.completed &&
+          new Date(c.nextDue) < dayEnd &&
+          !activityChoreIds.has(c.choreId),
+      );
+
+      return {
+        completedCount,
+        totalCount,
+        hasCompleted: completedCount > 0,
+        hasOverdueUnfinished,
+      };
+    };
+
     // 2. Active, Next, and Recently Completed chores
     const activeChoreRaw = incompleteChores[0] || null;
     const nextChoreRaw = incompleteChores[1] || null;
     const recentCompletedRaw = completedChores[0] || null;
+    const latestCompletionActivity = recentCompletions[0] || null;
 
     const activeChore = activeChoreRaw
       ? {
@@ -202,25 +311,74 @@ export class ChoreService {
         }
       : null;
 
-    const recentCompletedChore = recentCompletedRaw
-      ? {
-          ...recentCompletedRaw,
-          assignedToName: recentCompletedRaw.assignedTo?.name || "Flatmate",
-          karma: calculateChoreKarma(
-            recentCompletedRaw.priority,
-            recentCompletedRaw.frequency,
-          ),
-        }
-      : null;
+    const latestChoreCompletedAt = recentCompletedRaw
+      ? new Date(
+          recentCompletedRaw.completedAt || recentCompletedRaw.nextDue,
+        ).getTime()
+      : -1;
+    const latestActivityAt = latestCompletionActivity
+      ? new Date(latestCompletionActivity.createdAt).getTime()
+      : -1;
+
+    let recentCompletedChore = null;
+    if (
+      latestActivityAt >= latestChoreCompletedAt &&
+      latestCompletionActivity
+    ) {
+      const meta = getActivityMeta(latestCompletionActivity);
+      const actChoreId = getActivityChoreId(latestCompletionActivity);
+      const matchingChore = choreMap.get(actChoreId);
+      const description =
+        (typeof meta?.choreDescription === "string" && meta.choreDescription) ||
+        matchingChore?.description ||
+        latestCompletionActivity.title.replace(/^stamped\s+/i, "");
+
+      recentCompletedChore = {
+        choreId: actChoreId,
+        description,
+        frequency:
+          (typeof meta?.frequency === "string" && meta.frequency) ||
+          matchingChore?.frequency ||
+          "weekly",
+        nextDue: matchingChore?.nextDue || latestCompletionActivity.createdAt,
+        completed: true,
+        completedAt: latestCompletionActivity.createdAt,
+        householdId,
+        assignedToId: latestCompletionActivity.userId,
+        assignedToName:
+          latestCompletionActivity.user?.name ||
+          matchingChore?.assignedTo?.name ||
+          "Flatmate",
+        priority: matchingChore?.priority || "MEDIUM",
+        notes: matchingChore?.notes || null,
+        karma:
+          typeof meta?.karma === "number"
+            ? meta.karma
+            : calculateChoreKarma(
+                matchingChore?.priority,
+                matchingChore?.frequency,
+              ),
+        rolledOver: Boolean(meta?.rolledOver),
+        isHistoryEntry: Boolean(meta?.rolledOver) || !matchingChore?.completed,
+      };
+    } else if (recentCompletedRaw) {
+      recentCompletedChore = {
+        ...recentCompletedRaw,
+        assignedToName: recentCompletedRaw.assignedTo?.name || "Flatmate",
+        karma: calculateChoreKarma(
+          recentCompletedRaw.priority,
+          recentCompletedRaw.frequency,
+        ),
+        rolledOver: false,
+        isHistoryEntry: false,
+      };
+    }
 
     // 3. Consecutive Daily Duty Compliance Streak
     let currentStreakDays = 0;
-    const todayCompleted = completedChores.some((c) => {
-      const d = c.completedAt ? new Date(c.completedAt) : new Date(c.nextDue);
-      return d >= todayStart && d <= todayEnd;
-    });
+    const todaySummary = getDayCompletionSummary(todayStart, todayEnd);
 
-    if (todayCompleted) {
+    if (todaySummary.hasCompleted) {
       currentStreakDays += 1;
     }
 
@@ -230,34 +388,26 @@ export class ChoreService {
       const dayEnd = new Date(dayStart);
       dayEnd.setHours(23, 59, 59, 999);
 
-      const dayChores = chores.filter((c) => {
-        const due = new Date(c.nextDue);
-        const compDate = c.completedAt ? new Date(c.completedAt) : null;
-        return (
-          (due >= dayStart && due <= dayEnd) ||
-          (compDate && compDate >= dayStart && compDate <= dayEnd)
-        );
-      });
+      const daySummary = getDayCompletionSummary(dayStart, dayEnd);
 
-      if (dayChores.length === 0) {
+      if (daySummary.totalCount === 0) {
         continue; // Rest day / grace period keeps streak alive
       }
 
-      const hasOverdueUnfinished = dayChores.some(
-        (c) => !c.completed && new Date(c.nextDue) < dayEnd,
-      );
-      const hasCompleted = dayChores.some((c) => c.completed);
-
-      if (hasCompleted && !hasOverdueUnfinished) {
+      if (daySummary.hasCompleted && !daySummary.hasOverdueUnfinished) {
         currentStreakDays += 1;
-      } else if (hasOverdueUnfinished) {
+      } else if (daySummary.hasOverdueUnfinished) {
         break;
       }
     }
 
+    const totalCompletionsCount = Math.max(
+      completedChores.length,
+      recentCompletions.length,
+    );
     const streakCount = Math.max(
       currentStreakDays,
-      completedChores.length > 0 ? 1 : 0,
+      totalCompletionsCount > 0 ? 1 : 0,
     );
     const streakLabel =
       streakCount > 0 ? `${streakCount}-Day Streak` : "House Streak";
@@ -292,22 +442,13 @@ export class ChoreService {
         const isPast = dayDateEnd.getTime() < now.getTime();
         const isFuture = dayDateStart.getTime() > now.getTime();
 
-        const dayChores = chores.filter((c) => {
-          const due = new Date(c.nextDue);
-          const compDate = c.completedAt ? new Date(c.completedAt) : null;
-          const matchesDue = due >= dayDateStart && due <= dayDateEnd;
-          const matchesCompleted = compDate
-            ? compDate >= dayDateStart && compDate <= dayDateEnd
-            : false;
-          return matchesDue || matchesCompleted;
-        });
-
-        const dayCompletedCount = dayChores.filter((c) => c.completed).length;
-        const dayTotalCount = dayChores.length;
+        const daySummary = getDayCompletionSummary(dayDateStart, dayDateEnd);
+        const dayCompletedCount = daySummary.completedCount;
+        const dayTotalCount = daySummary.totalCount;
 
         let status: WeekDayMetric["status"] = "rest";
         if (isToday) {
-          if (dayTotalCount > 0 && dayCompletedCount === dayTotalCount) {
+          if (dayTotalCount > 0 && dayCompletedCount >= dayTotalCount) {
             status = "today-done";
           } else if (dayTotalCount > 0) {
             status = "pending";
@@ -315,7 +456,7 @@ export class ChoreService {
             status = "rest";
           }
         } else if (isPast) {
-          if (dayTotalCount > 0 && dayCompletedCount === dayTotalCount) {
+          if (dayTotalCount > 0 && dayCompletedCount >= dayTotalCount) {
             status = "completed";
           } else if (dayTotalCount > 0 && dayCompletedCount < dayTotalCount) {
             status = "missed";
@@ -344,7 +485,6 @@ export class ChoreService {
       0,
     );
     const totalAllChores = chores.length;
-    const totalCompletedChores = completedChores.length;
 
     const rhythmTotal =
       thisWeekChores > 0
@@ -353,7 +493,7 @@ export class ChoreService {
           ? totalAllChores
           : 1;
     const rhythmCompleted =
-      thisWeekChores > 0 ? thisWeekCompleted : totalCompletedChores;
+      thisWeekChores > 0 ? thisWeekCompleted : totalCompletionsCount;
     const rhythmPercent = Math.min(
       Math.round((rhythmCompleted / rhythmTotal) * 100),
       100,

@@ -11,6 +11,7 @@ vi.mock("@src/activities/activity.service", () => ({
   ActivityService: {
     logActivity: vi.fn().mockResolvedValue({}),
     removeChoreActivity: vi.fn().mockResolvedValue({ count: 1 }),
+    getRecentChoreCompletions: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -173,6 +174,263 @@ describe("ChoreService Authorization & Boundary", () => {
         completedAt: null,
       });
     });
+
+    it("should roll over daily chore to next day, keep completed false, and append immutable activity history", async () => {
+      const initialDue = new Date("2026-12-15T10:00:00.000Z");
+      const expectedNextDue = new Date(initialDue);
+      expectedNextDue.setDate(expectedNextDue.getDate() + 1);
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-daily",
+        description: "Wipe counters",
+        frequency: "Daily",
+        priority: "MEDIUM",
+        nextDue: initialDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-daily",
+        description: "Wipe counters",
+        frequency: "Daily",
+        priority: "MEDIUM",
+        nextDue: expectedNextDue,
+        completed: false,
+        completedAt: new Date("2026-12-15T12:00:00.000Z"),
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-daily", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-daily",
+          completed: false,
+          nextDue: expectedNextDue,
+          completedAt: expect.any(Date),
+        }),
+      );
+      expect(ActivityService.removeChoreActivity).not.toHaveBeenCalled();
+      expect(ActivityService.logActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          householdId: "household-123",
+          userId: "user-member",
+          metadata: expect.objectContaining({
+            choreId: "chore-daily",
+            rolledOver: true,
+            cycleDueDate: initialDue.toISOString(),
+            nextDueDate: expectedNextDue.toISOString(),
+          }),
+        }),
+      );
+      expect(result).toMatchObject({
+        status: StatusCodes.ACCEPTED,
+        message: "Chore Completed & Rolled Over",
+        data: {
+          completed: false,
+          nextDue: expectedNextDue,
+          rolledOver: true,
+          karmaEarned: 15,
+        },
+      });
+    });
+
+    it("should roll over weekly chore by 7 days and monthly chore by 1 month", async () => {
+      const weeklyDue = new Date("2026-12-15T10:00:00.000Z");
+      const expectedWeeklyDue = new Date(weeklyDue);
+      expectedWeeklyDue.setDate(expectedWeeklyDue.getDate() + 7);
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-weekly",
+        description: "Take out trash",
+        frequency: "weekly",
+        priority: "HIGH",
+        nextDue: weeklyDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-weekly",
+        description: "Take out trash",
+        frequency: "weekly",
+        priority: "HIGH",
+        nextDue: expectedWeeklyDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+
+      const weeklyRes = await ChoreService.completeChore(
+        { choreId: "chore-weekly", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-weekly",
+          completed: false,
+          nextDue: expectedWeeklyDue,
+        }),
+      );
+      expect(weeklyRes.data?.rolledOver).toBe(true);
+      expect(weeklyRes.data?.karmaEarned).toBe(30);
+
+      vi.clearAllMocks();
+      const monthlyDue = new Date("2026-12-15T10:00:00.000Z");
+      const expectedMonthlyDue = new Date(monthlyDue);
+      expectedMonthlyDue.setMonth(expectedMonthlyDue.getMonth() + 1);
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-monthly",
+        description: "Deep clean fridge",
+        frequency: "monthly",
+        priority: "LOW",
+        nextDue: monthlyDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-monthly",
+        description: "Deep clean fridge",
+        frequency: "monthly",
+        priority: "LOW",
+        nextDue: expectedMonthlyDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+
+      const monthlyRes = await ChoreService.completeChore(
+        { choreId: "chore-monthly", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-monthly",
+          completed: false,
+          nextDue: expectedMonthlyDue,
+        }),
+      );
+      expect(monthlyRes.data?.rolledOver).toBe(true);
+      expect(monthlyRes.data?.karmaEarned).toBe(15);
+    });
+
+    it("should keep completed: true and deduplicate activity for one-off chores (frequency: once)", async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-once",
+        description: "Assemble bookshelf",
+        frequency: "once",
+        priority: "MEDIUM",
+        nextDue: new Date("2026-12-15T10:00:00.000Z"),
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-once",
+        description: "Assemble bookshelf",
+        frequency: "once",
+        priority: "MEDIUM",
+        completed: true,
+        householdId: "household-123",
+        assignedToId: "user-member",
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-once", completed: true },
+        "user-member",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-once",
+          completed: true,
+        }),
+      );
+      expect(ActivityService.removeChoreActivity).toHaveBeenCalled();
+      expect(ActivityService.logActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            choreId: "chore-once",
+            rolledOver: false,
+          }),
+        }),
+      );
+      expect(result.data).toMatchObject({
+        completed: true,
+        rolledOver: false,
+      });
+    });
+
+    it("should rotate assignee to the next household member when rotateAssignee is true", async () => {
+      const initialDue = new Date("2026-12-15T10:00:00.000Z");
+      const expectedNextDue = new Date(initialDue);
+      expectedNextDue.setDate(expectedNextDue.getDate() + 7);
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-rotate",
+        description: "Mop hallway",
+        frequency: "weekly",
+        priority: "MEDIUM",
+        nextDue: initialDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "u-1",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.getByHouseholdId).mockResolvedValue([
+        { userId: "u-1" },
+        { userId: "u-2" },
+        { userId: "u-3" },
+      ] as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-rotate",
+        description: "Mop hallway",
+        frequency: "weekly",
+        priority: "MEDIUM",
+        nextDue: expectedNextDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "u-2",
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-rotate", completed: true, rotateAssignee: true },
+        "u-1",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-rotate",
+          assignedToId: "u-2",
+          completed: false,
+          nextDue: expectedNextDue,
+        }),
+      );
+      expect(result.data?.assignedToId).toBe("u-2");
+    });
   });
 
   describe("delete", () => {
@@ -267,6 +525,66 @@ describe("ChoreService Authorization & Boundary", () => {
       expect(result.data?.rhythm.weekDays).toHaveLength(7);
       expect(result.data?.activeChore?.karma).toBe(30); // 25 * 1.2 = 30
       expect(result.data?.recentCompletedChore?.karma).toBe(10); // 10 * 1.0 = 10
+    });
+
+    it("should credit rolled-over recurring completion activities in streak, rhythm, and recentCompletedChore", async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+
+      const now = new Date();
+      const nextWeek = new Date(now);
+      nextWeek.setDate(nextWeek.getDate() + 7);
+
+      vi.mocked(ChoreRepo.getByHousehold).mockResolvedValue([
+        {
+          choreId: "c-rec",
+          description: "Take out Trash",
+          priority: "HIGH",
+          frequency: "weekly",
+          completed: false,
+          completedAt: now,
+          nextDue: nextWeek,
+          assignedToId: "u-1",
+          assignedTo: { userId: "u-1", name: "Alex" },
+        },
+      ] as any);
+
+      vi.mocked(ActivityService.getRecentChoreCompletions).mockResolvedValue([
+        {
+          activityId: "act-rec-1",
+          householdId: "household-123",
+          userId: "u-1",
+          type: "CHORE_COMPLETED",
+          title: "stamped Take out Trash",
+          description: "+30 House Karma awarded",
+          createdAt: now,
+          user: { userId: "u-1", name: "Alex", email: "alex@roommate.dev" },
+          metadata: {
+            choreId: "c-rec",
+            choreDescription: "Take out Trash",
+            frequency: "weekly",
+            karma: 30,
+            rolledOver: true,
+          },
+        },
+      ] as any);
+
+      const result = await ChoreService.getPunchcardMetrics(
+        "household-123",
+        "u-1",
+      );
+
+      expect(result.status).toBe(StatusCodes.OK);
+      expect(result.data?.streak.streakDays).toBeGreaterThanOrEqual(1);
+      expect(result.data?.rhythm.completedCount).toBeGreaterThanOrEqual(1);
+      expect(result.data?.recentCompletedChore).toMatchObject({
+        choreId: "c-rec",
+        description: "Take out Trash",
+        karma: 30,
+        rolledOver: true,
+        isHistoryEntry: true,
+      });
     });
   });
 

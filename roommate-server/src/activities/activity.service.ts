@@ -208,6 +208,21 @@ export class ActivityService {
   }
 
   /**
+   * Retrieve recent chore completion ledger entries for punchcard metrics and history views.
+   */
+  static async getRecentChoreCompletions(householdId: string, days = 31) {
+    try {
+      const since = new Date();
+      since.setDate(since.getDate() - days);
+      since.setHours(0, 0, 0, 0);
+      return await ActivityRepo.findRecentChoreCompletions(householdId, since);
+    } catch (err) {
+      console.warn("[ActivityService] getRecentChoreCompletions failed:", err);
+      return [];
+    }
+  }
+
+  /**
    * Helper to log an activity event from other domain services.
    */
   static async logActivity(data: CreateActivityDto) {

@@ -27,6 +27,7 @@ export function useQuickCompleteChoreMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
       queryClient.invalidateQueries({ queryKey: ['chores'] });
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
       eventBus.publish({ type: APP_EVENTS.HOUSEHOLD_MUTATED });
     },
   });

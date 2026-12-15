@@ -84,6 +84,29 @@ export class ActivityRepo {
   }
 
   /**
+   * Fetch recent chore completion activities for streak, rhythm, and history ledger metrics.
+   */
+  static async findRecentChoreCompletions(householdId: string, since: Date) {
+    return await prisma.activity.findMany({
+      where: {
+        householdId,
+        type: ActivityType.CHORE_COMPLETED,
+        createdAt: { gte: since },
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: {
+          select: {
+            userId: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
    * Check total count of activities for a household.
    */
   static async countByHousehold(householdId: string): Promise<number> {

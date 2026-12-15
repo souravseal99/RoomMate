@@ -8,4 +8,5 @@ export default interface UpdateChoreType {
   notes?: string;
   description?: string;
   frequency?: string;
+  rotateAssignee?: boolean;
 }

@@ -6,10 +6,26 @@ import {
   FREQUENCY_MONTHLY,
 } from "@src/chore/config";
 
+const RECURRING_FREQUENCIES = new Set<string>([
+  FREQUENCY_DAILY,
+  FREQUENCY_TWICE_WEEKLY,
+  FREQUENCY_WEEKLY,
+  FREQUENCY_BI_WEEKLY,
+  FREQUENCY_MONTHLY,
+]);
+
+export function normalizeFrequency(frequency?: string | null): string {
+  return (frequency || "").trim().toLowerCase();
+}
+
+export function isRecurringFrequency(frequency?: string | null): boolean {
+  return RECURRING_FREQUENCIES.has(normalizeFrequency(frequency));
+}
+
 export function getNextDueDate(currentDueDate: Date, frequency: string) {
   const nextDueDate: Date = new Date(currentDueDate);
 
-  switch (frequency) {
+  switch (normalizeFrequency(frequency)) {
     case FREQUENCY_DAILY:
       nextDueDate.setDate(nextDueDate.getDate() + 1);
       break;
@@ -29,6 +45,18 @@ export function getNextDueDate(currentDueDate: Date, frequency: string) {
       break;
   }
   return nextDueDate;
+}
+
+export function getNextRotatedAssigneeId(
+  currentAssignedToId: string | null | undefined,
+  memberUserIds: string[],
+): string | undefined {
+  if (memberUserIds.length === 0) return undefined;
+  const uniqueIds = Array.from(new Set(memberUserIds)).sort();
+  if (!currentAssignedToId) return uniqueIds[0];
+  const currentIdx = uniqueIds.indexOf(currentAssignedToId);
+  if (currentIdx === -1) return uniqueIds[0];
+  return uniqueIds[(currentIdx + 1) % uniqueIds.length];
 }
 
 export function calculateChoreKarma(

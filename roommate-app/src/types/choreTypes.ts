@@ -1,5 +1,5 @@
 export type ChorePriority = 'HIGH' | 'MEDIUM' | 'LOW';
-export type ChoreFrequency = 'daily' | 'twice-weekly' | 'weekly' | 'bi-weekly' | 'monthly';
+export type ChoreFrequency = 'once' | 'daily' | 'twice-weekly' | 'weekly' | 'bi-weekly' | 'monthly';
 export type ChoreStatus = 'PENDING' | 'COMPLETED' | 'OVERDUE';
 
 export interface ChoreItem {
@@ -15,6 +15,9 @@ export interface ChoreItem {
   priority: ChorePriority;
   notes?: string;
   karma?: number;
+  rolledOver?: boolean;
+  previousDue?: string;
+  isHistoryEntry?: boolean;
 }
 
 export type WeekDayDutyStatus =
