@@ -18,6 +18,9 @@ export interface ChoreItem {
   rolledOver?: boolean;
   previousDue?: string;
   isHistoryEntry?: boolean;
+  historyEntryId?: string;
+  sourceChoreId?: string;
+  canUnstamp?: boolean;
 }
 
 export type WeekDayDutyStatus =

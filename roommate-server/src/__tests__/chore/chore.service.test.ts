@@ -12,6 +12,11 @@ vi.mock("@src/activities/activity.service", () => ({
     logActivity: vi.fn().mockResolvedValue({}),
     removeChoreActivity: vi.fn().mockResolvedValue({ count: 1 }),
     getRecentChoreCompletions: vi.fn().mockResolvedValue([]),
+    revertLatestChoreCompletion: vi.fn().mockResolvedValue({
+      reverted: false,
+      cycleDueDate: null,
+      rolledOver: false,
+    }),
   },
 }));
 
@@ -431,6 +436,108 @@ describe("ChoreService Authorization & Boundary", () => {
       );
       expect(result.data?.assignedToId).toBe("u-2");
     });
+
+    it("should revert only the latest completion and restore cycleDueDate when unstamping a recurring chore", async () => {
+      const originalCycleDue = new Date("2026-12-15T10:00:00.000Z");
+      const rolledNextDue = new Date("2026-12-22T10:00:00.000Z");
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-weekly-unstamp",
+        description: "Take out trash",
+        frequency: "weekly",
+        priority: "MEDIUM",
+        nextDue: rolledNextDue,
+        completed: false,
+        completedAt: new Date("2026-12-15T12:00:00.000Z"),
+        householdId: "household-123",
+        assignedToId: "u-1",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ActivityService.revertLatestChoreCompletion).mockResolvedValue({
+        reverted: true,
+        cycleDueDate: originalCycleDue,
+        rolledOver: true,
+      });
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-weekly-unstamp",
+        description: "Take out trash",
+        frequency: "weekly",
+        priority: "MEDIUM",
+        nextDue: originalCycleDue,
+        completed: false,
+        completedAt: null,
+        householdId: "household-123",
+        assignedToId: "u-1",
+      } as any);
+
+      const result = await ChoreService.completeChore(
+        { choreId: "chore-weekly-unstamp", completed: false },
+        "u-1",
+      );
+
+      expect(ActivityService.revertLatestChoreCompletion).toHaveBeenCalledWith(
+        "household-123",
+        "chore-weekly-unstamp",
+      );
+      expect(ActivityService.removeChoreActivity).not.toHaveBeenCalled();
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-weekly-unstamp",
+          completed: false,
+          completedAt: null,
+          nextDue: originalCycleDue,
+        }),
+      );
+      expect(result.status).toBe(StatusCodes.ACCEPTED);
+      expect(result.data?.nextDue).toEqual(originalCycleDue);
+    });
+
+    it("should fall back to getPreviousDueDate when unstamping a recurring chore without cycleDueDate metadata", async () => {
+      const rolledNextDue = new Date("2026-12-16T10:00:00.000Z");
+      const expectedPreviousDue = new Date("2026-12-15T10:00:00.000Z");
+
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: "chore-daily-unstamp",
+        description: "Wipe counters",
+        frequency: "daily",
+        priority: "MEDIUM",
+        nextDue: rolledNextDue,
+        completed: false,
+        householdId: "household-123",
+        assignedToId: "u-1",
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      vi.mocked(ActivityService.revertLatestChoreCompletion).mockResolvedValue({
+        reverted: true,
+        cycleDueDate: null,
+        rolledOver: true,
+      });
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: "chore-daily-unstamp",
+        nextDue: expectedPreviousDue,
+        completed: false,
+        completedAt: null,
+        householdId: "household-123",
+      } as any);
+
+      await ChoreService.completeChore(
+        { choreId: "chore-daily-unstamp", completed: false },
+        "u-1",
+      );
+
+      expect(ChoreRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          choreId: "chore-daily-unstamp",
+          completed: false,
+          completedAt: null,
+          nextDue: expectedPreviousDue,
+        }),
+      );
+    });
   });
 
   describe("delete", () => {
@@ -583,7 +690,6 @@ describe("ChoreService Authorization & Boundary", () => {
         description: "Take out Trash",
         karma: 30,
         rolledOver: true,
-        isHistoryEntry: true,
       });
     });
   });

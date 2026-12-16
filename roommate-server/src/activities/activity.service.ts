@@ -223,6 +223,53 @@ export class ActivityService {
   }
 
   /**
+   * Revert only the most recent completion log for a chore (preserving older historical cycles).
+   * Returns the cycle's original due date if recorded in metadata.
+   */
+  static async revertLatestChoreCompletion(
+    householdId: string,
+    choreId: string,
+  ): Promise<{
+    reverted: boolean;
+    cycleDueDate: Date | null;
+    rolledOver: boolean;
+  }> {
+    try {
+      const latestActivity = await ActivityRepo.findLatestByChore(
+        householdId,
+        choreId,
+      );
+      if (!latestActivity) {
+        return { reverted: false, cycleDueDate: null, rolledOver: false };
+      }
+
+      const metadata = latestActivity.metadata as Record<
+        string,
+        unknown
+      > | null;
+      const rawCycleDueDate =
+        typeof metadata?.cycleDueDate === "string"
+          ? new Date(metadata.cycleDueDate)
+          : null;
+      const cycleDueDate =
+        rawCycleDueDate && !Number.isNaN(rawCycleDueDate.getTime())
+          ? rawCycleDueDate
+          : null;
+      const rolledOver = Boolean(metadata?.rolledOver);
+
+      await ActivityRepo.deleteById(latestActivity.activityId);
+
+      return { reverted: true, cycleDueDate, rolledOver };
+    } catch (err) {
+      console.warn(
+        "[ActivityService] revertLatestChoreCompletion failed:",
+        err,
+      );
+      return { reverted: false, cycleDueDate: null, rolledOver: false };
+    }
+  }
+
+  /**
    * Helper to log an activity event from other domain services.
    */
   static async logActivity(data: CreateActivityDto) {

@@ -198,6 +198,31 @@ export class ActivityRepo {
   }
 
   /**
+   * Find the most recent CHORE_COMPLETED activity for a specific chore.
+   */
+  static async findLatestByChore(householdId: string, choreId: string) {
+    const activities = await prisma.activity.findMany({
+      where: {
+        householdId,
+        type: ActivityType.CHORE_COMPLETED,
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        activityId: true,
+        metadata: true,
+        createdAt: true,
+      },
+    });
+
+    return (
+      activities.find((activity) => {
+        const meta = activity.metadata as Record<string, unknown> | null;
+        return meta?.choreId === choreId;
+      }) || null
+    );
+  }
+
+  /**
    * Delete activity events related to a chore (e.g. when unstamped or deleted).
    */
   static async deleteByChore(

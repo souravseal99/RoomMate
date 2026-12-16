@@ -22,29 +22,41 @@ export function isRecurringFrequency(frequency?: string | null): boolean {
   return RECURRING_FREQUENCIES.has(normalizeFrequency(frequency));
 }
 
-export function getNextDueDate(currentDueDate: Date, frequency: string) {
-  const nextDueDate: Date = new Date(currentDueDate);
+function shiftDueDate(
+  currentDueDate: Date,
+  frequency: string,
+  direction: 1 | -1,
+): Date {
+  const shiftedDate = new Date(currentDueDate);
 
   switch (normalizeFrequency(frequency)) {
     case FREQUENCY_DAILY:
-      nextDueDate.setDate(nextDueDate.getDate() + 1);
+      shiftedDate.setDate(shiftedDate.getDate() + 1 * direction);
       break;
     case FREQUENCY_TWICE_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 3);
+      shiftedDate.setDate(shiftedDate.getDate() + 3 * direction);
       break;
     case FREQUENCY_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 7);
+      shiftedDate.setDate(shiftedDate.getDate() + 7 * direction);
       break;
     case FREQUENCY_BI_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 14);
+      shiftedDate.setDate(shiftedDate.getDate() + 14 * direction);
       break;
     case FREQUENCY_MONTHLY:
-      nextDueDate.setMonth(nextDueDate.getMonth() + 1);
+      shiftedDate.setMonth(shiftedDate.getMonth() + 1 * direction);
       break;
     default:
       break;
   }
-  return nextDueDate;
+  return shiftedDate;
+}
+
+export function getNextDueDate(currentDueDate: Date, frequency: string) {
+  return shiftDueDate(currentDueDate, frequency, 1);
+}
+
+export function getPreviousDueDate(currentDueDate: Date, frequency: string) {
+  return shiftDueDate(currentDueDate, frequency, -1);
 }
 
 export function getNextRotatedAssigneeId(
