@@ -3,7 +3,11 @@ import { Card } from '@/components/ui/card';
 
 export function DashboardSkeleton() {
   return (
-    <div className="w-full space-y-4 animate-pulse">
+    <div
+      className="w-full space-y-4 motion-safe:animate-pulse"
+      aria-busy="true"
+      aria-label="Loading dashboard"
+    >
       {/* 1. Hero Cockpit Skeleton */}
       <Card className="w-full rounded-2xl bg-card border-border/40 p-5 space-y-4 shadow-xs">
         <div className="flex items-center justify-between pb-3 border-b border-border/30">

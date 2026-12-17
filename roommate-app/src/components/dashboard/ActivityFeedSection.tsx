@@ -185,24 +185,31 @@ export function ActivityFeedSection() {
       className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs space-y-3 select-none"
     >
       {/* Header with Segmented Filter Tabs */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <Rss className="w-4 h-4 stroke-[2.2]" />
+      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
+            <Rss className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </div>
-          <CardTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display">
-            Pulse Activity
+          <CardTitle>
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
+              Pulse Activity
+            </h2>
           </CardTitle>
         </div>
 
-        <div className="inline-flex bg-surface-container border border-border p-0.5 rounded-lg">
+        <div
+          role="group"
+          aria-label="Filter household activity"
+          className="inline-flex bg-surface-container border border-border p-0.5 rounded-lg shrink-0"
+        >
           {(['all', 'expense', 'chore'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
+              aria-pressed={filter === tab}
               onClick={() => setFilter(tab)}
               className={cn(
-                'px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-all cursor-pointer',
+                'px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
                 filter === tab
                   ? 'bg-card text-foreground shadow-xs border border-border'
                   : 'text-muted-foreground hover:text-foreground'
@@ -215,7 +222,7 @@ export function ActivityFeedSection() {
       </CardHeader>
 
       {/* Feed List */}
-      <CardContent className="p-0 max-h-80 overflow-scroll">
+      <CardContent className="p-0 max-h-80 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div className="flex flex-col">
           {isLoading && filteredItems.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
@@ -248,7 +255,7 @@ export function ActivityFeedSection() {
                       </Avatar>
 
                       <div className="min-w-0">
-                        <p className="text-xs sm:text-[13px] text-foreground leading-snug truncate">
+                        <p className="text-xs sm:text-[13px] text-foreground leading-snug line-clamp-2">
                           {renderActionContent(item)}
                         </p>
                         {renderSubtitle(item)}

@@ -270,20 +270,22 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
       className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs select-none flex flex-col gap-3"
     >
       {/* Header */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-2.5 !pb-2.5 space-y-0">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
+      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-2.5 !pb-2.5 space-y-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
+            <CheckCircle2 className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </div>
-          <CardTitle className="text-xl font-semibold tracking-wider uppercase text-foreground font-mono">
-            Duty Stamp Card
+          <CardTitle>
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
+              Duty Stamp Card
+            </h2>
           </CardTitle>
         </div>
         <Badge
           variant="outline"
-          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-mono"
+          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-mono shrink-0"
         >
-          <Flame className="w-3.5 h-3.5 fill-current" />
+          <Flame className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
           <span>{streakLabel}</span>
         </Badge>
       </CardHeader>
@@ -309,33 +311,22 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
               <div
                 id="duty-card-urgent"
                 className={cn(
-                  'p-3 sm:p-3.5 rounded-xl border transition-all',
+                  'p-3 sm:p-3.5 rounded-xl border transition-colors',
                   isCard1Stamped
                     ? cn(
                         'bg-muted/30 border-border',
-                        canManageActiveChore &&
-                          'hover:bg-muted/50 hover:border-primary/40 cursor-pointer group'
+                        canManageActiveChore && 'hover:bg-muted/50 hover:border-primary/40'
                       )
                     : 'bg-primary/5 border border-primary/40 shadow-xs'
                 )}
               >
-                <div
-                  className="flex items-start justify-between gap-3"
-                  onClick={() => {
-                    if (!canManageActiveChore) return;
-                    if (isCard1Stamped) {
-                      setChoreToUnstamp(activeChore);
-                    } else {
-                      handleStampDuty(activeChore);
-                    }
-                  }}
-                >
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
                     <Button
                       type="button"
                       disabled={!canManageActiveChore || toggleChoreMutation.isPending}
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
+                        if (!canManageActiveChore) return;
                         if (isCard1Stamped) {
                           setChoreToUnstamp(activeChore);
                         } else {
@@ -343,19 +334,29 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                         }
                       }}
                       aria-label={
-                        isCard1Stamped ? 'Unstamp chore verification' : 'Stamp chore completed'
+                        !canManageActiveChore
+                          ? `Only ${activeChore.assignedToName || 'the assignee'} or an admin can update this duty`
+                          : isCard1Stamped
+                            ? 'Unstamp chore verification'
+                            : 'Stamp chore completed'
                       }
                       className={cn(
-                        'w-10 h-10 sm:w-11 sm:h-11 min-h-[40px] min-w-[40px] p-0 rounded-xl flex items-center justify-center transition-all mt-0.5 group shrink-0 active:scale-95 cursor-pointer border border-primary/30',
+                        'w-10 h-10 sm:w-11 sm:h-11 min-h-[40px] min-w-[40px] p-0 rounded-xl flex items-center justify-center transition-colors mt-0.5 group shrink-0 border border-primary/30',
+                        canManageActiveChore
+                          ? 'motion-safe:active:scale-95 cursor-pointer'
+                          : 'opacity-60 cursor-not-allowed',
                         isCard1Stamped
                           ? 'bg-emerald-600 text-white shadow-none hover:bg-emerald-700'
                           : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm'
                       )}
                     >
                       {toggleChoreMutation.isPending ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <Loader2 className="w-5 h-5 motion-safe:animate-spin" aria-hidden="true" />
                       ) : (
-                        <Check className="w-5 h-5 group-hover:scale-110 transition-transform stroke-[2.8]" />
+                        <Check
+                          className="w-5 h-5 motion-safe:group-hover:scale-110 transition-transform stroke-[2.8]"
+                          aria-hidden="true"
+                        />
                       )}
                     </Button>
                     <div className="min-w-0">
@@ -372,7 +373,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                             className={cn(
                               'text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded font-mono border-0',
                               activeChore.priority === 'HIGH'
-                                ? 'bg-destructive text-white animate-pulse'
+                                ? 'bg-destructive text-white motion-safe:animate-pulse'
                                 : 'bg-muted text-muted-foreground'
                             )}
                           >
@@ -395,7 +396,22 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={!canManageActiveChore || toggleChoreMutation.isPending}
+                    onClick={() => {
+                      if (!canManageActiveChore) return;
+                      if (isCard1Stamped) {
+                        setChoreToUnstamp(activeChore);
+                      } else {
+                        handleStampDuty(activeChore);
+                      }
+                    }}
+                    className={cn(
+                      'flex flex-col items-end gap-1 shrink-0 rounded-md p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      canManageActiveChore ? 'cursor-pointer group' : 'cursor-default'
+                    )}
+                  >
                     <Badge
                       variant={isCard1Stamped ? 'secondary' : 'default'}
                       className={cn(
@@ -408,7 +424,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                       {isCard1Stamped ? (
                         <>
                           <span>STAMPED</span>
-                          <Check className="w-3 h-3 stroke-[2.5]" />
+                          <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
                         </>
                       ) : (
                         'PENDING'
@@ -421,7 +437,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                           ? 'Click to unstamp'
                           : 'Click to stamp'}
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
             ) : null}
@@ -480,68 +496,71 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
 
             {/* Stamp Card 3 (Completed Chore) */}
             {recentlyCompletedChore ? (
-              <div
-                role={canManageRecentlyCompletedChore ? 'button' : undefined}
-                tabIndex={canManageRecentlyCompletedChore ? 0 : undefined}
-                onClick={() => {
-                  if (canManageRecentlyCompletedChore) {
-                    setChoreToUnstamp(recentlyCompletedChore);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (canManageRecentlyCompletedChore && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setChoreToUnstamp(recentlyCompletedChore);
-                  }
-                }}
-                aria-label={
-                  canManageRecentlyCompletedChore
-                    ? `Unstamp completed duty: ${recentlyCompletedChore.description}`
-                    : `Completed duty, read-only: ${recentlyCompletedChore.description}`
-                }
-                className={cn(
-                  'p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border flex items-start justify-between gap-3 transition-all group',
-                  canManageRecentlyCompletedChore &&
-                    'cursor-pointer hover:bg-muted/50 hover:border-primary/40 active:scale-[0.99]'
-                )}
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center text-muted-foreground mt-0.5 shrink-0 group-hover:border-primary/40 transition-colors">
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground text-[10px] font-mono">
-                        {formatCompletedTime(
-                          recentlyCompletedChore.completedAt || recentlyCompletedChore.nextDue
-                        )}{' '}
-                        · {recentlyCompletedChore.assignedToName || 'Flatmate'}
-                      </span>
+              (() => {
+                const completedBody = (
+                  <>
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center text-muted-foreground mt-0.5 shrink-0 group-hover:border-primary/40 transition-colors">
+                        <CheckCheck
+                          className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted-foreground text-[10px] font-mono">
+                            {formatCompletedTime(
+                              recentlyCompletedChore.completedAt || recentlyCompletedChore.nextDue
+                            )}{' '}
+                            · {recentlyCompletedChore.assignedToName || 'Flatmate'}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400 font-mono border-0 p-0"
+                          >
+                            Verified
+                          </Badge>
+                        </div>
+                        <h3 className="font-medium text-xs text-muted-foreground line-through mt-0.5 tracking-tight truncate">
+                          {recentlyCompletedChore.description}
+                        </h3>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
                       <Badge
                         variant="outline"
-                        className="text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400 font-mono border-0 p-0"
+                        className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/20 px-2 py-0.5 rounded shrink-0 font-mono inline-flex items-center gap-1"
                       >
-                        Verified
+                        <span>VERIFIED</span>
+                        <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
                       </Badge>
+                      {canManageRecentlyCompletedChore && (
+                        <span className="text-[9px] font-semibold tracking-wider uppercase text-muted-foreground group-hover:text-primary transition-colors font-mono">
+                          Click to unstamp
+                        </span>
+                      )}
                     </div>
-                    <h3 className="font-medium text-xs text-muted-foreground line-through mt-0.5 tracking-tight truncate">
-                      {recentlyCompletedChore.description}
-                    </h3>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/20 px-2 py-0.5 rounded shrink-0 font-mono inline-flex items-center gap-1"
+                  </>
+                );
+
+                return canManageRecentlyCompletedChore ? (
+                  <button
+                    type="button"
+                    onClick={() => setChoreToUnstamp(recentlyCompletedChore)}
+                    aria-label={`Unstamp completed duty: ${recentlyCompletedChore.description}`}
+                    className="w-full text-left p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border flex items-start justify-between gap-3 cursor-pointer hover:bg-muted/50 hover:border-primary/40 motion-safe:active:scale-[0.99] transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span>VERIFIED</span>
-                    <Check className="w-3 h-3 stroke-[2.5]" />
-                  </Badge>
-                  <span className="text-[9px] font-semibold tracking-wider uppercase text-muted-foreground group-hover:text-primary transition-colors font-mono">
-                    {canManageRecentlyCompletedChore ? 'Click to unstamp' : ''}
-                  </span>
-                </div>
-              </div>
+                    {completedBody}
+                  </button>
+                ) : (
+                  <div
+                    aria-label={`Completed duty, read-only: ${recentlyCompletedChore.description}`}
+                    className="w-full text-left p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border flex items-start justify-between gap-3"
+                  >
+                    {completedBody}
+                  </div>
+                );
+              })()
             ) : (
               <div className="p-2.5 px-3 rounded-xl bg-muted/20 border border-dashed border-border/60 flex items-center gap-2 text-muted-foreground">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500/70 shrink-0" />
@@ -605,7 +624,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
                       className={cn(
                         'w-1.5 h-1.5 rounded-full',
                         isPending
-                          ? 'bg-primary animate-pulse'
+                          ? 'bg-primary motion-safe:animate-pulse'
                           : isCompleted
                             ? 'bg-emerald-500'
                             : isMissed

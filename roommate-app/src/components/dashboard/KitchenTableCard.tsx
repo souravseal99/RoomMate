@@ -267,10 +267,12 @@ export function KitchenTableCard() {
       <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0 relative">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <UtensilsCrossed className="w-4 h-4 stroke-[2.2]" />
+            <UtensilsCrossed className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </div>
-          <CardTitle className="text-sm sm:text-base font-bold tracking-wider uppercase text-foreground font-mono">
-            Tonight's Kitchen Table
+          <CardTitle>
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
+              Kitchen Table
+            </h2>
           </CardTitle>
         </div>
 
@@ -280,6 +282,8 @@ export function KitchenTableCard() {
             id="kitchen-table-mode-toggle"
             type="button"
             variant="outline"
+            aria-expanded={isDropdownOpen}
+            aria-haspopup="menu"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
             className="min-h-[44px] h-8 px-3 py-1 text-xs font-mono font-semibold text-primary bg-primary/5 hover:bg-primary/10 border border-primary/20 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
           >

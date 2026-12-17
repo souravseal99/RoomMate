@@ -66,23 +66,31 @@
 }
 
 .animate-brand-float-organic {
-  animation: brand-float-organic 4.2s ease-in-out infinite;
-  will-change: transform, filter;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: brand-float-organic 4.2s ease-in-out infinite;
+    will-change: transform, filter;
+  }
 }
 
 .animate-hearth-radiance {
-  animation: hearth-radiance 3.6s ease-in-out infinite;
-  will-change: transform, opacity;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hearth-radiance 3.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
 }
 
 .animate-hearth-ripple {
-  animation: hearth-ripple 3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
-  will-change: transform, opacity;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hearth-ripple 3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+    will-change: transform, opacity;
+  }
 }
 
 .animate-fluid-track {
-  animation: fluid-track 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fluid-track 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform;
+  }
 }
 
 @theme inline {

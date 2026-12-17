@@ -43,14 +43,16 @@ export function Dashboard() {
   const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
   const { data: expenses = [] } = useExpensesQuery(activeHouseholdId);
 
+  const balances = balancesData?.balances;
+
   // Authenticated user's real net balance in the active household
   const currentMemberBalance = useMemo(() => {
-    if (!balancesData?.balances || !currentUserId) {
+    if (!balances || !currentUserId) {
       return 0;
     }
-    const myEntry = balancesData.balances.find((b) => b.userId === currentUserId);
+    const myEntry = balances.find((b) => b.userId === currentUserId);
     return myEntry?.balance ?? 0;
-  }, [balancesData?.balances, currentUserId]);
+  }, [balances, currentUserId]);
 
   // Determine low stock items based on household inventory thresholds
   const lowStockItems = useMemo(() => {
@@ -67,11 +69,13 @@ export function Dashboard() {
     })[0];
   }, [chores]);
 
+  const nextChoreDue = nextChore?.nextDue;
+
   // Format chore due text
   const urgentChoreDueText = useMemo(() => {
-    if (!nextChore?.nextDue) return '';
+    if (!nextChoreDue) return '';
     try {
-      const dueDate = new Date(nextChore.nextDue);
+      const dueDate = new Date(nextChoreDue);
       const now = new Date();
       const isToday = dueDate.toDateString() === now.toDateString();
       const timeStr = dueDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -81,7 +85,7 @@ export function Dashboard() {
     } catch {
       return 'Due Soon';
     }
-  }, [nextChore?.nextDue]);
+  }, [nextChoreDue]);
 
   // Determine user-specific peer debt resolution
   const { peerDebtName, peerDebtAmount, peerDebtDescription, isUserDebtor, primaryDebt } =
@@ -133,7 +137,7 @@ export function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="max-w-[1240px] mx-auto py-2 space-y-4">
+      <div className="w-full max-w-[1360px] mx-auto py-1 sm:py-2 space-y-4">
         <DashboardSkeleton />
       </div>
     );
@@ -141,7 +145,10 @@ export function Dashboard() {
 
   if (isError) {
     return (
-      <div className="max-w-[1240px] mx-auto py-12 text-center space-y-3">
+      <div
+        role="alert"
+        className="w-full max-w-[1360px] mx-auto py-12 text-center space-y-3 rounded-2xl bg-card border border-border p-6"
+      >
         <p className="text-destructive font-bold text-base font-display">
           Failed to load dashboard metrics.
         </p>
@@ -171,8 +178,16 @@ export function Dashboard() {
     setIsSettleModalOpen(true);
   };
 
+  const memberCount = activeHousehold?.members?.length || householdMembers.length || 0;
+
   return (
-    <div className="w-full max-w-[1240px] mx-auto py-1 sm:py-2 space-y-4">
+    <div className="w-full max-w-[1360px] mx-auto py-1 sm:py-2 space-y-4 sm:space-y-5">
+      <div className="sr-only" aria-live="polite">
+        {`Dashboard loaded for ${activeHousehold?.name || 'your household'}. Net balance ${
+          currentMemberBalance >= 0 ? 'credit' : 'owed'
+        } $${Math.abs(currentMemberBalance).toFixed(2)}. ${lowStockItems.length} low stock items.`}
+      </div>
+
       {/* 1. Dashboard Overview Hero */}
       <DashboardHeroCockpit
         netBalance={currentMemberBalance}
@@ -190,7 +205,7 @@ export function Dashboard() {
       <QuickActionsBar
         lowStockCount={lowStockItems.length}
         debtAmount={peerDebtAmount}
-        memberCount={householdMembers.length}
+        memberCount={memberCount}
         isUserDebtor={isUserDebtor}
         onOpenSettleModal={() => handleOpenSettle()}
         onOpenAddExpense={() => setIsAddExpenseOpen(true)}
@@ -198,7 +213,7 @@ export function Dashboard() {
       />
 
       {/* 3. Balanced 2-Column Main Grid (7 Cols Left / 5 Cols Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
         {/* Left Operational Wing (7 Cols on desktop) */}
         <div className="lg:col-span-7 space-y-4">
           {/* Active House Ledger & Monospace Tabular Readout */}
