@@ -20,6 +20,7 @@ interface OdometerBalanceCardProps {
 }
 
 export function OdometerBalanceCard({
+  expensesAmount = 0,
   balances = [],
   recentBills = [],
   budgetSpent = 0,
@@ -27,6 +28,12 @@ export function OdometerBalanceCard({
   onOpenSettleModal,
 }: OdometerBalanceCardProps) {
   const navigate = useNavigate();
+
+  const isNetPositive = expensesAmount >= -0.005;
+  const isSettledNet = Math.abs(expensesAmount) < 0.005;
+  const formattedNetOdometer = isSettledNet
+    ? '$0.00'
+    : `${expensesAmount > 0 ? '+' : '-'}$${Math.abs(expensesAmount).toFixed(2)}`;
 
   // Active Billing Cycle & Formatted Current Date (e.g. "1st Nov(11), 26" & "Nov 1 - 30 Cycle")
   const billingCycle = useMemo(() => {
@@ -116,15 +123,17 @@ export function OdometerBalanceCard({
     >
       {/* 1. Top Header */}
       <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <Wallet className="w-4 h-4 stroke-[2.2]" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
+            <Wallet className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </div>
-          <CardTitle className="text-xl tracking-widest font-semibold tracking-wider uppercase text-foreground font-mono">
-            House Ledger
+          <CardTitle>
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
+              House Ledger
+            </h2>
           </CardTitle>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Badge
             variant="outline"
             className="font-mono text-muted-foreground bg-muted/40 border-border px-2.5 py-0.5 rounded-md text-[11px] font-semibold tracking-tight shadow-xs"
@@ -135,16 +144,62 @@ export function OdometerBalanceCard({
       </CardHeader>
 
       <CardContent className="p-0 space-y-4">
-        {/* 2. FLATMATE TAB SUMMARY (4-CARD BALANCED GRID) */}
-        <div className="p-3 sm:p-3.5 bg-muted/30 rounded-xl border border-border/70 space-y-2.5">
+        {/* 1b. INSET DIGITAL ODOMETER READOUT */}
+        <div className="p-3.5 sm:p-4 rounded-xl bg-inset-cavity text-white border border-white/10 shadow-inner flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/65 font-mono block">
+              Your Net Ledger Drum
+            </span>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <span
+                className={`font-mono font-bold text-2xl sm:text-[28px] tracking-tight tabular-nums leading-none ${
+                  isSettledNet
+                    ? 'text-white'
+                    : isNetPositive
+                      ? 'text-phosphor'
+                      : 'text-primary-fixed-dim'
+                }`}
+              >
+                {formattedNetOdometer}
+              </span>
+              <Badge
+                variant="outline"
+                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  isSettledNet
+                    ? 'bg-white/10 text-white/80 border-white/20'
+                    : isNetPositive
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35'
+                      : 'bg-red-500/20 text-red-200 border-red-400/35'
+                }`}
+              >
+                {isSettledNet ? 'Settled' : isNetPositive ? 'Net Credit' : 'Net Owed'}
+              </Badge>
+            </div>
+          </div>
+
+          {!isSettledNet && !isNetPositive && onOpenSettleModal && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onOpenSettleModal()}
+              className="h-9 px-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold cursor-pointer gap-1.5 shrink-0"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              <span>Quick Settle</span>
+            </Button>
+          )}
+        </div>
+
+        {/* 2. FLATMATE TAB SUMMARY (CONTAINER-RESPONSIVE GRID) */}
+        <div className="@container p-3 sm:p-3.5 bg-muted/30 rounded-xl border border-border/70 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground flex items-center gap-1.5 font-sans">
-              <Users className="w-3.5 h-3.5 text-primary" />
+              <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
               Flatmate Tab Summary
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-stretch">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-4 gap-2.5 items-stretch">
             {flatmatesList.length === 0 ? (
               <div className="py-6 px-4 text-center rounded-lg bg-card/60 border border-dashed border-border col-span-full">
                 <Users className="w-5 h-5 mx-auto text-muted-foreground mb-1.5 opacity-60" />
@@ -311,24 +366,43 @@ export function OdometerBalanceCard({
 
         {/* 4. HOUSEHOLD BUDGET PROGRESS */}
         <div className="p-3 sm:p-3.5 rounded-xl bg-muted/30 border border-border/70 flex flex-col gap-2 mt-1">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-sans">
               {currentMonthName} Household Budget
             </span>
-            <span className="font-mono font-bold text-foreground tabular-nums text-xs sm:text-[13px]">
-              ${budgetSpent.toLocaleString()}{' '}
-              <span className="text-muted-foreground font-normal">
-                / ${budgetTotal.toLocaleString()} spent
-              </span>{' '}
-              <span className="text-primary font-bold">({budgetPercent}%)</span>
-            </span>
+            {budgetTotal > 0 ? (
+              <span className="font-mono font-bold text-foreground tabular-nums text-xs sm:text-[13px]">
+                ${budgetSpent.toLocaleString()}{' '}
+                <span className="text-muted-foreground font-normal">
+                  / ${budgetTotal.toLocaleString()} spent
+                </span>{' '}
+                <span className="text-primary font-bold">({budgetPercent}%)</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                No budget set · Configure →
+              </button>
+            )}
           </div>
-          <div className="w-full h-2 rounded-full bg-muted border border-border/40 overflow-hidden flex">
+          {budgetTotal > 0 && (
             <div
-              className="h-full bg-primary rounded-full transition-all duration-500"
-              style={{ width: `${budgetPercent}%` }}
-            />
-          </div>
+              role="progressbar"
+              aria-valuenow={budgetPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Household monthly budget progress"
+              className="w-full h-2 rounded-full bg-muted border border-border/40 overflow-hidden flex"
+            >
+              <div
+                className="h-full bg-primary rounded-full transition-all duration-500"
+                style={{ width: `${budgetPercent}%` }}
+              />
+            </div>
+          )}
         </div>
       </CardContent>
 

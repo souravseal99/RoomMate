@@ -1,6 +1,5 @@
 import { ReceiptText, PlusCircle, ShoppingBag, Banknote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent } from '@/components/ui/card';
 import { splitLabel, settleLabel } from '@/components/dashboard/quickActionsLabels';
 
 interface QuickActionsBarProps {
@@ -21,91 +20,84 @@ export function QuickActionsBar({
   onOpenSettleModal,
   onOpenAddExpense,
   onOpenAddChore,
-}: QuickActionsBarProps) {
+}: Readonly<QuickActionsBarProps>) {
   const navigate = useNavigate();
 
+  const expenseSubtitle = splitLabel(memberCount);
+  const settleSubtitle = settleLabel(debtAmount, isUserDebtor);
+
+  const stockSubtitle =
+    lowStockCount > 0
+      ? `${lowStockCount} ${lowStockCount === 1 ? 'item' : 'items'} low`
+      : 'Pantry stocked';
+
+  const actions = [
+    {
+      id: 'log-expense',
+      label: 'Log Expense',
+      subtitle: expenseSubtitle,
+      icon: ReceiptText,
+      iconWrapClass: 'bg-primary text-primary-foreground',
+      hoverBorderClass: 'hover:border-primary/40',
+      onClick: onOpenAddExpense || (() => navigate('/expenses')),
+    },
+    {
+      id: 'add-chore',
+      label: 'Add Chore',
+      subtitle: 'Post to Rota',
+      icon: PlusCircle,
+      iconWrapClass: 'bg-surface-container border border-border text-primary',
+      hoverBorderClass: 'hover:border-primary/30',
+      onClick: onOpenAddChore || (() => navigate('/chores')),
+    },
+    {
+      id: 'shopping-cart',
+      label: 'Pantry & Cart',
+      subtitle: stockSubtitle,
+      icon: ShoppingBag,
+      iconWrapClass: 'bg-surface-container border border-border text-primary',
+      hoverBorderClass: 'hover:border-primary/30',
+      onClick: () => navigate('/inventory'),
+    },
+    {
+      id: 'settle-balance',
+      label: 'Settle Balance',
+      subtitle: settleSubtitle,
+      icon: Banknote,
+      iconWrapClass: 'bg-surface-container border border-border text-primary',
+      hoverBorderClass: 'hover:border-primary/30',
+      onClick: onOpenSettleModal || (() => navigate('/expenses')),
+    },
+  ];
+
   return (
-    <nav aria-label="Quick Living Actions Ribbon" className="w-full">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 w-full">
-        {/* Action 1: Log Expense */}
-        <Card
-          onClick={onOpenAddExpense || (() => navigate('/expenses'))}
-          className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-primary/40 rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
-        >
-          <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-              <ReceiptText className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-tight font-display">
-                Log Expense
-              </p>
-              <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                {splitLabel(memberCount)}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action 2: Add Chore */}
-        <Card
-          onClick={onOpenAddChore || (() => navigate('/chores'))}
-          className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-border rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
-        >
-          <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-surface-container border border-border text-foreground flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-              <PlusCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary stroke-[2.2]" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-tight font-display">
-                Add Chore
-              </p>
-              <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                Post to Rota
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action 3: Shopping Cart */}
-        <Card
-          onClick={() => navigate('/inventory')}
-          className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-border rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
-        >
-          <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-surface-container border border-border text-foreground flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-primary stroke-[2.2]" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-tight font-display">
-                Shopping Cart
-              </p>
-              <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                {lowStockCount} {lowStockCount === 1 ? 'item' : 'items'} low
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action 4: Settle Balance */}
-        <Card
-          onClick={onOpenSettleModal || (() => navigate('/expenses'))}
-          className="group cursor-pointer bg-card hover:bg-surface-container border-border/80 hover:border-border rounded-2xl shadow-xs transition-all active:scale-[0.98] select-none"
-        >
-          <CardContent className="p-3.5 sm:p-4 flex items-center gap-3 min-h-[56px]">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-surface-container border border-border text-foreground flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-              <Banknote className="w-4 h-4 sm:w-5 sm:h-5 text-primary stroke-[2.2]" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-tight font-display">
-                Settle Balance
-              </p>
-              <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                {settleLabel(debtAmount, isUserDebtor)}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+    <nav aria-label="Quick Living Actions" className="w-full @container">
+      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-2.5 sm:gap-3 w-full">
+        {actions.map((action) => {
+          const Icon = action.icon;
+          return (
+            <button
+              key={action.id}
+              type="button"
+              onClick={action.onClick}
+              className={`group w-full text-left cursor-pointer bg-card hover:bg-surface-container border border-border/80 ${action.hoverBorderClass} rounded-2xl shadow-xs p-3.5 sm:p-4 flex items-center gap-3 min-h-[60px] transition-colors motion-safe:transition-all motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring select-none`}
+            >
+              <span
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs motion-safe:transition-transform motion-safe:group-hover:scale-105 ${action.iconWrapClass}`}
+              >
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-xs sm:text-sm text-foreground tracking-tight leading-tight font-display">
+                  {action.label}
+                </span>
+                <span className="block text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate tabular-nums">
+                  {action.subtitle}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
