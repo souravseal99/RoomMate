@@ -199,23 +199,21 @@ describe("ExpenseService", () => {
 
       await ExpenseService.create(expenseDto, sharedWith);
 
-      const expectedShareAmount = 100.0 / 3; // 33.333...
-
       expect(ExpenseSplitService.bulkCreate).toHaveBeenCalledWith([
         {
           expenseId: "expense-789",
           userId: "user-1",
-          shareAmount: expectedShareAmount,
+          shareAmount: 33.34,
         },
         {
           expenseId: "expense-789",
           userId: "user-2",
-          shareAmount: expectedShareAmount,
+          shareAmount: 33.33,
         },
         {
           expenseId: "expense-789",
           userId: "user-3",
-          shareAmount: expectedShareAmount,
+          shareAmount: 33.33,
         },
       ]);
     });

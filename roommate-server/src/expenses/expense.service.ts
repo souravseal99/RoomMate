@@ -91,13 +91,17 @@ export class ExpenseService {
           StatusCodes.CREATED,
         );
       } else {
-        const shareAmount = createdExpense.amount / resolvedSharedWith.length;
+        const totalCents = Math.round(createdExpense.amount * 100);
+        const baseCents = Math.floor(totalCents / resolvedSharedWith.length);
+        const remainderCents = totalCents % resolvedSharedWith.length;
 
-        const splits: ExpenseSplitDto[] = resolvedSharedWith.map((userId) => ({
-          expenseId: createdExpense.expenseId,
-          userId: userId,
-          shareAmount: shareAmount,
-        }));
+        const splits: ExpenseSplitDto[] = resolvedSharedWith.map(
+          (userId, index) => ({
+            expenseId: createdExpense.expenseId,
+            userId: userId,
+            shareAmount: (baseCents + (index < remainderCents ? 1 : 0)) / 100,
+          }),
+        );
 
         const createdSplits = await ExpenseSplitService.bulkCreate(splits);
 
