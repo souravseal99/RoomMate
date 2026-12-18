@@ -1,6 +1,10 @@
 import api from '@/api/axios';
 
 export interface UserPreferences {
+  paymentHandles?: {
+    upiId?: string;
+    paypalUsername?: string;
+  };
   theme: string;
   currency: string;
   dateFormat: string;
@@ -17,6 +21,7 @@ export interface UserPreferences {
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'bento-terracotta',
+  paymentHandles: {},
   currency: 'USD',
   dateFormat: 'MM/DD/YYYY',
   measurementUnit: 'Metric',
@@ -46,6 +51,7 @@ export const getSavedPreferences = (): UserPreferences => {
       dateFormat,
       measurementUnit,
       notifications,
+      paymentHandles: JSON.parse(localStorage.getItem('roommate_payment_handles') || '{}'),
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -58,6 +64,7 @@ export const savePreferencesLocally = (prefs: UserPreferences) => {
   localStorage.setItem('roommate_date_format', prefs.dateFormat);
   localStorage.setItem('roommate_measurement_unit', prefs.measurementUnit);
   localStorage.setItem('roommate_notification_prefs', JSON.stringify(prefs.notifications));
+  localStorage.setItem('roommate_payment_handles', JSON.stringify(prefs.paymentHandles || {}));
 };
 
 export const exportHouseholdLedger = async (

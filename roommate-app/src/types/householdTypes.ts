@@ -1,10 +1,16 @@
 export type HouseholdRole = 'ADMIN' | 'MEMBER';
 
+export interface UserPaymentHandles {
+  upiId?: string;
+  paypalUsername?: string;
+}
+
 export interface UserSummary {
   userId: string;
   name: string;
   email: string;
   avatarUrl?: string;
+  paymentHandles?: UserPaymentHandles;
 }
 
 export interface HouseholdMember {
