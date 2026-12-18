@@ -44,8 +44,8 @@ export function PaymentLinkActions({
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Payment links open the selected provider only. Return here after paying and explicitly confirm
-        the transfer to update the RoomMate ledger.
+        Payment links open the selected provider only. Return here after paying and explicitly
+        confirm the transfer to update the RoomMate ledger.
       </p>
     </section>
   );
