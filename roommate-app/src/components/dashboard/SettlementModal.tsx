@@ -45,10 +45,7 @@ export function SettlementModal({
   const resolvedCurrency =
     currency ||
     (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
-  const formattedAmount = new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: resolvedCurrency,
-  }).format(amount);
+  const formattedAmount = `${resolvedCurrency} ${amount.toFixed(2)}`;
   const resolvedPaymentHandles =
     recipientPaymentHandles ||
     householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
