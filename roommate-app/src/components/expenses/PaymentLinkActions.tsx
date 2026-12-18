@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/button';
 import { buildPaymentLinks } from '@/services/payment/paymentLinkService';
 import type { PaymentHandles } from '@/services/payment/paymentLinkService';
 
+const PAYMENT_LINK_NOTICE =
+  'Payment links open the selected provider only. Return here after paying and explicitly confirm the transfer to update the RoomMate ledger.';
+
 interface PaymentLinkActionsProps {
   handles?: PaymentHandles;
   amount: number;
@@ -43,10 +46,7 @@ export function PaymentLinkActions({
           </Button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        Payment links open the selected provider only. Return here after paying and
-        explicitly confirm the transfer to update the RoomMate ledger.
-      </p>
+      <p className="text-[11px] text-muted-foreground">{PAYMENT_LINK_NOTICE}</p>
     </section>
   );
 }
