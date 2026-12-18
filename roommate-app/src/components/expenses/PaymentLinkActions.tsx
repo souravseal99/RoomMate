@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { buildPaymentLinks } from '@/utils/paymentLinks';
-import type { PaymentHandles } from '@/utils/paymentLinks';
+import { buildPaymentLinks } from '@/services/payment/paymentLinkService';
+import type { PaymentHandles } from '@/services/payment/paymentLinkService';
 
 interface PaymentLinkActionsProps {
   handles?: PaymentHandles;
@@ -44,8 +44,8 @@ export function PaymentLinkActions({
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Payment links only open the selected provider. Revolut opens the recipient profile without a
-        prefilled amount. Return here after paying and confirm the transfer to update the ledger.
+        Payment links open the selected provider only. Return here after paying and explicitly confirm
+        the transfer to update the RoomMate ledger.
       </p>
     </section>
   );
