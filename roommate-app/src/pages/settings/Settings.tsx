@@ -33,8 +33,6 @@ import {
   savePreferencesLocally,
   exportHouseholdLedger,
   checkHealthLatency,
-  getUserPreferences,
-  updateUserPreferences,
   type UserPreferences,
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
@@ -57,36 +55,12 @@ export default function Settings() {
 
   // Local preferences state
   const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
-  const [isSavingPaymentHandles, setIsSavingPaymentHandles] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
   const [healthStatus, setHealthStatus] = useState<{ status: string; latencyMs: number } | null>(
     null
   );
   const [isCheckingPing, setIsCheckingPing] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    getUserPreferences()
-      .then((remote) => {
-        if (!active) return;
-        setPreferences((prev) => {
-          const merged = {
-            ...prev,
-            ...remote,
-            paymentHandles: remote.paymentHandles || prev.paymentHandles || {},
-          };
-          savePreferencesLocally(merged);
-          return merged;
-        });
-      })
-      .catch(() => {
-        // Keep locally saved preferences available if the API is unavailable.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const handlePaymentHandleChange = (
     key: keyof NonNullable<UserPreferences['paymentHandles']>,
@@ -98,27 +72,16 @@ export default function Settings() {
     }));
   };
 
-  const handleSavePaymentHandles = async () => {
+  const handleSavePaymentHandles = () => {
     const paymentHandles = Object.fromEntries(
       Object.entries(preferences.paymentHandles || {})
         .map(([key, value]) => [key, value?.trim()])
         .filter(([, value]) => Boolean(value))
     ) as UserPreferences['paymentHandles'];
-    setIsSavingPaymentHandles(true);
-    try {
-      const saved = await updateUserPreferences({ paymentHandles });
-      const updated = {
-        ...preferences,
-        paymentHandles: saved.paymentHandles || {},
-      };
-      setPreferences(updated);
-      savePreferencesLocally(updated);
-      toast.success('Payment handles saved to your profile');
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Could not save payment handles');
-    } finally {
-      setIsSavingPaymentHandles(false);
-    }
+    const updated = { ...preferences, paymentHandles };
+    setPreferences(updated);
+    savePreferencesLocally(updated);
+    toast.success('Payment handles saved locally on this device');
   };
 
   // Sync theme changes with preferences state
@@ -491,18 +454,14 @@ export default function Settings() {
             <div className="space-y-1 border-b border-border/50 pb-3">
               <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
               <p className="text-xs text-muted-foreground">
-                Save the usernames or IDs roommates can use to pay you. Only populated, validated
-                handles are shared with members of your household.
+                Save your UPI ID or PayPal.Me username on this device for quick payment links.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(
                 [
                   ['upiId', 'UPI ID', 'name@bank'],
-                  ['venmoUsername', 'Venmo username', '@username'],
-                  ['revolutTag', 'Revolut tag', '@username'],
-                  ['paypalUsername', 'PayPal.Me username', 'username'],
-                  ['cashAppTag', 'Cash App tag', '$cashtag'],
+                                    ['paypalUsername', 'PayPal.Me username', 'username'],
                 ] as const
               ).map(([key, label, placeholder]) => (
                 <div className="space-y-1.5" key={key}>
@@ -526,7 +485,7 @@ export default function Settings() {
                 onClick={handleSavePaymentHandles}
                 disabled={isSavingPaymentHandles}
               >
-                {isSavingPaymentHandles ? 'Saving...' : 'Save Payment Handles'}
+                Save Payment Handles
               </Button>
             </div>
           </Card>
