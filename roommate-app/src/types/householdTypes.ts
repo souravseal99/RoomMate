@@ -2,10 +2,7 @@ export type HouseholdRole = 'ADMIN' | 'MEMBER';
 
 export interface UserPaymentHandles {
   upiId?: string;
-  venmoUsername?: string;
-  revolutTag?: string;
   paypalUsername?: string;
-  cashAppTag?: string;
 }
 
 export interface UserSummary {
