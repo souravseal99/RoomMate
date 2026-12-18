@@ -22,7 +22,7 @@ export function buildPaymentLinks(
   const links: PaymentLink[] = [];
 
   const upiId = handles.upiId?.trim() || '';
-  if (code === 'INR' && /^[\\w.-]{2,256}@[\\w.-]{2,64}$/.test(upiId)) {
+  if (code === 'INR' && /^[\w.-]{2,256}@[\w.-]{2,64}$/.test(upiId)) {
     const params = new URLSearchParams({
       pa: upiId,
       pn: recipientName,
