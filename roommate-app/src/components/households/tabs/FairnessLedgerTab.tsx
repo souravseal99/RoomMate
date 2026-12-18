@@ -175,12 +175,12 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
   };
 
   return (
-    <Card className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full animate-in fade-in duration-200 select-none">
+    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
       {/* Header & Actions */}
       <CardHeader className="p-0 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-4 space-y-0">
         <div>
           <CardTitle className="font-bold text-lg text-foreground font-display tracking-tight">
-            Household Ledger &amp; Parity Telemetry
+            <h2>Household Ledger &amp; Parity Telemetry</h2>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
             Automated balance resolution based on real rent, utilities, and daily shared staples.
@@ -190,18 +190,18 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           <Button
             type="button"
             onClick={handleRecordBill}
-            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:bg-primary/90 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border-b-2 border-primary-fixed-dim"
+            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border-b-2 border-primary-fixed-dim"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Record Shared Bill</span>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Record Shared Bill</span>
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={handleExportCSV}
-            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border motion-safe:active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export CSV</span>
           </Button>
         </div>
@@ -209,30 +209,30 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
 
       <CardContent className="p-0 flex flex-col gap-6">
         {/* Parity Gauge Strip (3 Cards) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @2xl:grid-cols-3 gap-4">
           {/* Metric 1: Communal Fairness Score */}
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
               <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Scale className="w-3.5 h-3.5 text-primary" />
+                <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                 Communal Fairness Score
               </span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-display font-extrabold text-3xl text-primary font-mono">
+                <span className="font-display font-extrabold text-3xl text-primary font-mono tabular-nums">
                   {fairnessScore}%
                 </span>
                 <Badge
                   variant="outline"
                   className={`text-xs font-bold font-mono ${
                     fairnessScore >= 80
-                      ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                      : 'text-warning bg-warning/10 border-warning/20'
+                      ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+                      : 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30'
                   }`}
                 >
                   {fairnessScore >= 80 ? 'Balanced' : 'Uneven Split'}
                 </Badge>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
+              <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed tabular-nums">
                 Spend distribution across {householdMembers.length} active flatmate
                 {householdMembers.length === 1 ? '' : 's'}.
               </p>
@@ -243,11 +243,11 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
               <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-secondary" />
+                <Zap className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
                 Utilities &amp; Bills Tracked
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-display font-extrabold text-3xl text-foreground font-mono">
+              <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                <span className="font-display font-extrabold text-3xl text-foreground font-mono tabular-nums">
                   {currencySymbol}
                   {utilitiesTotal.toFixed(2)}
                 </span>
@@ -265,17 +265,17 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
               <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-tertiary" />
+                <Package className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
                 Shared Pantry &amp; Supplies
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-display font-extrabold text-3xl text-foreground font-mono">
+              <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                <span className="font-display font-extrabold text-3xl text-foreground font-mono tabular-nums">
                   {currencySymbol}
                   {staplesTotal.toFixed(2)}
                 </span>
                 <Badge
                   variant="outline"
-                  className="text-xs font-bold text-secondary font-mono bg-secondary/10 border-secondary/20"
+                  className="text-xs font-bold text-secondary font-mono bg-secondary/10 border-secondary/25"
                 >
                   Shared Items
                 </Badge>
@@ -288,89 +288,179 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
         </div>
 
         {/* Detailed Transaction Table */}
-        <div className="flex flex-col gap-2 pt-2">
-          <span className="font-bold text-xs text-foreground font-display">
+        <div className="flex flex-col gap-2.5 pt-2">
+          <h3 className="font-bold text-xs text-foreground font-display tabular-nums">
             Recent Shared Ledger Entries ({expenses.length})
-          </span>
+          </h3>
           <div className="w-full bg-surface-container-low rounded-xl border border-border overflow-hidden">
-            {/* Table Header */}
-            <div className="grid grid-cols-12 bg-surface-container px-4 py-2.5 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider border-b border-border">
-              <div className="col-span-5 sm:col-span-4">Item &amp; Category</div>
-              <div className="col-span-3 sm:col-span-3">Paid By</div>
-              <div className="col-span-2 sm:col-span-3 text-right">Communal Cost</div>
-              <div className="col-span-2 sm:col-span-2 text-right">Your Share</div>
-            </div>
+            {isLoading ? (
+              <div className="p-8 text-center text-xs text-muted-foreground font-mono">
+                Loading communal expenses...
+              </div>
+            ) : sortedExpenses.length > 0 ? (
+              <>
+                {/* Desktop / Tablet Semantic Table */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-surface-container text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider border-b border-border">
+                        <th scope="col" className="px-4 py-2.5 font-bold">
+                          Item &amp; Category
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-bold">
+                          Paid By
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-bold text-right">
+                          Communal Cost
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 font-bold text-right">
+                          Your Share
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {sortedExpenses.slice(0, 10).map((expense) => {
+                        const isYouPayer =
+                          (currentUserId && expense.paidById === currentUserId) ||
+                          (expense.paidBy?.userId && expense.paidBy.userId === currentUserId) ||
+                          (name && expense.paidBy?.name?.toLowerCase() === name.toLowerCase());
 
-            {/* Table Rows */}
-            <div className="divide-y divide-border/60">
-              {isLoading ? (
-                <div className="p-8 text-center text-xs text-muted-foreground font-mono">
-                  Loading communal expenses...
+                        const memberCount = Math.max(1, householdMembers.length);
+                        const splitAmount =
+                          expense.splits?.find((s) => s.userId === currentUserId)?.shareAmount ??
+                          expense.amount / memberCount;
+
+                        const dateFormatted = new Date(expense.createdAt).toLocaleDateString(
+                          undefined,
+                          {
+                            month: 'short',
+                            day: 'numeric',
+                          }
+                        );
+
+                        return (
+                          <tr
+                            key={expense.expenseId}
+                            className="text-xs hover:bg-surface-container/50 transition-colors"
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                                  {getCategoryIcon(expense.category, expense.description)}
+                                </div>
+                                <div className="flex flex-col min-w-0">
+                                  <span className="font-bold text-foreground truncate">
+                                    {expense.description}
+                                  </span>
+                                  <span className="text-muted-foreground text-[10px] font-mono truncate">
+                                    {dateFormatted} • {expense.category || 'Shared'}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-foreground font-medium truncate">
+                              {isYouPayer
+                                ? `${name || 'You'} (You)`
+                                : expense.paidBy?.name || 'Flatmate'}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-bold text-foreground tabular-nums">
+                              {currencySymbol}
+                              {(expense.amount || 0).toFixed(2)}
+                            </td>
+                            <td
+                              className={`px-4 py-3 text-right font-mono font-bold tabular-nums ${
+                                isYouPayer
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-destructive'
+                              }`}
+                            >
+                              {isYouPayer ? '+' : '-'}
+                              {currencySymbol}
+                              {(isYouPayer ? expense.amount - splitAmount : splitAmount).toFixed(2)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              ) : sortedExpenses.length > 0 ? (
-                sortedExpenses.slice(0, 10).map((expense) => {
-                  const isYouPayer =
-                    (currentUserId && expense.paidById === currentUserId) ||
-                    (expense.paidBy?.userId && expense.paidBy.userId === currentUserId) ||
-                    (name && expense.paidBy?.name?.toLowerCase() === name.toLowerCase());
 
-                  const memberCount = Math.max(1, householdMembers.length);
-                  const splitAmount =
-                    expense.splits?.find((s) => s.userId === currentUserId)?.shareAmount ??
-                    expense.amount / memberCount;
+                {/* Mobile Stacked Ledger Cards */}
+                <div className="sm:hidden divide-y divide-border/60">
+                  {sortedExpenses.slice(0, 10).map((expense) => {
+                    const isYouPayer =
+                      (currentUserId && expense.paidById === currentUserId) ||
+                      (expense.paidBy?.userId && expense.paidBy.userId === currentUserId) ||
+                      (name && expense.paidBy?.name?.toLowerCase() === name.toLowerCase());
 
-                  const dateFormatted = new Date(expense.createdAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                  });
+                    const memberCount = Math.max(1, householdMembers.length);
+                    const splitAmount =
+                      expense.splits?.find((s) => s.userId === currentUserId)?.shareAmount ??
+                      expense.amount / memberCount;
 
-                  return (
-                    <div
-                      key={expense.expenseId}
-                      className="grid grid-cols-12 px-4 py-3 items-center text-xs hover:bg-surface-container/50 transition-colors"
-                    >
-                      <div className="col-span-5 sm:col-span-4 flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-primary-container text-primary-foreground flex items-center justify-center shrink-0">
-                          {getCategoryIcon(expense.category, expense.description)}
+                    const dateFormatted = new Date(expense.createdAt).toLocaleDateString(
+                      undefined,
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                      }
+                    );
+
+                    return (
+                      <div key={expense.expenseId} className="p-3.5 flex flex-col gap-2 text-xs">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                              {getCategoryIcon(expense.category, expense.description)}
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-bold text-foreground truncate">
+                                {expense.description}
+                              </span>
+                              <span className="text-muted-foreground text-[10px] font-mono truncate">
+                                {dateFormatted} • {expense.category || 'Shared'} •{' '}
+                                {isYouPayer
+                                  ? `${name || 'You'} (You)`
+                                  : expense.paidBy?.name || 'Flatmate'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="font-mono font-bold text-foreground tabular-nums">
+                              {currencySymbol}
+                              {(expense.amount || 0).toFixed(2)}
+                            </div>
+                            <div
+                              className={`text-[11px] font-mono font-bold tabular-nums ${
+                                isYouPayer
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-destructive'
+                              }`}
+                            >
+                              {isYouPayer ? '+' : '-'}
+                              {currencySymbol}
+                              {(isYouPayer ? expense.amount - splitAmount : splitAmount).toFixed(
+                                2
+                              )}{' '}
+                              share
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-foreground truncate">
-                            {expense.description}
-                          </span>
-                          <span className="text-muted-foreground text-[10px] font-mono hidden sm:inline truncate">
-                            {dateFormatted} • {expense.category || 'Shared'}
-                          </span>
-                        </div>
                       </div>
-                      <div className="col-span-3 sm:col-span-3 text-foreground font-medium truncate">
-                        {isYouPayer ? `${name || 'You'} (You)` : expense.paidBy?.name || 'Flatmate'}
-                      </div>
-                      <div className="col-span-2 sm:col-span-3 text-right font-mono font-bold text-foreground">
-                        {currencySymbol}
-                        {(expense.amount || 0).toFixed(2)}
-                      </div>
-                      <div
-                        className={`col-span-2 sm:col-span-2 text-right font-mono font-bold ${
-                          isYouPayer ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
-                        }`}
-                      >
-                        {isYouPayer ? '+' : '-'}
-                        {currencySymbol}
-                        {(isYouPayer ? expense.amount - splitAmount : splitAmount).toFixed(2)}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <Receipt className="w-8 h-8 text-primary/60 mb-1" />
-                  <span className="font-bold text-foreground">No Shared Bills Recorded Yet</span>
-                  <span className="text-[11px] font-mono">
-                    Use "+ Record Shared Bill" to log your first shared rent or utility expense.
-                  </span>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+                <Receipt className="w-8 h-8 text-primary/60 mb-1" aria-hidden="true" />
+                <span className="font-bold text-foreground">No Shared Bills Recorded Yet</span>
+                <span className="text-[11px] font-mono">
+                  Use &quot;Record Shared Bill&quot; to log your first shared rent or utility
+                  expense.
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </CardContent>

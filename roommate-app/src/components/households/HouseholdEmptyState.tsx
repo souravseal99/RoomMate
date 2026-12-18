@@ -9,13 +9,13 @@ type Props = {
 
 export default function HouseholdEmptyState({ onCreateClick, onJoinClick }: Props) {
   return (
-    <div className="w-full max-w-2xl mx-auto py-8 px-4 sm:px-6 space-y-8 animate-in fade-in zoom-in-95 duration-500">
+    <div className="w-full max-w-2xl mx-auto py-8 px-4 sm:px-6 space-y-8 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-500">
       {/* Header Banner */}
       <div className="text-center space-y-3">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 text-primary mb-2 shadow-xs">
-          <Home className="w-8 h-8 stroke-[2.2]" />
+          <Home className="w-8 h-8 stroke-[2.2]" aria-hidden="true" />
         </div>
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground font-display tracking-tight">
           Welcome to RoomMate
         </h2>
         <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed">
@@ -27,17 +27,14 @@ export default function HouseholdEmptyState({ onCreateClick, onJoinClick }: Prop
       {/* Two-Column Bento Cards for Onboarding */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Create Space Card */}
-        <Card
-          onClick={onCreateClick}
-          className="bg-surface-container hover:bg-surface-container-high border-2 border-border hover:border-primary/50 rounded-2xl p-6 flex flex-col justify-between space-y-4 group cursor-pointer transition-all duration-200 shadow-md hover:-translate-y-1 select-none"
-        >
+        <Card className="bg-surface-container hover:bg-surface-container-high border-2 border-border hover:border-primary/50 focus-within:border-primary/60 rounded-2xl p-6 flex flex-col justify-between space-y-4 group transition-all duration-200 shadow-md motion-safe:hover:-translate-y-1">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-4">
             <div className="space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Sparkles className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center motion-safe:group-hover:scale-110 transition-transform">
+                <Sparkles className="w-6 h-6" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-foreground">Create a Space</h3>
+                <h3 className="text-lg font-bold text-foreground font-display">Create a Space</h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-normal">
                   Set up a brand new household for your apartment, dorm, or flat and invite your
                   roommates.
@@ -47,30 +44,24 @@ export default function HouseholdEmptyState({ onCreateClick, onJoinClick }: Prop
 
             <Button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCreateClick();
-              }}
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider min-h-[44px] h-auto rounded-xl shadow-xs cursor-pointer active:scale-98 flex items-center justify-center gap-2 border-b-2 border-primary-fixed-dim"
+              onClick={onCreateClick}
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider min-h-[44px] h-auto rounded-xl shadow-xs cursor-pointer motion-safe:active:scale-95 transition-all flex items-center justify-center gap-2 border-b-2 border-primary-fixed-dim"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
               <span>Create Space</span>
             </Button>
           </CardContent>
         </Card>
 
         {/* Join Space Card */}
-        <Card
-          onClick={onJoinClick}
-          className="bg-surface-container hover:bg-surface-container-high border-2 border-border hover:border-primary/50 rounded-2xl p-6 flex flex-col justify-between space-y-4 group cursor-pointer transition-all duration-200 shadow-md hover:-translate-y-1 select-none"
-        >
+        <Card className="bg-surface-container hover:bg-surface-container-high border-2 border-border hover:border-primary/50 focus-within:border-primary/60 rounded-2xl p-6 flex flex-col justify-between space-y-4 group transition-all duration-200 shadow-md motion-safe:hover:-translate-y-1">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-4">
             <div className="space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-surface-container-highest text-foreground flex items-center justify-center group-hover:scale-110 transition-transform">
-                <KeyRound className="w-6 h-6 text-foreground" />
+              <div className="w-12 h-12 rounded-xl bg-surface-container-highest text-foreground flex items-center justify-center motion-safe:group-hover:scale-110 transition-transform">
+                <KeyRound className="w-6 h-6 text-foreground" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-foreground">Join with Code</h3>
+                <h3 className="text-lg font-bold text-foreground font-display">Join with Code</h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-normal">
                   Already have an 8-character invite code from your flatmates? Join their active
                   space instantly.
@@ -81,13 +72,10 @@ export default function HouseholdEmptyState({ onCreateClick, onJoinClick }: Prop
             <Button
               type="button"
               variant="outline"
-              onClick={(e) => {
-                e.stopPropagation();
-                onJoinClick();
-              }}
-              className="w-full bg-surface hover:bg-surface-container-high border-border text-foreground font-bold text-xs uppercase tracking-wider min-h-[44px] h-auto rounded-xl shadow-xs cursor-pointer active:scale-98 flex items-center justify-center gap-2"
+              onClick={onJoinClick}
+              className="w-full bg-surface hover:bg-surface-container-high border-border text-foreground font-bold text-xs uppercase tracking-wider min-h-[44px] h-auto rounded-xl shadow-xs cursor-pointer motion-safe:active:scale-95 transition-all flex items-center justify-center gap-2"
             >
-              <Users className="w-4 h-4" />
+              <Users className="w-4 h-4" aria-hidden="true" />
               <span>Join Existing</span>
             </Button>
           </CardContent>

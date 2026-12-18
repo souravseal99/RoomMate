@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2, ChevronDown, ChevronUp } from 'lucide-react';
 import useHousehold from '@/hooks/useHousehold';
@@ -33,22 +33,26 @@ export default function Households() {
   const [searchParams] = useSearchParams();
   const urlCode = (searchParams.get('code') || '').trim().toUpperCase();
   const urlAction = searchParams.get('action');
+  const shouldOpenFromUrl = Boolean(urlCode || urlAction === 'join');
+  const urlTriggerKey = shouldOpenFromUrl ? `${urlCode}:${urlAction ?? ''}` : '';
 
   // Modal & Drawer controller states
-  const [isCreateJoinOpen, setIsCreateJoinOpen] = useState(false);
-  const [activeModalTab, setActiveModalTab] = useState<'create' | 'join'>('create');
+  const [isCreateJoinOpen, setIsCreateJoinOpen] = useState(() => shouldOpenFromUrl);
+  const [activeModalTab, setActiveModalTab] = useState<'create' | 'join'>(() =>
+    shouldOpenFromUrl ? 'join' : 'create'
+  );
   const [prefilledCode, setPrefilledCode] = useState(urlCode);
+  const [lastUrlTrigger, setLastUrlTrigger] = useState(urlTriggerKey);
   const [showOtherSpaces, setShowOtherSpaces] = useState(false);
 
-  useEffect(() => {
-    if (urlCode || urlAction === 'join') {
-      setActiveModalTab('join');
-      if (urlCode) {
-        setPrefilledCode(urlCode);
-      }
-      setIsCreateJoinOpen(true);
+  if (urlTriggerKey && urlTriggerKey !== lastUrlTrigger) {
+    setLastUrlTrigger(urlTriggerKey);
+    setActiveModalTab('join');
+    if (urlCode) {
+      setPrefilledCode(urlCode);
     }
-  }, [urlCode, urlAction]);
+    setIsCreateJoinOpen(true);
+  }
 
   const [inviteHousehold, setInviteHousehold] = useState<HouseholdResponse | null>(null);
   const [editHousehold, setEditHousehold] = useState<HouseholdResponse | null>(null);
@@ -77,7 +81,7 @@ export default function Households() {
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-7xl mx-auto space-y-6">
+      <div className="w-full max-w-[1360px] mx-auto space-y-6">
         <CurrentSpaceHeroSkeleton />
       </div>
     );
@@ -98,7 +102,11 @@ export default function Households() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300 pb-12 select-none">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300 pb-12">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {currentHousehold ? `Viewing ${currentHousehold.name}` : ''}
+      </div>
+
       {/* 1. TOP HERO / HOUSEHOLD IDENTITY BLOCK */}
       {currentHousehold && (
         <CurrentSpaceHeroCard
@@ -113,7 +121,13 @@ export default function Households() {
       <HouseholdTabBar activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab)} />
 
       {/* 3. ACTIVE TAB PANEL CONTENT */}
-      <div className="w-full">
+      <div
+        id={`${activeTab}-panel`}
+        role="tabpanel"
+        aria-labelledby={activeTab}
+        tabIndex={0}
+        className="w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-2xl"
+      >
         {activeTab === 'tab-vitals' && (
           <OverviewVitalsTab
             onNavigateTab={(tab) => setActiveTab(tab as HouseholdTabId)}
@@ -121,7 +135,7 @@ export default function Households() {
           />
         )}
 
-        {activeTab === 'tab-fairness' && <FairnessLedgerTab onRecordBill={() => {}} />}
+        {activeTab === 'tab-fairness' && <FairnessLedgerTab />}
 
         {activeTab === 'tab-roster' && (
           <RosterGovernanceTab onOpenInvite={() => setInviteHousehold(currentHousehold)} />
@@ -139,33 +153,41 @@ export default function Households() {
 
       {/* 4. OTHER SPACES DRAWER / COLLAPSIBLE ACCORDION */}
       {otherHouseholds.length > 0 && (
-        <div className="bg-card rounded-2xl p-5 border border-border space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-surface-container text-foreground flex items-center justify-center">
-                <Building2 className="w-4 h-4 stroke-[2.2]" />
+        <section
+          aria-label="Other living spaces"
+          className="bg-card rounded-2xl p-5 border border-border space-y-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface-container text-foreground flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
               </div>
-              <h3 className="font-bold text-xs font-mono uppercase tracking-wider text-foreground">
+              <h2 className="font-bold text-xs font-mono uppercase tracking-wider text-foreground tabular-nums">
                 Your Other Living Spaces ({otherHouseholds.length})
-              </h3>
+              </h2>
             </div>
 
             <button
               type="button"
+              aria-expanded={showOtherSpaces}
+              aria-controls="other-living-spaces-grid"
               onClick={() => setShowOtherSpaces((prev) => !prev)}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer min-h-[44px]"
+              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer min-h-[44px] px-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               <span>{showOtherSpaces ? 'Hide Spaces' : 'View Spaces'}</span>
               {showOtherSpaces ? (
-                <ChevronUp className="w-4 h-4" />
+                <ChevronUp className="w-4 h-4" aria-hidden="true" />
               ) : (
-                <ChevronDown className="w-4 h-4" />
+                <ChevronDown className="w-4 h-4" aria-hidden="true" />
               )}
             </button>
           </div>
 
           {showOtherSpaces && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-border/60">
+            <div
+              id="other-living-spaces-grid"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-3 border-t border-border/60"
+            >
               {otherHouseholds.map((h) => (
                 <OtherSpaceCard
                   key={h.householdId}
@@ -175,7 +197,7 @@ export default function Households() {
               ))}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* 5. STICKY HOUSEHOLD FOOTER DOCK */}
