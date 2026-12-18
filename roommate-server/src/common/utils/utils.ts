@@ -33,3 +33,22 @@ export const parseDate = (input: string) => {
     ),
   );
 };
+
+/**
+ * Format a monetary amount using the requested ISO currency code.
+ */
+export const formatCurrency = (
+  amount: number,
+  currency: string,
+  locale?: string,
+): string => {
+  if (!Number.isFinite(amount)) return "";
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).format(amount);
+  } catch {
+    return `${currency.toUpperCase()} ${amount.toFixed(2)}`;
+  }
+};
