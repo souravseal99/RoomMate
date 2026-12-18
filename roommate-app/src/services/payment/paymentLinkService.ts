@@ -37,8 +37,8 @@ export function buildPaymentLinks(
   if (/^[A-Za-z0-9._-]{1,50}$/.test(paypal)) {
     links.push({
       provider: 'PayPal',
-      href: `https://paypal.me/${encodeURIComponent(paypal)}/${value}${code}`,
-      label: `Pay via PayPal (${value} ${code})`,
+      href: `https://paypal.me/${encodeURIComponent(paypal)}/${value}`,
+      label: `Pay via PayPal (${value})`,
     });
   }
 
