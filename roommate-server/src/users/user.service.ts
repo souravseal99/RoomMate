@@ -116,7 +116,11 @@ export class UserService {
     }
   }
 
-  static async getPreferences(_userId: string) {
+  static async getPreferences(userId: string) {
+    const user = await UserRepo.getUserById(userId);
+    if (!user) {
+      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
+    }
     return ApiResponse.success(
       {
         theme: "bento-terracotta",
