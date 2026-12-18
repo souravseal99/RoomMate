@@ -1,7 +1,7 @@
 import { ReceiptText, PlusCircle, ShoppingBag, Banknote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
-import { splitLabel, settleLabel } from './quickActionsLabels';
+import { splitLabel, settleLabel } from '@/components/dashboard/quickActionsLabels';
 
 interface QuickActionsBarProps {
   lowStockCount?: number;
