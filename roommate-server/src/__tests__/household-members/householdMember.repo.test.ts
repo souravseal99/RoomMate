@@ -165,7 +165,6 @@ describe("HouseholdMemberRepo", () => {
               userId: true,
               name: true,
               email: true,
-              preferences: true,
             },
           },
         },
