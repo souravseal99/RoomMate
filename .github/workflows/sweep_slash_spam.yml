@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Scan & Moderate Comments
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
