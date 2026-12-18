@@ -161,6 +161,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
                   <SelectValue placeholder="Select frequency" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="once">One-off</SelectItem>
                   <SelectItem value="daily">Daily</SelectItem>
                   <SelectItem value="twice-weekly">Twice Weekly</SelectItem>
                   <SelectItem value="weekly">Weekly</SelectItem>

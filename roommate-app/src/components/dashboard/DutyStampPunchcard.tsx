@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   CheckCircle2,
   Flame,
@@ -100,6 +100,14 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
   const toggleChoreMutation = useToggleChoreMutation();
   const [stampedIds, setStampedIds] = useState<Set<string>>(new Set());
   const [choreToUnstamp, setChoreToUnstamp] = useState<ChoreItem | null>(null);
+  const stampTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const timers = stampTimersRef.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
 
   // Fallback partition if punchcard data is pending
   const incompleteChores = useMemo(() => {
@@ -153,10 +161,33 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
           updates: { completed: true },
         },
         {
-          onSuccess: () => {
-            toast.success(`Duty completed and verified!`, {
-              icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
-            });
+          onSuccess: (updatedChore) => {
+            const isRolledOver =
+              updatedChore && updatedChore.completed === false && updatedChore.nextDue;
+            if (isRolledOver) {
+              if (stampTimersRef.current[target.choreId]) {
+                clearTimeout(stampTimersRef.current[target.choreId]);
+              }
+              stampTimersRef.current[target.choreId] = setTimeout(() => {
+                setStampedIds((prev) => {
+                  const next = new Set(prev);
+                  next.delete(target.choreId);
+                  return next;
+                });
+                delete stampTimersRef.current[target.choreId];
+              }, 850);
+
+              toast.success(
+                `"${target.description}" stamped! Next cycle: ${formatChoreDue(updatedChore.nextDue)}`,
+                {
+                  icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
+                }
+              );
+            } else {
+              toast.success(`Duty completed and verified!`, {
+                icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
+              });
+            }
           },
           onError: () => {
             setStampedIds((prev) => {
@@ -309,6 +340,12 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
               <div
                 id="duty-card-urgent"
                 className={cn(
+                  'p-3 sm:p-3.5 rounded-xl border transition-all duration-300',
+                  stampedIds.has(activeChore.choreId) && !activeChore.completed
+                    ? 'bg-emerald-500/10 border-emerald-500/50 ring-2 ring-emerald-500/20'
+                    : isCard1Stamped
+                      ? 'bg-muted/30 border-border hover:bg-muted/50 hover:border-primary/40 cursor-pointer group'
+                      : 'bg-primary/5 border border-primary/40 shadow-xs'
                   'p-3 sm:p-3.5 rounded-xl border transition-all',
                   isCard1Stamped
                     ? cn(

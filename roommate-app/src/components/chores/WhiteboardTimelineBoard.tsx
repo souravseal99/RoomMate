@@ -19,6 +19,9 @@ interface WhiteboardTimelineBoardProps {
   todayChores: ChoreItem[];
   upcomingChores: ChoreItem[];
   completedChores: ChoreItem[];
+  celebratingChoreIds?: Set<string>;
+  recentlyRolledChoreIds?: Set<string>;
+  currentUserName?: string;
   currentUserId?: string | null;
   isAdmin?: boolean;
   onToggleChore: (chore: ChoreItem) => void;
@@ -44,6 +47,9 @@ export function WhiteboardTimelineBoard({
   todayChores,
   upcomingChores,
   completedChores,
+  celebratingChoreIds,
+  recentlyRolledChoreIds,
+  currentUserName = 'You',
   currentUserId,
   isAdmin = false,
   onToggleChore,
@@ -100,11 +106,19 @@ export function WhiteboardTimelineBoard({
             const isSelf = isAssignedToSelf(chore);
             const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
+            // Recurring chores reset `completed` to false on rollover, so `isCelebratingRollover`
+            // holds a brief green flash in Today before the card moves into Upcoming.
+            const isCelebratingRollover = Boolean(celebratingChoreIds?.has(chore.choreId));
+            const isCompletedOrCelebrating = chore.completed || isCelebratingRollover;
 
             return (
               <Card
                 key={chore.choreId}
-                className="bg-card p-4 sm:p-5 rounded-2xl border-border/70 shadow-xs hover:shadow-sm transition-all flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group"
+                className={`p-4 sm:p-5 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-300 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group ${
+                  isCelebratingRollover
+                    ? 'bg-emerald-500/10 border-emerald-500/50 ring-2 ring-emerald-500/25'
+                    : 'bg-card border-border/70'
+                }`}
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   {/* Tactile Stamp Circle */}
@@ -113,6 +127,12 @@ export function WhiteboardTimelineBoard({
                     variant="ghost"
                     size="icon"
                     onClick={() => onToggleChore(chore)}
+                    disabled={isCelebratingRollover}
+                    aria-label={`Mark ${chore.description} complete`}
+                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-90 shadow-2xs border ${
+                      isCompletedOrCelebrating
+                        ? 'bg-emerald-600 text-white border-emerald-600 scale-105'
+                        : isMe
                     disabled={!enableChoreManagement}
                     aria-label={`Mark ${chore.description} complete`}
                     className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-90 shadow-2xs border ${
@@ -124,12 +144,21 @@ export function WhiteboardTimelineBoard({
                     }`}
                   >
                     <Check
-                      className={`w-5 h-5 stroke-[2.5] ${chore.completed ? '' : 'opacity-70'}`}
+                      className={`w-5 h-5 stroke-[2.5] ${isCompletedOrCelebrating ? '' : 'opacity-70'}`}
                     />
                   </Button>
 
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {isCelebratingRollover && (
+                        <Badge
+                          variant="default"
+                          className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wide animate-in fade-in zoom-in-95 duration-200"
+                        >
+                          STAMPED · ROLLING CYCLE
+                        </Badge>
+                      )}
+                      {isMe ? (
                       {isSelf ? (
                         <Badge
                           variant="default"
@@ -169,7 +198,7 @@ export function WhiteboardTimelineBoard({
 
                     <h3
                       className={`font-display font-bold text-sm sm:text-base text-foreground ${
-                        chore.completed ? 'line-through opacity-60' : ''
+                        isCompletedOrCelebrating ? 'line-through opacity-60' : ''
                       }`}
                     >
                       {chore.description}
@@ -257,11 +286,16 @@ export function WhiteboardTimelineBoard({
             const isSelf = isAssignedToSelf(chore);
             const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
+            const isJustRolled = Boolean(recentlyRolledChoreIds?.has(chore.choreId));
 
             return (
               <Card
                 key={chore.choreId}
-                className="bg-card p-4 rounded-2xl border-border/70 shadow-xs hover:shadow-sm transition-all flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
+                className={`p-4 rounded-2xl shadow-xs hover:shadow-sm transition-all duration-300 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between ${
+                  isJustRolled
+                    ? 'bg-emerald-500/5 border-emerald-500/40 ring-1 ring-emerald-500/20'
+                    : 'bg-card border-border/70'
+                }`}
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-xl bg-surface-container flex items-center justify-center shrink-0 border border-border/50">
@@ -287,9 +321,17 @@ export function WhiteboardTimelineBoard({
                           HIGH
                         </Badge>
                       )}
-                      <span className="text-[11px] font-bold text-primary flex items-center gap-1">
+                      <span
+                        className={`text-[11px] font-bold flex items-center gap-1 transition-colors ${
+                          isJustRolled
+                            ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full'
+                            : 'text-primary'
+                        }`}
+                      >
                         <Clock className="w-3 h-3" />
-                        {formatChoreSchedule(chore.nextDue)}
+                        {isJustRolled
+                          ? `NEXT CYCLE · ${formatChoreSchedule(chore.nextDue)}`
+                          : formatChoreSchedule(chore.nextDue)}
                       </span>
                       <Badge
                         variant="outline"
@@ -355,6 +397,35 @@ export function WhiteboardTimelineBoard({
             No chores marked complete yet this cycle. Check off items above to verify.
           </Card>
         ) : (
+          completedChores.slice(0, 5).map((chore) => {
+            const allowUncheck = !chore.isHistoryEntry || Boolean(chore.canUnstamp);
+
+            return (
+              <Card
+                key={chore.historyEntryId || chore.choreId}
+                className="bg-surface-container-low/60 p-3.5 sm:p-4 rounded-xl flex items-center justify-between gap-3 border-border/40 transition-colors shadow-none"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {allowUncheck ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onToggleChore(chore)}
+                      title="Unstamp chore"
+                      aria-label={`Unstamp ${chore.description}`}
+                      className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 p-0"
+                    >
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </Button>
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+                    >
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </div>
+                  )}
           completedChores.slice(0, 5).map((chore) => (
             <Card
               key={chore.choreId}
@@ -373,24 +444,26 @@ export function WhiteboardTimelineBoard({
                   <Check className="w-4 h-4 stroke-[3]" />
                 </Button>
 
-                <div className="flex flex-col min-w-0">
-                  <span className="font-display font-medium text-xs sm:text-sm text-foreground line-through opacity-70 truncate">
-                    {chore.description}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    Completed by {chore.assignedToName || 'Flatmate'}
-                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-display font-medium text-xs sm:text-sm text-foreground line-through opacity-70 truncate">
+                      {chore.description}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Completed by {chore.assignedToName || 'Flatmate'}
+                      {chore.karma ? ` · +${chore.karma} Karma` : ''}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <Badge
-                variant="outline"
-                className="px-2.5 py-1 rounded bg-surface-container text-muted-foreground font-extrabold text-[10px] uppercase tracking-wider shrink-0 border-border/40"
-              >
-                VERIFIED
-              </Badge>
-            </Card>
-          ))
+                <Badge
+                  variant="outline"
+                  className="px-2.5 py-1 rounded bg-surface-container text-muted-foreground font-extrabold text-[10px] uppercase tracking-wider shrink-0 border-border/40"
+                >
+                  {chore.rolledOver ? 'LOGGED' : 'VERIFIED'}
+                </Badge>
+              </Card>
+            );
+          })
         )}
       </div>
     </div>

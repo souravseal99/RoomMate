@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Sparkles, AlertCircle } from 'lucide-react';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
@@ -9,6 +9,7 @@ import {
   useDeleteChoreMutation,
   useCreateChoreMutation,
 } from '@/hooks/queries/useChoreQueries';
+import { useActivityFeedQuery } from '@/hooks/queries/useActivityQueries';
 import {
   ChoresSubHeader,
   HarmonyHealthMeter,
@@ -22,7 +23,22 @@ import {
   AddChoreDialog,
 } from '@/components/chores';
 import { Button } from '@/components/ui/button';
-import type { ChoreItem, ChoreFrequency, ChorePriority } from '@/types/choreTypes';
+import type { ChoreItem, ChoreFrequency, ChorePriority, ChoreStatus } from '@/types/choreTypes';
+
+function getChoreStatus(
+  chore: Pick<ChoreItem, 'completed' | 'nextDue'>,
+  referenceToday: Date
+): ChoreStatus {
+  if (chore.completed) return 'COMPLETED';
+  try {
+    const dueDate = new Date(chore.nextDue);
+    dueDate.setHours(0, 0, 0, 0);
+    if (dueDate < referenceToday) return 'OVERDUE';
+  } catch {
+    return 'PENDING';
+  }
+  return 'PENDING';
+}
 
 export function Chores() {
   const { name, userId } = useAuth();
@@ -38,9 +54,20 @@ export function Chores() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isDutyCharterOpen, setIsDutyCharterOpen] = useState(false);
   const [swapModalChore, setSwapModalChore] = useState<ChoreItem | null>(null);
+  const [celebratingChoreIds, setCelebratingChoreIds] = useState<Set<string>>(new Set());
+  const [recentlyRolledChoreIds, setRecentlyRolledChoreIds] = useState<Set<string>>(new Set());
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, []);
 
   // Queries & Mutations
   const { data: chores = [], isLoading, isError } = useHouseholdChoresQuery(activeHouseholdId);
+  const { data: activityFeed = [] } = useActivityFeedQuery(activeHouseholdId, 'all');
   const toggleMutation = useToggleChoreMutation();
   const deleteMutation = useDeleteChoreMutation();
   const createMutation = useCreateChoreMutation();
@@ -83,16 +110,6 @@ export function Chores() {
       }
     };
 
-    const isPastDue = (dateStr: string) => {
-      try {
-        const d = new Date(dateStr);
-        d.setHours(0, 0, 0, 0);
-        return d < today;
-      } catch {
-        return false;
-      }
-    };
-
     const isMe = (chore: ChoreItem) => {
       if (userId && chore.assignedToId === userId) return true;
       if (!chore.assignedToName) return false;
@@ -104,17 +121,21 @@ export function Chores() {
 
     // Raw metrics
     const all = chores.length;
-    const mine = chores.filter((c) => !c.completed && isMe(c)).length;
-    const dueToday = chores.filter((c) => !c.completed && isToday(c.nextDue)).length;
-    const urgent = chores.filter((c) => !c.completed && c.priority === 'HIGH').length;
-    const completed = chores.filter((c) => c.completed).length;
+    const mine = chores.filter((c) => getChoreStatus(c, today) !== 'COMPLETED' && isMe(c)).length;
+    const dueToday = chores.filter(
+      (c) => getChoreStatus(c, today) !== 'COMPLETED' && isToday(c.nextDue)
+    ).length;
+    const urgent = chores.filter(
+      (c) => getChoreStatus(c, today) !== 'COMPLETED' && c.priority === 'HIGH'
+    ).length;
+    const completed = chores.filter((c) => getChoreStatus(c, today) === 'COMPLETED').length;
 
     // Filter application
     let filtered = chores;
     if (filter === 'mine') {
       filtered = chores.filter((c) => isMe(c));
     } else if (filter === 'today') {
-      filtered = chores.filter((c) => isToday(c.nextDue) || isPastDue(c.nextDue));
+      filtered = chores.filter((c) => isToday(c.nextDue) || getChoreStatus(c, today) === 'OVERDUE');
     } else if (filter === 'urgent') {
       filtered = chores.filter((c) => c.priority === 'HIGH');
     }
@@ -124,11 +145,15 @@ export function Chores() {
     const upcomingList: ChoreItem[] = [];
     const completedList: ChoreItem[] = [];
 
-    // Bucket filtered chores
+    // Bucket filtered chores using ChoreStatus
     filtered.forEach((chore) => {
-      if (chore.completed) {
+      const status = getChoreStatus(chore, today);
+      if (status === 'COMPLETED') {
         completedList.push(chore);
-      } else if (isPastDue(chore.nextDue)) {
+      } else if (celebratingChoreIds.has(chore.choreId)) {
+        // Hold briefly in today's column during celebratory stamp animation before rolling over
+        todayList.push(chore);
+      } else if (status === 'OVERDUE') {
         overdueList.push(chore);
         todayList.push(chore); // Group overdue into today's action block for attention
       } else if (isToday(chore.nextDue)) {
@@ -138,39 +163,152 @@ export function Chores() {
       }
     });
 
+    // Include recurring chore completion history from the past 48 hours
+    const cutoff48h = today.getTime() - 48 * 60 * 60 * 1000;
+    const oneOffCompletedIds = new Set(completedList.map((c) => c.choreId));
+    const choresById = new Map(chores.map((c) => [c.choreId, c]));
+    const latestUnstampAssignedIds = new Set<string>();
+
+    const historyCompletedItems: ChoreItem[] = activityFeed
+      .filter((act) => {
+        if (act.type !== 'CHORE_COMPLETED') return false;
+        const createdMs = new Date(act.createdAt).getTime();
+        if (Number.isNaN(createdMs) || createdMs < cutoff48h) return false;
+        const metaChoreId = typeof act.metadata?.choreId === 'string' ? act.metadata.choreId : null;
+        if (metaChoreId && oneOffCompletedIds.has(metaChoreId) && !act.metadata?.rolledOver) {
+          return false;
+        }
+        return true;
+      })
+      .map((act) => {
+        const metaChoreId =
+          typeof act.metadata?.choreId === 'string' ? act.metadata.choreId : undefined;
+        const matchingChore = metaChoreId ? choresById.get(metaChoreId) : undefined;
+        const canUnstamp =
+          Boolean(metaChoreId && matchingChore) && !latestUnstampAssignedIds.has(metaChoreId!);
+        if (canUnstamp && metaChoreId) {
+          latestUnstampAssignedIds.add(metaChoreId);
+        }
+
+        return {
+          choreId: metaChoreId || `history-${act.id}`,
+          historyEntryId: `history-${act.id}`,
+          sourceChoreId: metaChoreId,
+          canUnstamp,
+          description:
+            (typeof act.metadata?.choreDescription === 'string' && act.metadata.choreDescription) ||
+            act.title.replace(/^stamped\s+/i, ''),
+          frequency: (act.metadata?.frequency as ChoreFrequency) || 'weekly',
+          nextDue: act.createdAt,
+          completed: true,
+          completedAt: act.createdAt,
+          householdId: activeHouseholdId,
+          assignedToId: act.user?.userId || null,
+          assignedToName: act.user?.name || 'Flatmate',
+          priority: 'MEDIUM' as ChorePriority,
+          karma: typeof act.metadata?.karma === 'number' ? act.metadata.karma : undefined,
+          rolledOver: Boolean(act.metadata?.rolledOver),
+          isHistoryEntry: true,
+        };
+      });
+
+    const mergedCompletedList = [...completedList, ...historyCompletedItems].sort((a, b) => {
+      const bTime = new Date(b.completedAt || b.nextDue).getTime();
+      const aTime = new Date(a.completedAt || a.nextDue).getTime();
+      return bTime - aTime;
+    });
+
     // Compute separate global overdue for alert banner regardless of active filter
-    const globalOverdue = chores.filter((c) => !c.completed && isPastDue(c.nextDue));
+    const globalOverdue = chores.filter(
+      (c) => !celebratingChoreIds.has(c.choreId) && getChoreStatus(c, today) === 'OVERDUE'
+    );
 
     return {
       allCount: all,
       mineCount: mine,
       todayCount: dueToday,
       urgentCount: urgent,
-      completedCount: completed,
+      completedCount: Math.max(completed, mergedCompletedList.length),
       totalCount: all,
       overdueChores: globalOverdue,
       filteredTodayChores: todayList,
       filteredUpcomingChores: upcomingList,
-      filteredCompletedChores: completedList,
+      filteredCompletedChores: mergedCompletedList,
     };
-  }, [chores, filter, currentUserName, userId]);
+  }, [
+    chores,
+    activityFeed,
+    filter,
+    currentUserName,
+    userId,
+    celebratingChoreIds,
+    activeHouseholdId,
+  ]);
 
   // Actions
   const handleToggleChore = async (chore: ChoreItem) => {
     if (!activeHouseholdId) return;
+    const targetChoreId = chore.sourceChoreId || chore.choreId;
     const nextCompleted = !chore.completed;
+
+    if (nextCompleted) {
+      setCelebratingChoreIds((prev) => new Set(prev).add(targetChoreId));
+    }
+
     try {
-      await toggleMutation.mutateAsync({
-        choreId: chore.choreId,
+      const updatedChore = await toggleMutation.mutateAsync({
+        choreId: targetChoreId,
         householdId: activeHouseholdId,
         updates: { completed: nextCompleted },
       });
+
       if (nextCompleted) {
-        toast.success(`Chore completed!`);
+        const isRolledOver =
+          updatedChore && updatedChore.completed === false && updatedChore.nextDue;
+        if (isRolledOver) {
+          const t1 = setTimeout(() => {
+            setCelebratingChoreIds((prev) => {
+              const next = new Set(prev);
+              next.delete(targetChoreId);
+              return next;
+            });
+            setRecentlyRolledChoreIds((prev) => new Set(prev).add(targetChoreId));
+            const t2 = setTimeout(() => {
+              setRecentlyRolledChoreIds((prev) => {
+                const next = new Set(prev);
+                next.delete(targetChoreId);
+                return next;
+              });
+            }, 2500);
+            timersRef.current.push(t2);
+          }, 650);
+          timersRef.current.push(t1);
+
+          const nextDueLabel = new Date(updatedChore.nextDue).toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          });
+          toast.success(`"${chore.description}" stamped! Next cycle: ${nextDueLabel}`);
+        } else {
+          setCelebratingChoreIds((prev) => {
+            const next = new Set(prev);
+            next.delete(targetChoreId);
+            return next;
+          });
+          toast.success(`Chore completed!`);
+        }
       } else {
         toast.info(`Chore reopened`);
       }
     } catch {
+      if (nextCompleted) {
+        setCelebratingChoreIds((prev) => {
+          const next = new Set(prev);
+          next.delete(targetChoreId);
+          return next;
+        });
+      }
       toast.error('Failed to update chore status');
     }
   };
@@ -311,6 +449,9 @@ export function Chores() {
             todayChores={filteredTodayChores}
             upcomingChores={filteredUpcomingChores}
             completedChores={filteredCompletedChores}
+            celebratingChoreIds={celebratingChoreIds}
+            recentlyRolledChoreIds={recentlyRolledChoreIds}
+            currentUserName={currentUserName}
             currentUserId={userId}
             isAdmin={isHouseholdAdmin}
             onToggleChore={handleToggleChore}

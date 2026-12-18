@@ -41,7 +41,7 @@ const choreSchema = z.object({
     .string()
     .min(2, 'Task title must be at least 2 characters')
     .max(100, 'Task title is too long'),
-  frequency: z.enum(['daily', 'twice-weekly', 'weekly', 'bi-weekly', 'monthly'] as const),
+  frequency: z.enum(['once', 'daily', 'twice-weekly', 'weekly', 'bi-weekly', 'monthly'] as const),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH'] as const),
   assignedToId: z.string().optional(),
   notes: z.string().max(200, 'Notes are too long').optional(),
@@ -248,6 +248,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
                   <SelectValue placeholder="Select cadence" />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-xl">
+                  <SelectItem value="once">One-off</SelectItem>
                   <SelectItem value="daily">Daily</SelectItem>
                   <SelectItem value="twice-weekly">Twice Weekly</SelectItem>
                   <SelectItem value="weekly">Weekly</SelectItem>

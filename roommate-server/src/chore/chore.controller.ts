@@ -45,6 +45,7 @@ export class ChoreController {
       notes,
       description,
       frequency,
+      rotateAssignee,
     } = request.body;
 
     const updateChoreRequest: UpdateChoreType = {
@@ -56,6 +57,7 @@ export class ChoreController {
       notes,
       description,
       frequency,
+      ...(typeof rotateAssignee === "boolean" ? { rotateAssignee } : {}),
     };
 
     if (updateChoreRequest.nextDue)

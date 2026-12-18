@@ -6,29 +6,69 @@ import {
   FREQUENCY_MONTHLY,
 } from "@src/chore/config";
 
-export function getNextDueDate(currentDueDate: Date, frequency: string) {
-  const nextDueDate: Date = new Date(currentDueDate);
+const RECURRING_FREQUENCIES = new Set<string>([
+  FREQUENCY_DAILY,
+  FREQUENCY_TWICE_WEEKLY,
+  FREQUENCY_WEEKLY,
+  FREQUENCY_BI_WEEKLY,
+  FREQUENCY_MONTHLY,
+]);
 
-  switch (frequency) {
+export function normalizeFrequency(frequency?: string | null): string {
+  return (frequency || "").trim().toLowerCase();
+}
+
+export function isRecurringFrequency(frequency?: string | null): boolean {
+  return RECURRING_FREQUENCIES.has(normalizeFrequency(frequency));
+}
+
+function shiftDueDate(
+  currentDueDate: Date,
+  frequency: string,
+  direction: 1 | -1,
+): Date {
+  const shiftedDate = new Date(currentDueDate);
+
+  switch (normalizeFrequency(frequency)) {
     case FREQUENCY_DAILY:
-      nextDueDate.setDate(nextDueDate.getDate() + 1);
+      shiftedDate.setDate(shiftedDate.getDate() + 1 * direction);
       break;
     case FREQUENCY_TWICE_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 3);
+      shiftedDate.setDate(shiftedDate.getDate() + 3 * direction);
       break;
     case FREQUENCY_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 7);
+      shiftedDate.setDate(shiftedDate.getDate() + 7 * direction);
       break;
     case FREQUENCY_BI_WEEKLY:
-      nextDueDate.setDate(nextDueDate.getDate() + 14);
+      shiftedDate.setDate(shiftedDate.getDate() + 14 * direction);
       break;
     case FREQUENCY_MONTHLY:
-      nextDueDate.setMonth(nextDueDate.getMonth() + 1);
+      shiftedDate.setMonth(shiftedDate.getMonth() + 1 * direction);
       break;
     default:
       break;
   }
-  return nextDueDate;
+  return shiftedDate;
+}
+
+export function getNextDueDate(currentDueDate: Date, frequency: string) {
+  return shiftDueDate(currentDueDate, frequency, 1);
+}
+
+export function getPreviousDueDate(currentDueDate: Date, frequency: string) {
+  return shiftDueDate(currentDueDate, frequency, -1);
+}
+
+export function getNextRotatedAssigneeId(
+  currentAssignedToId: string | null | undefined,
+  memberUserIds: string[],
+): string | undefined {
+  if (memberUserIds.length === 0) return undefined;
+  const uniqueIds = Array.from(new Set(memberUserIds)).sort();
+  if (!currentAssignedToId) return uniqueIds[0];
+  const currentIdx = uniqueIds.indexOf(currentAssignedToId);
+  if (currentIdx === -1) return uniqueIds[0];
+  return uniqueIds[(currentIdx + 1) % uniqueIds.length];
 }
 
 export function calculateChoreKarma(
