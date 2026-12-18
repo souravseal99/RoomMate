@@ -89,7 +89,14 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto rounded-2xl select-none">
+      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto rounded-2xl">
+        <span className="sr-only" role="status" aria-live="polite">
+          {copiedCode
+            ? 'Invite code copied to clipboard'
+            : copiedLink
+              ? 'Invite link copied to clipboard'
+              : ''}
+        </span>
         <DialogHeader className="border-b border-border/40 pb-3">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-primary" />
@@ -113,8 +120,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 <Button
                   type="button"
                   variant="ghost"
+                  aria-expanded={showQrCode}
                   onClick={() => setShowQrCode(!showQrCode)}
-                  className="text-xs text-primary font-bold hover:underline cursor-pointer p-0 h-auto"
+                  className="text-xs text-primary font-bold hover:underline cursor-pointer px-2 min-h-[44px] h-auto"
                 >
                   {showQrCode ? 'Hide QR' : 'Show QR'}
                 </Button>
@@ -146,12 +154,12 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                     variant="outline"
                     size="icon"
                     onClick={handleCopyCode}
-                    aria-label="Copy Invite Code"
-                    className="min-w-[44px] min-h-[44px] rounded-lg bg-surface hover:bg-surface-container text-foreground transition-colors flex items-center justify-center border-border/50 cursor-pointer active:scale-95 shadow-xs"
+                    aria-label={copiedCode ? 'Invite code copied' : 'Copy Invite Code'}
+                    className="min-w-[44px] min-h-[44px] rounded-lg bg-surface hover:bg-surface-container text-foreground transition-colors flex items-center justify-center border-border/50 cursor-pointer motion-safe:active:scale-95 shadow-xs"
                     title="Copy Invite Code"
                   >
                     {copiedCode ? (
-                      <Check className="w-4 h-4 text-emerald-600" />
+                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <Copy className="w-4 h-4 text-muted-foreground" />
                     )}
@@ -172,9 +180,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 type="button"
                 variant="default"
                 onClick={handleNativeShare}
-                className="w-full min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim"
+                className="w-full min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-all rounded-xl shadow-xs border-b-2 border-primary-fixed-dim"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
                 <span>Share to Flat Chat</span>
               </Button>
             )}
@@ -184,9 +192,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 type="button"
                 variant="outline"
                 onClick={handleWhatsAppShare}
-                className="min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl"
+                className="min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-all rounded-xl"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                <MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                 <span>WhatsApp Group</span>
               </Button>
 
@@ -196,8 +204,8 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 onClick={handleCopyLink}
                 className={
                   supportsNativeShare
-                    ? 'min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl'
-                    : 'min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim'
+                    ? 'min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-all rounded-xl'
+                    : 'min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-all rounded-xl shadow-xs border-b-2 border-primary-fixed-dim'
                 }
               >
                 {copiedLink ? (

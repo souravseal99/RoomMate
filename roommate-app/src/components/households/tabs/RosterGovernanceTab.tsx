@@ -77,12 +77,12 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
   const supermajorityCount = Math.max(1, Math.ceil((householdMembers.length * 3) / 4));
 
   return (
-    <Card className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full animate-in fade-in duration-200 select-none">
+    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
       {/* Header */}
       <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4 space-y-0">
         <div>
           <CardTitle className="font-bold text-lg text-foreground font-display tracking-tight">
-            Flatmate Roster &amp; Governance
+            <h2>Flatmate Roster &amp; Governance</h2>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
             Active leaseholders, chore distribution, and domestic governance consensus.
@@ -90,7 +90,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
         </div>
         <Badge
           variant="outline"
-          className="px-3 py-1.5 rounded-full bg-primary/10 text-primary border-primary/20 font-mono text-[10px] font-bold uppercase self-start"
+          className="px-3 py-1.5 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase self-start tabular-nums"
         >
           {householdMembers.length} / {targetRoommates} Slots Filled
         </Badge>
@@ -99,7 +99,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
       <CardContent className="p-0 flex flex-col gap-6">
         {/* Flatmate Cards Grid (2 cols on desktop) */}
         {membersWithStats.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             {membersWithStats.map((f) => {
               const Icon = f.icon;
               return (
@@ -126,8 +126,8 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                               variant="outline"
                               className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase ${
                                 f.isAdmin
-                                  ? 'bg-primary/10 text-primary border-primary/20'
-                                  : 'bg-secondary/10 text-secondary border-secondary/20'
+                                  ? 'bg-primary/10 text-primary border-primary/25'
+                                  : 'bg-secondary/10 text-secondary border-secondary/25'
                               }`}
                             >
                               {f.role}
@@ -138,17 +138,21 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                           </span>
                         </div>
                       </div>
-                      <Icon className="w-4 h-4 text-primary shrink-0 ml-1" />
+                      <Icon className="w-4 h-4 text-primary shrink-0 ml-1" aria-hidden="true" />
                     </div>
 
-                    <div className="flex items-center justify-between bg-card p-2.5 rounded-lg text-xs border border-border/60">
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-2.5 rounded-lg text-xs border border-border/60">
                       <span className="text-muted-foreground">
                         Completed Duties:{' '}
-                        <strong className="text-foreground font-mono">{f.dutiesDone}</strong>
+                        <strong className="text-foreground font-mono tabular-nums">
+                          {f.dutiesDone}
+                        </strong>
                       </span>
                       <span className="text-muted-foreground">
                         Pending:{' '}
-                        <strong className="text-foreground font-mono">{f.dutiesPending}</strong>
+                        <strong className="text-foreground font-mono tabular-nums">
+                          {f.dutiesPending}
+                        </strong>
                       </span>
                       <span className="text-primary font-bold font-mono text-[11px]">
                         {f.isAdmin ? 'Primary Admin' : 'Resident'}
@@ -169,7 +173,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-11 h-11 rounded-xl bg-surface-container-high border border-border/60 flex items-center justify-center text-muted-foreground shrink-0 shadow-xs">
-                        <UserPlus className="w-5 h-5 text-muted-foreground" />
+                        <UserPlus className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -178,7 +182,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                           </span>
                           <Badge
                             variant="outline"
-                            className="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase bg-surface-container text-muted-foreground border-border"
+                            className="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase bg-surface-container text-muted-foreground border-border tabular-nums"
                           >
                             Slot #{householdMembers.length + idx + 1}
                           </Badge>
@@ -199,10 +203,10 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                         type="button"
                         size="sm"
                         onClick={onOpenInvite}
-                        className="px-3 py-1 min-h-[36px] h-auto rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs shrink-0"
+                        className="px-3.5 py-1.5 min-h-[44px] h-auto rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1.5 hover:bg-primary/90 motion-safe:active:scale-95 transition-all cursor-pointer shadow-xs shrink-0"
                       >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>+ Invite</span>
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Invite</span>
                       </Button>
                     )}
                   </div>
@@ -212,7 +216,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
           </div>
         ) : (
           <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Users className="w-8 h-8 text-primary/60 mb-1" />
+            <Users className="w-8 h-8 text-primary/60 mb-1" aria-hidden="true" />
             <span className="font-bold text-foreground">No Registered Roster</span>
             <span className="text-[11px] font-mono">
               Invite roommates to start tracking duties.
@@ -222,14 +226,14 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
 
         {/* Governance Consensus Protocol */}
         <div className="bg-surface-container-low border border-border p-4 rounded-xl flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary-container text-primary-foreground flex items-center justify-center shrink-0 mt-0.5">
-            <Shield className="w-4 h-4" />
+          <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
+            <Shield className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="font-bold text-xs text-foreground font-display">
+            <h3 className="font-bold text-xs text-foreground font-display">
               Governance Consensus Protocol
-            </span>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed tabular-nums">
               {activeHousehold?.name || 'This household'} operates under a supermajority consensus
               rule ({supermajorityCount} of {householdMembers.length || 1} members) for lease
               agreements, house policy updates, and communal asset expenditures.

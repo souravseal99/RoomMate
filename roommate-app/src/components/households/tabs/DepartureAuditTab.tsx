@@ -100,13 +100,13 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
   const currencySymbol = activeHousehold?.settings?.currency === 'EUR' ? '€' : '$';
 
   return (
-    <Card className="bg-card rounded-2xl shadow-xs border-border flex flex-col gap-6 w-full animate-in fade-in duration-200 select-none overflow-hidden p-5 sm:p-6">
+    <Card className="@container bg-card rounded-2xl shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200 overflow-hidden p-5 sm:p-6">
       {/* Header */}
       <CardHeader className="p-0 border-b border-border/60 pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <CardTitle className="font-bold text-lg text-foreground font-display tracking-tight">
-              Tenant Departure &amp; Pre-Flight Audit
+              <h2>Tenant Departure &amp; Pre-Flight Audit</h2>
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Live checks for moving out cleanly or dissolving the household.
@@ -114,7 +114,7 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
           </div>
           <Badge
             variant="outline"
-            className="px-3 py-1.5 rounded-full bg-destructive/10 text-destructive border-destructive/20 font-mono text-[10px] font-bold uppercase self-start"
+            className="px-3 py-1.5 rounded-full bg-destructive/10 text-destructive border-destructive/25 font-mono text-[10px] font-bold uppercase self-start"
           >
             Audit Checklist
           </Badge>
@@ -124,17 +124,23 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
       <CardContent className="p-0 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Moving Out Step-by-Step Checklist (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          <span className="font-bold text-xs text-foreground font-display">
+          <h3 className="font-bold text-xs text-foreground font-display">
             Your Departure Pre-Flight (Moving out of {activeHousehold?.name || 'Space'})
-          </span>
+          </h3>
 
           <div className="bg-muted/40 p-4 rounded-xl border border-border/80 flex flex-col gap-3">
             {/* Item 1: Financial Settlement (Live) */}
             <div className="flex items-start gap-3 p-2.5 rounded-lg bg-surface-container/60 border border-border/60">
               {isFinancialSettled ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2
+                  className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                <AlertTriangle
+                  className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               )}
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -145,14 +151,14 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
                     variant="outline"
                     className={`font-mono text-[9px] font-bold uppercase ${
                       isFinancialSettled
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                        : 'bg-warning/10 text-warning border-warning/20'
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
                     }`}
                   >
                     {isFinancialSettled ? 'Resolved' : 'Pending Settle'}
                   </Badge>
                 </div>
-                <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5 font-mono">
+                <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5 font-mono tabular-nums">
                   {isFinancialSettled
                     ? 'All debts are fully settled ($0.00 balance).'
                     : userBalance > 0
@@ -165,9 +171,9 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
                     size="sm"
                     variant="outline"
                     onClick={() => navigate('/expenses')}
-                    className="mt-2 self-start px-3 py-1 min-h-[36px] h-auto rounded-lg bg-surface-container hover:bg-surface-container-high text-primary border-primary/30 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                    className="mt-2 self-start px-3.5 py-1.5 min-h-[44px] h-auto rounded-lg bg-surface-container hover:bg-surface-container-high text-primary border-primary/30 font-bold text-xs flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 transition-all"
                   >
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Settle Balances Now</span>
                   </Button>
                 )}
@@ -177,9 +183,15 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
             {/* Item 2: Chore Clearances (Live) */}
             <div className="flex items-start gap-3 p-2.5 rounded-lg bg-surface-container/60 border border-border/60">
               {areChoresCleared ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2
+                  className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               ) : (
-                <Square className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <Square
+                  className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               )}
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -188,16 +200,16 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
                   </span>
                   <Badge
                     variant="outline"
-                    className={`font-mono text-[9px] font-bold uppercase ${
+                    className={`font-mono text-[9px] font-bold uppercase tabular-nums ${
                       areChoresCleared
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                        : 'bg-primary/10 text-primary border-primary/20'
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                        : 'bg-primary/10 text-primary border-primary/25'
                     }`}
                   >
                     {areChoresCleared ? 'Cleared' : `${myPendingChores.length} Incomplete`}
                   </Badge>
                 </div>
-                <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5 font-mono">
+                <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5 font-mono tabular-nums">
                   {areChoresCleared
                     ? 'You have 0 pending assigned chores in this space.'
                     : `Complete or reassign your ${myPendingChores.length} scheduled duty items.`}
@@ -208,9 +220,9 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
                     size="sm"
                     variant="outline"
                     onClick={() => navigate('/chores')}
-                    className="mt-2 self-start px-3 py-1 min-h-[36px] h-auto rounded-lg bg-surface-container hover:bg-surface-container-high text-primary border-primary/30 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                    className="mt-2 self-start px-3.5 py-1.5 min-h-[44px] h-auto rounded-lg bg-surface-container hover:bg-surface-container-high text-primary border-primary/30 font-bold text-xs flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 transition-all"
                   >
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Reassign Chores</span>
                   </Button>
                 )}
@@ -220,13 +232,17 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
             {/* Item 3: Key Fob Handover (Manual) */}
             <button
               type="button"
+              aria-pressed={manualChecks.keys}
               onClick={() => toggleManualCheck('keys')}
-              className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-muted/60 transition-colors text-left cursor-pointer group min-h-[44px]"
+              className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-muted/60 transition-colors text-left cursor-pointer group min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {manualChecks.keys ? (
-                <CheckSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <CheckSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               ) : (
-                <Square className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <Square
+                  className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               )}
               <div className="flex flex-col">
                 <span className="font-bold text-xs text-foreground group-hover:text-primary transition-colors">
@@ -241,13 +257,17 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
             {/* Item 4: Pantry & Storage Clear-Out (Manual) */}
             <button
               type="button"
+              aria-pressed={manualChecks.pantry}
               onClick={() => toggleManualCheck('pantry')}
-              className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-muted/60 transition-colors text-left cursor-pointer group min-h-[44px]"
+              className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-muted/60 transition-colors text-left cursor-pointer group min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {manualChecks.pantry ? (
-                <CheckSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <CheckSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               ) : (
-                <Square className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <Square
+                  className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
               )}
               <div className="flex flex-col">
                 <span className="font-bold text-xs text-foreground group-hover:text-primary transition-colors">
@@ -265,9 +285,9 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
               type="button"
               variant="destructive"
               onClick={handleInitiateMoveOut}
-              className="px-5 min-h-[44px] rounded-full font-bold text-xs shadow-xs flex items-center gap-2 cursor-pointer active:scale-95 transition-all"
+              className="px-5 min-h-[44px] rounded-full font-bold text-xs shadow-xs flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-all"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Initiate Move-Out</span>
             </Button>
           </div>
@@ -276,17 +296,15 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
         {/* Right Column: Admin Zone: Household Dissolution (5 cols) */}
         <div className="lg:col-span-5 bg-destructive/5 border border-destructive/20 p-5 rounded-xl flex flex-col gap-3">
           <div className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="w-4 h-4" />
-            <span className="font-bold text-xs font-display">
-              Admin Zone: Household Dissolution
-            </span>
+            <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+            <h3 className="font-bold text-xs font-display">Admin Zone: Household Dissolution</h3>
           </div>
 
           <p className="text-[11px] text-muted-foreground leading-relaxed">
             When all flatmates vacate simultaneously and the shared household is dissolved.
           </p>
 
-          <Card className="bg-card p-3 rounded-lg border-border/80 flex flex-col gap-1 text-[11px] text-muted-foreground shadow-none">
+          <Card className="bg-card p-3 rounded-lg border-border/80 flex flex-col gap-1 text-[11px] text-muted-foreground shadow-none tabular-nums">
             <span className="font-bold text-destructive">Cascade Archive Action:</span>
             <span>• Permanently removes access for all {householdMembers.length} residents</span>
             <span>• Archives shared expenses and shopping items</span>
@@ -298,7 +316,7 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
             variant="outline"
             onClick={handleInitiateDissolve}
             disabled={!isAdmin}
-            className="w-full mt-2 bg-destructive/10 hover:bg-destructive text-destructive hover:text-destructive-foreground min-h-[44px] rounded-xl font-bold text-xs transition-colors border-destructive/30 flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 bg-destructive/10 hover:bg-destructive text-destructive hover:text-destructive-foreground min-h-[44px] rounded-xl font-bold text-xs transition-colors border-destructive/30 flex items-center justify-center gap-2 motion-safe:active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
             <span>{isAdmin ? 'Dissolve Household' : 'Admin Authorization Required'}</span>

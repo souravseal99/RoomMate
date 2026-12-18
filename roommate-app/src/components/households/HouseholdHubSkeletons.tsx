@@ -3,12 +3,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function CurrentSpaceHeroSkeleton() {
   return (
-    <Card className="w-full bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4 select-none">
+    <Card
+      aria-busy="true"
+      aria-label="Loading household hub"
+      className="w-full bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4"
+    >
       <CardContent className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Skeleton className="h-5 w-28 rounded-full" />
-            <Skeleton className="h-5 w-24 rounded-full" />
             <Skeleton className="h-5 w-32 rounded-full" />
           </div>
           <Skeleton className="h-8 sm:h-9 w-64 sm:w-80 rounded-lg mt-1" />
@@ -18,8 +21,8 @@ export function CurrentSpaceHeroSkeleton() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Skeleton className="h-10 w-28 rounded-full" />
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <Skeleton className="h-11 w-32 rounded-full" />
           <Skeleton className="h-11 w-32 rounded-full" />
           <Skeleton className="h-11 w-11 rounded-full" />
         </div>

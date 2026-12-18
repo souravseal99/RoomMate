@@ -74,15 +74,19 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
     return chores.filter((c) => c.completed).slice(0, 2);
   }, [chores]);
 
-  const handleRemindChore = () => {
+  const handleRemindChore = async () => {
     if (!upNextChore) return;
     const targetName = upNextChore.assignedToName || 'Roommate';
     const nudgeMsg = `Hey ${targetName}! Friendly reminder to knock out "${upNextChore.description}" for our household.`;
-    navigator.clipboard.writeText(nudgeMsg);
-    toast.success(`Copied reminder for ${targetName} to clipboard`, {
-      description: `"${upNextChore.description}"`,
-      icon: <Send className="w-4 h-4 text-primary" />,
-    });
+    try {
+      await navigator.clipboard.writeText(nudgeMsg);
+      toast.success(`Copied reminder for ${targetName} to clipboard`, {
+        description: `"${upNextChore.description}"`,
+        icon: <Send className="w-4 h-4 text-primary" />,
+      });
+    } catch {
+      toast.error('Unable to copy reminder to clipboard.');
+    }
   };
 
   // --- 2. PANTRY & RESERVES SENSORS ---
@@ -165,21 +169,21 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
   const currencySymbol = activeHousehold?.settings?.currency === 'EUR' ? '€' : '$';
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full animate-in fade-in duration-200 select-none">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
       {/* LEFT COLUMN: Operations, Chores & Pantry Sensors (6 cols) */}
       <div className="lg:col-span-6 flex flex-col gap-6">
         {/* Weekly Chores Telemetry Card */}
-        <Card className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4 select-none">
-          <CardHeader className="p-0 flex flex-row items-center justify-between space-y-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-lg bg-primary-container text-primary-foreground flex items-center justify-center">
-                <CheckSquare className="w-5 h-5 stroke-[2.2]" />
+        <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
+          <CardHeader className="p-0 flex flex-row items-center justify-between gap-3 space-y-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                <CheckSquare className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="font-bold text-sm text-foreground font-display leading-tight">
-                  Duty Operations
+                  <h2>Duty Operations</h2>
                 </CardTitle>
-                <p className="text-[11px] text-muted-foreground font-mono">
+                <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
                   {totalTasks > 0
                     ? `Household tasks: ${completedTasks} of ${totalTasks} completed`
                     : 'No chores registered yet'}
@@ -189,7 +193,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
             {totalTasks > 0 && (
               <Badge
                 variant="outline"
-                className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/20 font-mono text-[10px] font-bold uppercase"
+                className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase tabular-nums shrink-0"
               >
                 {completionPercentage}% Done
               </Badge>
@@ -199,24 +203,31 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
           <CardContent className="p-0 flex flex-col gap-4">
             {/* Chore Progress Bar & Visual Gauge */}
             <div className="bg-surface-container rounded-xl p-3.5 flex flex-col gap-2">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-xs gap-2">
                 <span className="font-semibold text-foreground font-display">
                   Weekly Completion
                 </span>
-                <span className="font-mono font-bold text-primary">
+                <span className="font-mono font-bold text-primary tabular-nums">
                   {completedTasks} / {totalTasks} ({completionPercentage}%)
                 </span>
               </div>
-              <div className="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden flex">
+              <div
+                role="progressbar"
+                aria-label="Weekly chore completion"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={completionPercentage}
+                className="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden flex"
+              >
                 <div
-                  className="h-full bg-primary rounded-full transition-all duration-500"
+                  className="h-full bg-primary rounded-full motion-safe:transition-all duration-500"
                   style={{ width: `${completionPercentage}%` }}
                 />
               </div>
               <div className="flex justify-between items-center text-muted-foreground text-[10px] font-mono pt-1">
                 <span>Minimum target: 70%</span>
                 <span className="text-secondary font-bold flex items-center gap-1">
-                  <Award className="w-3.5 h-3.5 text-primary" /> Active Space
+                  <Award className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Active Space
                 </span>
               </div>
             </div>
@@ -225,8 +236,8 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
             {upNextChore ? (
               <div className="bg-surface-container-low border border-border p-3.5 rounded-xl flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-secondary-container text-secondary flex items-center justify-center shrink-0">
-                    <Trash2 className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-full bg-secondary/10 border border-secondary/20 text-secondary flex items-center justify-center shrink-0">
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-[10px] font-mono font-bold text-primary uppercase tracking-wider">
@@ -250,7 +261,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                     variant="outline"
                     size="sm"
                     onClick={handleRemindChore}
-                    className="px-3 py-1.5 min-h-[44px] rounded-full bg-surface-container hover:bg-secondary-container hover:text-secondary text-foreground font-semibold text-xs transition-all shrink-0 cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 min-h-[44px] rounded-full bg-surface-container hover:bg-secondary/15 hover:text-secondary text-foreground font-semibold text-xs transition-all shrink-0 cursor-pointer motion-safe:active:scale-95"
                   >
                     Remind
                   </Button>
@@ -258,7 +269,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
               </div>
             ) : (
               <div className="bg-surface-container-low border border-border/60 p-3.5 rounded-xl flex items-center gap-2.5 text-xs text-muted-foreground">
-                <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                <Sparkles className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                 <span>All scheduled household duties are completed!</span>
               </div>
             )}
@@ -293,23 +304,23 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
         </Card>
 
         {/* Pantry & Critical Household Reserves */}
-        <Card className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4 select-none">
-          <CardHeader className="p-0 flex flex-row items-center justify-between space-y-0">
-            <div className="flex items-center gap-2.5">
+        <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
+          <CardHeader className="p-0 flex flex-row items-center justify-between gap-3 space-y-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
                   lowStockItems.length > 0
-                    ? 'bg-destructive/15 text-destructive'
-                    : 'bg-primary/15 text-primary'
+                    ? 'bg-destructive/12 border-destructive/25 text-destructive'
+                    : 'bg-primary/10 border-primary/20 text-primary'
                 }`}
               >
-                <Package className="w-4 h-4" />
+                <Package className="w-4 h-4" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="font-bold text-sm text-foreground font-display leading-tight">
-                  Pantry &amp; Supplies
+                  <h2>Pantry &amp; Supplies</h2>
                 </CardTitle>
-                <p className="text-[11px] text-muted-foreground font-mono">
+                <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
                   {lowStockItems.length > 0
                     ? `${lowStockItems.length} item${
                         lowStockItems.length === 1 ? '' : 's'
@@ -321,14 +332,14 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
             {lowStockItems.length > 0 ? (
               <Badge
                 variant="outline"
-                className="px-2.5 py-1 rounded-full bg-destructive/10 text-destructive border-destructive/20 font-mono text-[10px] font-bold uppercase"
+                className="px-2.5 py-1 rounded-full bg-destructive/10 text-destructive border-destructive/25 font-mono text-[10px] font-bold uppercase shrink-0"
               >
                 Low Reserves
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-mono text-[10px] font-bold uppercase"
+                className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 font-mono text-[10px] font-bold uppercase shrink-0"
               >
                 Stocked
               </Badge>
@@ -349,22 +360,31 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                       key={item.inventoryItemId}
                       className="bg-surface-container rounded-xl p-3 flex flex-col gap-2"
                     >
-                      <div className="flex justify-between items-center text-xs">
-                        <div className="flex items-center gap-2">
-                          <Droplets className="w-4 h-4 text-primary" />
-                          <span className="font-semibold text-foreground">{item.name}</span>
+                      <div className="flex justify-between items-center text-xs gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Droplets className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                          <span className="font-semibold text-foreground truncate">
+                            {item.name}
+                          </span>
                         </div>
-                        <span className="font-mono font-bold text-destructive">
+                        <span className="font-mono font-bold text-destructive tabular-nums shrink-0">
                           {item.quantity} {item.unit || 'units'} Left
                         </span>
                       </div>
-                      <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-label={`${item.name} stock level`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.max(5, ratio)}
+                        className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden"
+                      >
                         <div
-                          className="bg-destructive h-full rounded-full transition-all"
+                          className="bg-destructive h-full rounded-full motion-safe:transition-all"
                           style={{ width: `${Math.max(5, ratio)}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-muted-foreground text-[10px] font-mono">
+                      <div className="flex justify-between text-muted-foreground text-[10px] font-mono tabular-nums">
                         <span>
                           Threshold: {threshold} {item.unit || 'units'} min reserve
                         </span>
@@ -378,12 +398,12 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                   type="button"
                   onClick={handlePushCart}
                   disabled={addLowStockMutation.isPending}
-                  className="w-full min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer border-b-2 border-primary-fixed-dim disabled:opacity-50 mt-1"
+                  className="w-full min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm motion-safe:active:scale-95 transition-all cursor-pointer border-b-2 border-primary-fixed-dim disabled:opacity-50 mt-1"
                 >
                   {addLowStockMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
                   ) : (
-                    <ShoppingCart className="w-4 h-4" />
+                    <ShoppingCart className="w-4 h-4" aria-hidden="true" />
                   )}
                   <span>
                     Push {lowStockItems.length} Low Item{lowStockItems.length === 1 ? '' : 's'} to
@@ -393,7 +413,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
               </>
             ) : (
               <div className="bg-surface-container rounded-xl p-4 text-center flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
-                <Package className="w-6 h-6 text-primary mb-1" />
+                <Package className="w-6 h-6 text-primary mb-1" aria-hidden="true" />
                 <span className="font-bold text-foreground">Pantry Fully Stocked</span>
                 <span className="text-[11px]">
                   No supplies are currently below their minimum reserves.
@@ -406,15 +426,15 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
       {/* RIGHT COLUMN: Balance Snapshot, Parity & Communal Outlays (6 cols) */}
       <div className="lg:col-span-6 flex flex-col gap-6">
-        <Card className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4 select-none">
-          <CardHeader className="p-0 flex flex-row items-center justify-between space-y-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-secondary-container text-secondary flex items-center justify-center">
-                <Wallet className="w-4 h-4 stroke-[2.2]" />
+        <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
+          <CardHeader className="p-0 flex flex-row items-center justify-between gap-3 space-y-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-secondary/10 border border-secondary/20 text-secondary flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="font-bold text-sm text-foreground font-display leading-tight">
-                  Fairness &amp; Ledger Snapshot
+                  <h2>Fairness &amp; Ledger Snapshot</h2>
                 </CardTitle>
                 <p className="text-[11px] text-muted-foreground font-mono">
                   Real-time domestic parity
@@ -423,7 +443,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
             </div>
             <Badge
               variant="outline"
-              className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/20 font-mono text-[10px] font-bold uppercase"
+              className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase shrink-0"
             >
               Current Cycle
             </Badge>
@@ -431,14 +451,14 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
           <CardContent className="p-0 flex flex-col gap-4">
             {/* Odometer Personal Balance Display */}
-            <div className="bg-surface-container p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="bg-surface-container p-4 rounded-xl flex flex-col @md:flex-row items-start @md:items-center justify-between gap-3">
               <div className="flex flex-col">
                 <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider">
                   Your Personal Net Position
                 </span>
-                <div className="flex items-baseline gap-2 mt-1">
+                <div className="flex flex-wrap items-baseline gap-2 mt-1">
                   <span
-                    className={`font-display font-extrabold text-2xl sm:text-3xl tracking-tight font-mono ${
+                    className={`font-display font-extrabold text-2xl sm:text-3xl tracking-tight font-mono tabular-nums ${
                       isNetCredit
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : isNetDebt
@@ -456,9 +476,9 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                     variant="outline"
                     className={`font-mono text-xs font-bold uppercase tracking-wide ${
                       isNetCredit
-                        ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                        ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
                         : isNetDebt
-                          ? 'text-destructive bg-destructive/10 border-destructive/20'
+                          ? 'text-destructive bg-destructive/10 border-destructive/25'
                           : 'text-muted-foreground bg-muted border-border'
                     }`}
                   >
@@ -473,11 +493,11 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                       : 'Your balance with flatmates is currently fully resolved.'}
                 </span>
               </div>
-              <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
+              <div className="flex flex-col gap-2 w-full @md:w-auto shrink-0">
                 <Button
                   type="button"
                   onClick={onOpenSettleModal}
-                  className="bg-primary text-primary-foreground px-4 py-2 min-h-[44px] h-auto rounded-full font-bold text-xs shadow-xs hover:bg-primary/90 active:scale-95 transition-all text-center cursor-pointer border-b-2 border-primary-fixed-dim"
+                  className="bg-primary text-primary-foreground px-4 py-2 min-h-[44px] h-auto rounded-full font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-all text-center cursor-pointer border-b-2 border-primary-fixed-dim"
                 >
                   Settle Up
                 </Button>
@@ -485,7 +505,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                   type="button"
                   variant="outline"
                   onClick={() => onNavigateTab('tab-fairness')}
-                  className="bg-surface-container-high text-foreground hover:bg-surface-container px-4 py-2 min-h-[44px] h-auto rounded-full font-semibold text-xs transition-all text-center cursor-pointer active:scale-95 border-border"
+                  className="bg-surface-container-high text-foreground hover:bg-surface-container px-4 py-2 min-h-[44px] h-auto rounded-full font-semibold text-xs transition-all text-center cursor-pointer motion-safe:active:scale-95 border-border"
                 >
                   View Full Ledger
                 </Button>
@@ -494,7 +514,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
             {/* Peer Ledger Mini Rows */}
             {relevantSettlements.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
                 {relevantSettlements.map((settlement, idx) => {
                   const isIncoming =
                     (currentUserId && settlement.toUserId === currentUserId) ||
@@ -505,12 +525,12 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                       key={idx}
                       className="bg-surface-container-low p-3.5 rounded-xl border border-border flex flex-col gap-1"
                     >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-foreground">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-bold text-foreground truncate">
                           {isIncoming ? settlement.fromName : settlement.toName}
                         </span>
                         <span
-                          className={`font-mono font-bold ${
+                          className={`font-mono font-bold tabular-nums shrink-0 ${
                             isIncoming
                               ? 'text-emerald-600 dark:text-emerald-400'
                               : 'text-destructive'
@@ -527,7 +547,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                           : `You owe ${settlement.toName}`}
                       </span>
                       <span className="text-[9px] font-mono font-bold text-primary uppercase mt-1 inline-flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
                         Active calculation
                       </span>
                     </div>
@@ -547,12 +567,12 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                   <span className="font-bold text-xs text-foreground font-display">
                     Monthly Communal Outlay
                   </span>
-                  <p className="text-[10px] text-muted-foreground font-mono">
+                  <p className="text-[10px] text-muted-foreground font-mono tabular-nums">
                     Total tracked: {currencySymbol}
                     {totalSpending.toFixed(2)}
                   </p>
                 </div>
-                <span className="font-mono font-bold text-base text-foreground">
+                <span className="font-mono font-bold text-base text-foreground tabular-nums">
                   {currencySymbol}
                   {totalSpending.toFixed(2)}
                 </span>
@@ -563,24 +583,34 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                 {memberOutlays.length > 0 ? (
                   memberOutlays.map((entry) => (
                     <div key={entry.member.householdMemberId} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-xs gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className={`w-2.5 h-2.5 rounded-full ${entry.color} shrink-0`} />
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full ${entry.color} shrink-0`}
+                            aria-hidden="true"
+                          />
                           <span className="font-semibold text-foreground truncate">
                             {entry.member.user?.name || 'Roommate'} {entry.isYou ? '(You)' : ''}
                           </span>
-                          <span className="text-muted-foreground text-[10px] font-mono shrink-0">
+                          <span className="text-muted-foreground text-[10px] font-mono shrink-0 tabular-nums">
                             • {entry.completedCount} chore{entry.completedCount === 1 ? '' : 's'}
                           </span>
                         </div>
-                        <span className="font-mono font-bold text-foreground shrink-0">
+                        <span className="font-mono font-bold text-foreground shrink-0 tabular-nums">
                           {currencySymbol}
                           {entry.paidTotal.toFixed(2)} ({entry.percentage}%)
                         </span>
                       </div>
-                      <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-label={`${entry.member.user?.name || 'Roommate'} communal spending share`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={entry.percentage}
+                        className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden"
+                      >
                         <div
-                          className={`h-full rounded-full ${entry.color}`}
+                          className={`h-full rounded-full ${entry.color} motion-safe:transition-all`}
                           style={{ width: `${Math.max(2, entry.percentage)}%` }}
                         />
                       </div>
@@ -596,16 +626,18 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
             <Separator className="bg-border/60 my-1" />
 
-            <div className="flex items-center justify-between text-muted-foreground text-xs font-mono">
-              <span>Household: {activeHousehold?.name || 'Current Space'}</span>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground text-xs font-mono">
+              <span className="truncate">
+                Household: {activeHousehold?.name || 'Current Space'}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => onNavigateTab('tab-fairness')}
-                className="text-primary hover:underline hover:bg-transparent font-bold inline-flex items-center gap-1 cursor-pointer min-h-[44px] p-0 h-auto"
+                className="text-primary hover:underline hover:bg-transparent font-bold inline-flex items-center gap-1 cursor-pointer min-h-[44px] px-2 h-auto shrink-0"
               >
                 <span>Fairness Audit Log</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Button>
             </div>
           </CardContent>
