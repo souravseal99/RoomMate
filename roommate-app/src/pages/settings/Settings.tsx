@@ -461,7 +461,7 @@ export default function Settings() {
               {(
                 [
                   ['upiId', 'UPI ID', 'name@bank'],
-                                    ['paypalUsername', 'PayPal.Me username', 'username'],
+                  ['paypalUsername', 'PayPal.Me username', 'username'],
                 ] as const
               ).map(([key, label, placeholder]) => (
                 <div className="space-y-1.5" key={key}>
