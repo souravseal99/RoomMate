@@ -190,6 +190,8 @@ export function Dashboard() {
       <QuickActionsBar
         lowStockCount={lowStockItems.length}
         debtAmount={peerDebtAmount}
+        memberCount={householdMembers.length}
+        isUserDebtor={isUserDebtor}
         onOpenSettleModal={() => handleOpenSettle()}
         onOpenAddExpense={() => setIsAddExpenseOpen(true)}
         onOpenAddChore={() => setIsAddChoreOpen(true)}
