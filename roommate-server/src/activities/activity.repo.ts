@@ -84,6 +84,15 @@ export class ActivityRepo {
   }
 
   /**
+   * Fetch a single activity by its ID.
+   */
+  static async getById(activityId: string) {
+    return await prisma.activity.findUnique({
+      where: { activityId },
+    });
+  }
+
+  /**
    * Check total count of activities for a household.
    */
   static async countByHousehold(householdId: string): Promise<number> {
