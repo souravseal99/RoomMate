@@ -28,6 +28,12 @@ vi.mock("@src/common/utils/prisma", () => ({
     inventoryItem: {
       deleteMany: vi.fn(),
     },
+    shoppingCart: {
+      deleteMany: vi.fn(),
+    },
+    settlement: {
+      deleteMany: vi.fn(),
+    },
     $transaction: vi.fn(),
   },
 }));
@@ -307,6 +313,8 @@ describe("HouseholdRepository", () => {
         { count: 3 }, // expense.deleteMany
         { count: 1 }, // chore.deleteMany
         { count: 4 }, // inventoryItem.deleteMany
+        { count: 2 }, // shoppingCart.deleteMany
+        { count: 1 }, // settlement.deleteMany
         {
           householdId,
           name: "Deleted Household",
@@ -321,7 +329,13 @@ describe("HouseholdRepository", () => {
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       const transactionCalls = vi.mocked(prisma.$transaction).mock.calls[0][0];
-      expect(transactionCalls).toHaveLength(6);
+      expect(transactionCalls).toHaveLength(8);
+      expect(prisma.shoppingCart.deleteMany).toHaveBeenCalledWith({
+        where: { householdId },
+      });
+      expect(prisma.settlement.deleteMany).toHaveBeenCalledWith({
+        where: { householdId },
+      });
       expect(result).toEqual(mockTransactionResult);
     });
 
