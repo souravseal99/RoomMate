@@ -103,6 +103,18 @@ describe("ActivityService", () => {
   });
 
   describe("toggleReaction", () => {
+    beforeEach(() => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+        householdId: "h-1",
+        userId: "u-1",
+        role: "MEMBER",
+      });
+      vi.mocked(ActivityRepo.findVisibleActivity).mockResolvedValue({
+        activityId: "act-1",
+      });
+    });
+
     it("should reject if user is not in household", async () => {
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue(null);
 
@@ -116,13 +128,6 @@ describe("ActivityService", () => {
     });
 
     it("should reject invalid emoji", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
-        householdMemberId: "hm-1",
-        householdId: "h-1",
-        userId: "u-1",
-        role: "MEMBER" as any,
-      });
-
       const result = await ActivityService.toggleReaction(
         "h-1",
         "act-1",
@@ -132,17 +137,8 @@ describe("ActivityService", () => {
       expect(result.status).toBe(StatusCodes.BAD_REQUEST);
     });
 
-    it("should reject reacting to an activity from another household", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
-        householdMemberId: "hm-1",
-        householdId: "h-1",
-        userId: "u-1",
-        role: "MEMBER" as any,
-      });
-      vi.mocked(ActivityRepo.getById).mockResolvedValue({
-        activityId: "act-2",
-        householdId: "h-2",
-      } as any);
+    it("should reject reactions to activities outside the user's feed", async () => {
+      vi.mocked(ActivityRepo.findVisibleActivity).mockResolvedValue(null);
 
       const result = await ActivityService.toggleReaction(
         "h-1",
@@ -151,20 +147,18 @@ describe("ActivityService", () => {
         "❤️",
       );
       expect(result.status).toBe(StatusCodes.NOT_FOUND);
+      expect(ActivityRepo.findVisibleActivity).toHaveBeenCalledWith(
+        "h-1",
+        "act-2",
+        "u-1",
+      );
+      expect(ActivityRepo.findUserReaction).not.toHaveBeenCalled();
       expect(ActivityRepo.createReaction).not.toHaveBeenCalled();
+      expect(ActivityRepo.updateReaction).not.toHaveBeenCalled();
+      expect(ActivityRepo.deleteReaction).not.toHaveBeenCalled();
     });
 
     it("should add a new reaction when user had none", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
-        householdMemberId: "hm-1",
-        householdId: "h-1",
-        userId: "u-1",
-        role: "MEMBER" as any,
-      });
-      vi.mocked(ActivityRepo.getById).mockResolvedValue({
-        activityId: "act-1",
-        householdId: "h-1",
-      } as any);
       vi.mocked(ActivityRepo.findUserReaction).mockResolvedValue(null);
       vi.mocked(ActivityRepo.createReaction).mockResolvedValue({} as any);
       vi.mocked(ActivityRepo.getReactionsByActivity).mockResolvedValue([
@@ -195,16 +189,6 @@ describe("ActivityService", () => {
     });
 
     it("should replace reaction when user reacts with a different emoji (single-emoji constraint)", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
-        householdMemberId: "hm-1",
-        householdId: "h-1",
-        userId: "u-1",
-        role: "MEMBER" as any,
-      });
-      vi.mocked(ActivityRepo.getById).mockResolvedValue({
-        activityId: "act-1",
-        householdId: "h-1",
-      } as any);
       vi.mocked(ActivityRepo.findUserReaction).mockResolvedValue({
         reactionId: "r-1",
         activityId: "act-1",
@@ -239,16 +223,6 @@ describe("ActivityService", () => {
     });
 
     it("should delete reaction (toggle off) when user reacts with the same emoji", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
-        householdMemberId: "hm-1",
-        householdId: "h-1",
-        userId: "u-1",
-        role: "MEMBER" as any,
-      });
-      vi.mocked(ActivityRepo.getById).mockResolvedValue({
-        activityId: "act-1",
-        householdId: "h-1",
-      } as any);
       vi.mocked(ActivityRepo.findUserReaction).mockResolvedValue({
         reactionId: "r-1",
         activityId: "act-1",
