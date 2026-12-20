@@ -87,9 +87,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
   // --- 2. PANTRY & RESERVES SENSORS ---
   const lowStockItems = useMemo(() => {
-    return inventory.filter(
-      (item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 1)
-    );
+    return inventory.filter((item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 1));
   }, [inventory]);
 
   const handlePushCart = () => {
