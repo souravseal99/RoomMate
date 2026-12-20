@@ -23,7 +23,7 @@ export function OdometerBalanceCard({
   balances = [],
   recentBills = [],
   budgetSpent = 0,
-  budgetTotal = 1800,
+  budgetTotal = 0,
   onOpenSettleModal,
 }: OdometerBalanceCardProps) {
   const navigate = useNavigate();
@@ -96,7 +96,8 @@ export function OdometerBalanceCard({
     });
   };
 
-  const budgetPercent = Math.min(Math.round(((budgetSpent || 0) / (budgetTotal || 1)) * 100), 100);
+  const budgetPercent =
+    budgetTotal > 0 ? Math.min(Math.round(((budgetSpent || 0) / budgetTotal) * 100), 100) : 0;
 
   // Consolidated Flatmates list directly from database balances
   const flatmatesList = useMemo(() => {
