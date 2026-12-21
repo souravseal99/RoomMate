@@ -9,6 +9,7 @@ export const nameSchema = z.string().trim().min(2, 'Name required');
 export const loginSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
+  rememberMe: z.boolean().optional(),
 });
 
 export const registerSchema = loginSchema.extend({
