@@ -5,7 +5,9 @@ const useSecureCookie = process.env.USE_SECURE_COOKIE === "true";
 
 export const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
 
-export const getRefreshTokenCookieOptions = (rememberMe = false): CookieOptions => ({
+export const getRefreshTokenCookieOptions = (
+  rememberMe = false,
+): CookieOptions => ({
   httpOnly: true,
   secure: isProduction || useSecureCookie,
   sameSite: isProduction || useSecureCookie ? "none" : "lax",
