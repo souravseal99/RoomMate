@@ -220,7 +220,12 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
               </div>
 
               {/* Primary Form */}
-              <form onSubmit={form.handleSubmit((values) => onSubmit(isRegister ? values : { ...values, rememberMe }))} className="flex flex-col gap-4">
+              <form
+                onSubmit={form.handleSubmit((values) =>
+                  onSubmit(isRegister ? values : { ...values, rememberMe })
+                )}
+                className="flex flex-col gap-4"
+              >
                 {isRegister && (
                   <div className="flex flex-col gap-1.5">
                     <label
@@ -322,21 +327,21 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
                 </div>
 
                 {/* Remember Me */}
-                {!isRegister && <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary"
-                    />
-                    <span className="text-xs text-foreground font-medium">
-                      Keep my flatmate profile active on this device
-                    </span>
-                  </label>
-                </div>
-
-                }
+                {!isRegister && (
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary"
+                      />
+                      <span className="text-xs text-foreground font-medium">
+                        Keep my flatmate profile active on this device
+                      </span>
+                    </label>
+                  </div>
+                )}
 
                 {/* Submit Action */}
                 <Button
