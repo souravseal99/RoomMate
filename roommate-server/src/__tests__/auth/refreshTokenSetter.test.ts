@@ -4,7 +4,7 @@ import {
   getRefreshTokenCookieOptions,
   refreshTokenSetter,
   clearRefreshTokenCookie,
-} from "../../auth/refreshTokenSetter";
+} from "@/auth/refreshTokenSetter";
 
 describe("login persistence cookies", () => {
   it("uses session cookies unless explicitly remembered", () => {
