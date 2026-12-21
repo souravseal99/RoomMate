@@ -46,7 +46,7 @@ export class AuthController {
   }
 
   static async login(request: Request, response: Response) {
-    const { email, password } = request.body;
+    const { email, password, rememberMe } = request.body;
     const sessionId = request.headers["x-session-id"] as string;
 
     if (!sessionId) {
@@ -59,6 +59,7 @@ export class AuthController {
       email,
       password,
       sessionId,
+      rememberMe === true,
     );
 
     const authData = data as {
@@ -67,7 +68,7 @@ export class AuthController {
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(response, authData.refreshToken);
+      refreshTokenSetter(response, authData.refreshToken, rememberMe === true);
       const { refreshToken: _rt, ...clientData } = authData;
       return response.status(status).json({
         message,
@@ -109,7 +110,7 @@ export class AuthController {
 
     if (authData?.refreshToken) {
       refreshTokenSetter(response, authData.refreshToken);
-      const { refreshToken: _rt, ...clientData } = authData;
+      const { refreshToken: _rt, rememberMe: _rememberMe, ...clientData } = authData;
       return response.status(status).json({
         message,
         data: clientData,
