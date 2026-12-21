@@ -75,11 +75,16 @@ export default class TokenStore {
   }
 
   static hasSession(): boolean {
-    return sessionStorage.getItem(this.SESSION_KEY) !== null || localStorage.getItem(this.SESSION_KEY) !== null;
+    return (
+      sessionStorage.getItem(this.SESSION_KEY) !== null ||
+      localStorage.getItem(this.SESSION_KEY) !== null
+    );
   }
 
   static clearSession() {
-    if (localStorage.getItem(this.SESSION_KEY) === sessionStorage.getItem(this.SESSION_KEY)) {
+    if (
+      localStorage.getItem(this.SESSION_KEY) === sessionStorage.getItem(this.SESSION_KEY)
+    ) {
       localStorage.removeItem(this.SESSION_KEY);
     }
     sessionStorage.removeItem(this.SESSION_KEY);
