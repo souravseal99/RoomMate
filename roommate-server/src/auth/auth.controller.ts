@@ -68,7 +68,7 @@ export class AuthController {
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(response, authData.refreshToken, rememberMe === true);
+      refreshTokenSetter(response, authData.refreshToken);
       const { refreshToken: _rt, ...clientData } = authData;
       return response.status(status).json({
         message,
@@ -109,16 +109,8 @@ export class AuthController {
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(
-        response,
-        authData.refreshToken,
-        authData.rememberMe === true,
-      );
-      const {
-        refreshToken: _rt,
-        rememberMe: _rememberMe,
-        ...clientData
-      } = authData;
+      refreshTokenSetter(response, authData.refreshToken);
+      const { refreshToken: _rt, ...clientData } = authData;
       return response.status(status).json({
         message,
         data: clientData,
