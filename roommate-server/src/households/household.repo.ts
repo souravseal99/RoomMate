@@ -111,6 +111,8 @@ export class HouseholdRepository {
       prisma.expense.deleteMany({ where: { householdId } }),
       prisma.chore.deleteMany({ where: { householdId } }),
       prisma.inventoryItem.deleteMany({ where: { householdId } }),
+      prisma.shoppingCart.deleteMany({ where: { householdId } }),
+      prisma.settlement.deleteMany({ where: { householdId } }),
       prisma.household.delete({ where: { householdId } }),
     ]);
   }
