@@ -74,6 +74,7 @@ export class AuthService {
     email: string,
     password: string,
     sessionId: string,
+    rememberMe = false,
   ): Promise<UserLoginResponse | ApiResponse> {
     try {
       // Dummy hash used for constant-time comparison when user is not found to prevent timing-based user enumeration (CWE-204)
@@ -109,6 +110,7 @@ export class AuthService {
         user.userId,
         refreshToken,
         expiresAt,
+        rememberMe,
       );
 
       return ApiResponse.success(
@@ -207,6 +209,7 @@ export class AuthService {
           email: user.email,
           accessToken: newAccessToken,
           refreshToken: session.refreshToken,
+          rememberMe: session.rememberMe,
         });
       }
 
@@ -229,6 +232,7 @@ export class AuthService {
         email: user.email,
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
+        rememberMe: session.rememberMe,
       });
     } catch (error) {
       console.error("AuthService.refresh error:", error);
