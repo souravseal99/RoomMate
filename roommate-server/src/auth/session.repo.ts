@@ -6,9 +6,10 @@ export class SessionRepo {
     userId: string,
     refreshToken: string,
     expiresAt: Date,
+    rememberMe = false,
   ) {
     return await prisma.session.create({
-      data: { sessionId, userId, refreshToken, expiresAt },
+      data: { sessionId, userId, refreshToken, expiresAt, rememberMe },
     });
   }
 
