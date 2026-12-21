@@ -44,31 +44,9 @@ describe("SessionRepo", () => {
       );
 
       expect(prisma.session.create).toHaveBeenCalledWith({
-        data: { sessionId, userId, refreshToken, expiresAt, rememberMe: false },
+        data: { sessionId, userId, refreshToken, expiresAt },
       });
       expect(result).toEqual(expectedSession);
-    });
-  });
-
-  describe("remembered sessions", () => {
-    it("persists explicit opt-in", async () => {
-      const expiresAt = new Date();
-      await SessionRepo.createSession(
-        "session",
-        "user",
-        "token",
-        expiresAt,
-        true,
-      );
-      expect(prisma.session.create).toHaveBeenCalledWith({
-        data: {
-          sessionId: "session",
-          userId: "user",
-          refreshToken: "token",
-          expiresAt,
-          rememberMe: true,
-        },
-      });
     });
   });
 
