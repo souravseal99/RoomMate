@@ -30,7 +30,7 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
   const isRegister = mode === AUTH_MODE_REGISTER;
   const schema = isRegister ? registerSchema : loginSchema;
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(schema),
@@ -220,7 +220,7 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
               </div>
 
               {/* Primary Form */}
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+              <form onSubmit={form.handleSubmit((values) => onSubmit(isRegister ? values : { ...values, rememberMe }))} className="flex flex-col gap-4">
                 {isRegister && (
                   <div className="flex flex-col gap-1.5">
                     <label
@@ -322,7 +322,7 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
                 </div>
 
                 {/* Remember Me */}
-                <div className="flex items-center justify-between pt-1">
+                {!isRegister && <div className="flex items-center justify-between pt-1">
                   <label className="flex items-center gap-2.5 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -335,6 +335,8 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
                     </span>
                   </label>
                 </div>
+
+                }
 
                 {/* Submit Action */}
                 <Button
