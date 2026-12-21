@@ -31,7 +31,7 @@ export function HarmonyHealthMeter({
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 select-none">
       {/* Filter Chips Pill Bar (7 cols) */}
-      <Card className="xl:col-span-7 bg-card p-2 rounded-2xl border-border/70 shadow-xs flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <Card className="xl:col-span-7 min-w-0 bg-card p-2 rounded-2xl border-border/70 shadow-xs flex-row items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <Button
           type="button"
           variant={activeFilter === 'all' ? 'default' : 'outline'}
@@ -92,7 +92,7 @@ export function HarmonyHealthMeter({
       </Card>
 
       {/* Household Progress Ribbon (5 cols) */}
-      <Card className="xl:col-span-5 bg-card px-4 py-3 rounded-2xl border-border/70 shadow-xs flex items-center justify-between gap-3">
+      <Card className="xl:col-span-5 bg-card px-4 py-3 rounded-2xl border-border/70 shadow-xs flex-col items-start justify-start gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Leaf className="w-5 h-5 stroke-[2.2]" />
@@ -100,7 +100,7 @@ export function HarmonyHealthMeter({
 
           <div className="flex flex-col min-w-0 gap-0.5 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display font-bold text-xs sm:text-sm text-foreground whitespace-nowrap">
+              <span className="font-display font-bold text-xs sm:text-sm text-foreground min-w-0">
                 Household Completion: {harmonyScore}%
               </span>
               <Badge
@@ -117,7 +117,7 @@ export function HarmonyHealthMeter({
           </div>
         </div>
 
-        <div className="w-24 shrink-0 flex flex-col gap-1 items-end pl-2">
+        <div className="w-24 shrink-0 flex flex-col gap-1 items-start">
           <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
             <div
               className="h-full bg-primary rounded-full transition-all duration-500"
