@@ -82,10 +82,9 @@ export default class TokenStore {
   }
 
   static clearSession() {
-    if (
-      localStorage.getItem(this.SESSION_KEY) ===
-      sessionStorage.getItem(this.SESSION_KEY)
-    ) {
+    const rememberedSession = localStorage.getItem(this.SESSION_KEY);
+    const currentSession = sessionStorage.getItem(this.SESSION_KEY);
+    if (rememberedSession === currentSession) {
       localStorage.removeItem(this.SESSION_KEY);
     }
     sessionStorage.removeItem(this.SESSION_KEY);
