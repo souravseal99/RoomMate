@@ -1,1 +1,1 @@
-ALTER TABLE "Session" ADD COLUMN "remember_me" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "User" ADD COLUMN "remember_me" BOOLEAN NOT NULL DEFAULT false;
