@@ -53,7 +53,13 @@ describe("SessionRepo", () => {
   describe("remembered sessions", () => {
     it("persists explicit opt-in", async () => {
       const expiresAt = new Date();
-      await SessionRepo.createSession("session", "user", "token", expiresAt, true);
+      await SessionRepo.createSession(
+        "session",
+        "user",
+        "token",
+        expiresAt,
+        true,
+      );
       expect(prisma.session.create).toHaveBeenCalledWith({
         data: {
           sessionId: "session",
