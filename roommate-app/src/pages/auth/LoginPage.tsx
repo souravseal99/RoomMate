@@ -32,6 +32,7 @@ export default function LoginPage() {
       const authData = res?.data?.data ?? res?.data;
       const token = authData?.accessToken;
       if (token) {
+        TokenStore.setRememberMe(values.rememberMe === true);
         login(token, authData?.email ?? null, authData?.name ?? null);
       }
     } catch (e: unknown) {
