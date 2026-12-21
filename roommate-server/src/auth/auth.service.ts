@@ -110,8 +110,9 @@ export class AuthService {
         user.userId,
         refreshToken,
         expiresAt,
-        rememberMe,
       );
+
+      await UserRepo.updateUser(user.userId, { rememberMe });
 
       return ApiResponse.success(
         {
@@ -209,7 +210,6 @@ export class AuthService {
           email: user.email,
           accessToken: newAccessToken,
           refreshToken: session.refreshToken,
-          rememberMe: session.rememberMe,
         });
       }
 
@@ -232,7 +232,6 @@ export class AuthService {
         email: user.email,
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
-        rememberMe: session.rememberMe,
       });
     } catch (error) {
       console.error("AuthService.refresh error:", error);
