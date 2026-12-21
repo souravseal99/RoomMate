@@ -4,22 +4,17 @@ import {
   getRefreshTokenCookieOptions,
   refreshTokenSetter,
   clearRefreshTokenCookie,
-} from "@/auth/refreshTokenSetter";
+} from "@src/auth/refreshTokenSetter";
 
 describe("login persistence cookies", () => {
-  it("uses session cookies unless explicitly remembered", () => {
-    expect(getRefreshTokenCookieOptions(false)).not.toHaveProperty("maxAge");
-    expect(getRefreshTokenCookieOptions(false).httpOnly).toBe(true);
-  });
-
-  it("retains the seven day lifetime for remembered sessions", () => {
-    expect(getRefreshTokenCookieOptions(true).maxAge).toBe(604800000);
-    expect(getRefreshTokenCookieOptions(true).httpOnly).toBe(true);
+  it("preserves the original seven day lifetime and HttpOnly protection", () => {
+    expect(getRefreshTokenCookieOptions().maxAge).toBe(604800000);
+    expect(getRefreshTokenCookieOptions().httpOnly).toBe(true);
   });
 
   it("clears the cookie without a persistent lifetime", () => {
     const response = { cookie: vi.fn(), clearCookie: vi.fn() };
-    refreshTokenSetter(response as unknown as Response, "test-token", true);
+    refreshTokenSetter(response as unknown as Response, "test-token");
     expect(response.cookie).toHaveBeenCalledWith(
       "refreshToken",
       "test-token",
