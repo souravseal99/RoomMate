@@ -59,34 +59,20 @@ export default class TokenStore {
     if (existingSessionId) {
       return existingSessionId;
     }
-    const remembered = localStorage.getItem(this.SESSION_KEY);
-    if (remembered) {
-      sessionStorage.setItem(this.SESSION_KEY, remembered);
-      return remembered;
-    }
     const newSessionId = nanoid();
     sessionStorage.setItem(this.SESSION_KEY, newSessionId);
     return newSessionId;
   }
 
-  static setRememberMe(remember: boolean) {
-    if (remember) localStorage.setItem(this.SESSION_KEY, this.getSessionId());
-    else localStorage.removeItem(this.SESSION_KEY);
+  static setSessionId(id: string) {
+    sessionStorage.setItem(this.SESSION_KEY, id);
   }
 
   static hasSession(): boolean {
-    return (
-      sessionStorage.getItem(this.SESSION_KEY) !== null ||
-      localStorage.getItem(this.SESSION_KEY) !== null
-    );
+    return sessionStorage.getItem(this.SESSION_KEY) !== null;
   }
 
   static clearSession() {
-    const rememberedSession = localStorage.getItem(this.SESSION_KEY);
-    const currentSession = sessionStorage.getItem(this.SESSION_KEY);
-    if (rememberedSession === currentSession) {
-      localStorage.removeItem(this.SESSION_KEY);
-    }
     sessionStorage.removeItem(this.SESSION_KEY);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('roommate_active_household_id');
