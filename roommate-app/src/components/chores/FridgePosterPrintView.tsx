@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,11 +6,7 @@ import type { ChoreItem } from '@/types/choreTypes';
 import type { HouseholdResponse } from '@/types/householdTypes';
 import './fridge-poster.css';
 
-export const HOUSE_CHARTER = [
-  'Quiet hours: 11:00 PM – 8:00 AM on weekdays.',
-  'Wash dishes within 24 hours of meal prep.',
-  'Log shared expenses within 48 hours with receipt details.',
-];
+import { HOUSE_CHARTER } from '@/utils/houseCharter';
 
 interface Props {
   household: HouseholdResponse;
@@ -19,6 +15,18 @@ interface Props {
 
 export default function FridgePosterPrintView({ household, chores }: Props) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closePreview = () => {
+    setOpen(false);
+    setIncludeWifi(false);
+    setLandlord('');
+    setPlumber('');
+    triggerRef.current?.focus();
+  };
+  useEffect(() => {
+    if (open && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [open]);
   const [includeWifi, setIncludeWifi] = useState(false);
   const [landlord, setLandlord] = useState('');
   const [plumber, setPlumber] = useState('');
@@ -39,11 +47,11 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(!open)}>
+      <Button type="button" variant="outline" ref={triggerRef} onClick={() => setOpen(true)}>
         <Printer className="w-4 h-4" /> Print for Fridge
       </Button>
       {open && createPortal(
-        <section className="fridge-poster-overlay" aria-label="Fridge poster preview">
+        <dialog ref={dialogRef} className="fridge-poster-overlay" aria-label="Fridge poster preview" onCancel={(event) => { event.preventDefault(); closePreview(); }}>
           <div className="fridge-poster-controls">
             <label><input type="checkbox" checked={includeWifi}
               onChange={(event) => setIncludeWifi(event.target.checked)} /> Include Wi-Fi details on printed copy</label>
@@ -51,15 +59,13 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
             <label>Landlord contact (optional)<input value={landlord} onChange={(event) => setLandlord(event.target.value)} /></label>
             <label>Plumber contact (optional)<input value={plumber} onChange={(event) => setPlumber(event.target.value)} /></label>
             <Button type="button" onClick={() => window.print()}>Print / Save as PDF</Button>
-            <Button type="button" variant="outline" onClick={() => {
-              setOpen(false); setIncludeWifi(false); setLandlord(''); setPlumber('');
-            }}>Close preview</Button>
+            <Button type="button" variant="outline" onClick={closePreview}>Close preview</Button>
           </div>
           <article className="fridge-poster-sheet">
             <header><h1>{household.name}</h1><p>House Charter &amp; Weekly Chore Rota</p><p>{format(start)} – {format(last)}, {last.getFullYear()}</p></header>
             {includeWifi && <section><h2>Wi-Fi</h2><p>Network: {household.settings?.wifiSsid || 'Not configured'}</p><p>Password: {household.settings?.wifiPassword || 'Not configured'}</p></section>}
             <section><h2>Emergency contacts</h2><p>Landlord: {landlord || '________________'}</p><p>Plumber: {plumber || '________________'}</p></section>
-            <section><h2>House Charter</h2><ol>{HOUSE_CHARTER.map((rule) => <li key={rule}>{rule}</li>)}</ol></section>
+            <section><h2>House Charter</h2><ol>{HOUSE_CHARTER.map((rule) => <li key={rule.title}><strong>{rule.title}:</strong> {rule.description}</li>)}</ol></section>
             <section><h2>This week's chores</h2>
               {rota.length === 0 ? <p>No chores scheduled this week.</p> : <table>
                 <thead><tr><th>Day</th><th>Chore</th><th>Assignee</th><th>Status</th></tr></thead>
@@ -67,7 +73,7 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
               </table>}
             </section>
           </article>
-        </section>, document.body)}
+        </dialog>, document.body)}
     </>
   );
 }
