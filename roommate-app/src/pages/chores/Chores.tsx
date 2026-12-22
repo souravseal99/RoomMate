@@ -287,7 +287,11 @@ export function Chores() {
       />
 
       {activeHousehold && (
-        <FridgePosterPrintView key={activeHouseholdId} household={activeHousehold} chores={chores} />
+        <FridgePosterPrintView
+          key={activeHouseholdId}
+          household={activeHousehold}
+          chores={chores}
+        />
       )}
 
       {/* 2. Zero-Guilt Filter Bar & Harmony Health Meter */}
