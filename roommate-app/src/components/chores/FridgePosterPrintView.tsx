@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { QRCodeSVG } from '@/components/ui/qrcode';
 import type { ChoreItem } from '@/types/choreTypes';
 import type { HouseholdResponse } from '@/types/householdTypes';
 import './fridge-poster.css';
@@ -21,6 +22,7 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
     dialogRef.current?.close();
     setOpen(false);
     setIncludeWifi(false);
+    setIncludeInvite(false);
     setLandlord('');
     setPlumber('');
     triggerRef.current?.focus();
@@ -29,6 +31,8 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
     if (open && !dialogRef.current?.open) dialogRef.current?.showModal();
   }, [open]);
   const [includeWifi, setIncludeWifi] = useState(false);
+  const [includeInvite, setIncludeInvite] = useState(false);
+  const joinUrl = `${window.location.origin}/join?code=${encodeURIComponent(household.inviteCode)}`;
   const [landlord, setLandlord] = useState('');
   const [plumber, setPlumber] = useState('');
   const start = new Date();
@@ -77,6 +81,16 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
                 Include Wi-Fi details on printed copy
               </label>
               <p>Only include credentials if everyone who can see the poster may use them.</p>
+              {household.inviteCode && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={includeInvite}
+                    onChange={(event) => setIncludeInvite(event.target.checked)}
+                  />{' '}
+                  Include household invitation (anyone with the code may attempt to join)
+                </label>
+              )}
               <label>
                 Landlord contact (optional)
                 <input value={landlord} onChange={(event) => setLandlord(event.target.value)} />
@@ -100,6 +114,16 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
                   {format(start)} – {format(last)}, {last.getFullYear()}
                 </p>
               </header>
+              {includeInvite && household.inviteCode && (
+                <section>
+                  <h2>Join this household</h2>
+                  {new TextEncoder().encode(joinUrl).length <= 105 && (
+                    <QRCodeSVG value={joinUrl} size={120} level="L" includeMargin />
+                  )}
+                  <p>Invite code: {household.inviteCode}</p>
+                  <p>Join at {window.location.origin}/join</p>
+                </section>
+              )}
               {includeWifi && (
                 <section>
                   <h2>Wi-Fi</h2>
