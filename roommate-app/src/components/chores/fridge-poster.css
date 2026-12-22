@@ -1,6 +1,12 @@
 .fridge-poster-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   z-index: 100;
   overflow: auto;
   background: #fff;
@@ -24,7 +30,7 @@
 @media print {
   @page { size: auto; margin: 12mm; }
   body:has(> .fridge-poster-overlay) > :not(.fridge-poster-overlay) { display: none !important; }
-  .fridge-poster-overlay { position: static; overflow: visible; padding: 0; background: white; color: black; }
+  .fridge-poster-overlay { position: static; width: auto; height: auto; overflow: visible; padding: 0; background: white; color: black; }
   .fridge-poster-controls { display: none !important; }
   .fridge-poster-sheet { max-width: none; margin: 0; }
   .fridge-poster-sheet tr { break-inside: avoid; }
