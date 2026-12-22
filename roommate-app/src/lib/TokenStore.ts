@@ -12,7 +12,7 @@ type TokenListener = (authInfo: AuthInfo) => void;
 export default class TokenStore {
   private static accessToken: string | null = null;
   private static csrfToken: string | null = null;
-  private static readonly SESSION_KEY = 'roommate_session_id';
+  static readonly SESSION_KEY = 'roommate_session_id';
   private static listeners: Set<TokenListener> = new Set();
 
   static getToken() {

@@ -64,7 +64,7 @@ export class UserRepo {
 
   static async updateUser(
     userId: string,
-    data: { name?: string; password?: string; rememberMe?: boolean },
+    data: { name?: string; password?: string },
   ) {
     return await prisma.user.update({
       where: { userId },

@@ -13,6 +13,13 @@ import { RegisterUserResponse } from "@src/auth/types/RegisterUserResponse";
 import { UserLoginResponse } from "@src/auth/types/UserLoginResponse";
 import { UserRepo } from "@src/users/user.repo";
 import { SessionRepo } from "./session.repo";
+import {
+  ROTATION_GRACE_PERIOD_MS,
+  computeInitialSessionBounds,
+  computeRenewedExpiry,
+  getSessionPolicy,
+} from "./sessionPolicy";
+import { hashRefreshToken, hashesMatch } from "./tokenCrypto";
 
 export class AuthService {
   private static prisma = prisma;
@@ -47,12 +54,18 @@ export class AuthService {
         userId: createdUser.userId,
       });
 
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+      const policy = getSessionPolicy(false);
+      const { expiresAt, maxExpiresAt } = computeInitialSessionBounds(
+        policy,
+        new Date(),
+      );
       await SessionRepo.createSession(
         sessionId,
         createdUser.userId,
-        refreshToken,
+        hashRefreshToken(refreshToken),
         expiresAt,
+        policy.rememberMe,
+        maxExpiresAt,
       );
 
       return ApiResponse.success(
@@ -62,6 +75,7 @@ export class AuthService {
           email: createdUser.email,
           accessToken: accessToken,
           refreshToken: refreshToken,
+          rememberMe: policy.rememberMe,
         },
         "User successfully created",
       );
@@ -96,7 +110,11 @@ export class AuthService {
         userId: user.userId,
       });
 
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+      const policy = getSessionPolicy(rememberMe);
+      const { expiresAt, maxExpiresAt } = computeInitialSessionBounds(
+        policy,
+        new Date(),
+      );
 
       // Delete existing session if any, then create new one
       try {
@@ -108,11 +126,11 @@ export class AuthService {
       await SessionRepo.createSession(
         sessionId,
         user.userId,
-        refreshToken,
+        hashRefreshToken(refreshToken),
         expiresAt,
+        policy.rememberMe,
+        maxExpiresAt,
       );
-
-      await UserRepo.updateUser(user.userId, { rememberMe });
 
       return ApiResponse.success(
         {
@@ -121,6 +139,7 @@ export class AuthService {
           refreshToken: refreshToken,
           name: user.name,
           email: user.email,
+          rememberMe: policy.rememberMe,
         },
         `Welcome to Roommate ${user.name}`,
       );
@@ -155,7 +174,9 @@ export class AuthService {
         return ApiResponse.error("Invalid session", StatusCodes.UNAUTHORIZED);
       }
 
-      if (new Date() > session.expiresAt) {
+      const now = new Date();
+      const maxExpiresAt = session.maxExpiresAt ?? session.expiresAt;
+      if (now > session.expiresAt || now > maxExpiresAt) {
         try {
           await SessionRepo.deleteSession(sessionId);
         } catch (_e) {
@@ -166,6 +187,11 @@ export class AuthService {
 
       // Validate session belongs to the user
       if (session.userId !== userId) {
+        try {
+          await SessionRepo.deleteSession(sessionId);
+        } catch (_e) {
+          // Ignore
+        }
         return ApiResponse.error(
           "Session mismatch or invalid token - please log in again",
           StatusCodes.UNAUTHORIZED,
@@ -173,33 +199,41 @@ export class AuthService {
       }
 
       // Check token rotation & grace period (RFC 6819 Section 5.2.2.3)
-      const GRACE_PERIOD_MS = 30 * 1000; // 30 seconds
-      let isGracePeriodMatch = false;
+      const incomingTokenHash = hashRefreshToken(refreshToken);
+      const isCurrentTokenMatch =
+        hashesMatch(session.refreshToken, incomingTokenHash) ||
+        hashesMatch(session.refreshToken, refreshToken);
+      const isGracePeriodMatch =
+        !isCurrentTokenMatch &&
+        Boolean(session.prevRefreshToken && session.rotatedAt) &&
+        (hashesMatch(session.prevRefreshToken!, incomingTokenHash) ||
+          hashesMatch(session.prevRefreshToken!, refreshToken)) &&
+        now.getTime() - new Date(session.rotatedAt!).getTime() <=
+          ROTATION_GRACE_PERIOD_MS;
 
-      if (session.refreshToken === refreshToken) {
-        // Active refresh token matches
-        isGracePeriodMatch = false;
-      } else if (
-        session.prevRefreshToken === refreshToken &&
-        session.rotatedAt &&
-        Date.now() - new Date(session.rotatedAt).getTime() <= GRACE_PERIOD_MS
-      ) {
-        // Valid concurrent request during rotation grace window
-        isGracePeriodMatch = true;
-      } else {
+      if (!isCurrentTokenMatch && !isGracePeriodMatch) {
+        // Potential refresh token reuse attack: revoke session immediately
+        try {
+          await SessionRepo.deleteSession(sessionId);
+        } catch (_e) {
+          // Ignore
+        }
         return ApiResponse.error(
-          "Session mismatch or invalid token - please log in again",
+          "Session revoked due to invalid or reused token - please log in again",
           StatusCodes.UNAUTHORIZED,
         );
       }
 
-      const user = await UserRepo.getUserById(userId);
+      const user = session.user ?? (await UserRepo.getUserById(userId));
       if (!user) {
         return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
       }
 
+      const sessionRememberMe = session.rememberMe === true;
+      const policy = getSessionPolicy(sessionRememberMe);
+
       if (isGracePeriodMatch) {
-        // Concurrent in-flight request during grace window: issue fresh access token
+        // Concurrent in-flight request during grace window: issue fresh access token only
         const { accessToken: newAccessToken } = generateTokens({
           userId: user.userId,
         });
@@ -209,21 +243,21 @@ export class AuthService {
           name: user.name,
           email: user.email,
           accessToken: newAccessToken,
-          refreshToken: session.refreshToken,
+          rememberMe: sessionRememberMe,
         });
       }
 
-      // Normal rotation: Rotate tokens
+      // Normal rotation: Rotate tokens & preserve session persistence policy capped at maxExpiresAt
       const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
         generateTokens({ userId: user.userId });
 
-      const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+      const newExpiresAt = computeRenewedExpiry(policy, now, maxExpiresAt);
       await SessionRepo.updateSession(
         sessionId,
-        newRefreshToken,
+        hashRefreshToken(newRefreshToken),
         newExpiresAt,
         session.refreshToken,
-        new Date(),
+        now,
       );
 
       return ApiResponse.success({
@@ -232,6 +266,7 @@ export class AuthService {
         email: user.email,
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
+        rememberMe: sessionRememberMe,
       });
     } catch (error) {
       console.error("AuthService.refresh error:", error);
@@ -257,6 +292,7 @@ export class AuthService {
     userId: string,
     currentPassword?: string,
     newPassword?: string,
+    currentSessionId?: string,
   ) {
     if (!currentPassword || !newPassword) {
       return ApiResponse.error(
@@ -287,6 +323,7 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
     await UserRepo.updateUser(userId, { password: hashedPassword });
+    await SessionRepo.deleteOtherSessions(userId, currentSessionId);
 
     return ApiResponse.success(null, "Password changed successfully");
   }
