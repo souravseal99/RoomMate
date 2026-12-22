@@ -45,7 +45,7 @@ export const shoppingCartApi = () => {
       `/shopping-cart/checkout/${householdId}`,
       payload
     );
-    return response.data.data;
+    return response.data;
   };
 
   return {

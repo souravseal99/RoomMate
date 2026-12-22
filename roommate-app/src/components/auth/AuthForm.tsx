@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AuthFormInputData } from '@/types/authTypes';
 import { loginSchema, registerSchema, AUTH_MODE_REGISTER } from '@/schemas/authSchemas';
@@ -26,14 +26,21 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+interface AuthFormValues {
+  name?: string;
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
 export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFormInputData>) {
   const isRegister = mode === AUTH_MODE_REGISTER;
   const schema = isRegister ? registerSchema : loginSchema;
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
 
-  const form = useForm({
-    resolver: zodResolver(schema),
+  const form = useForm<AuthFormValues>({
+    resolver: zodResolver(schema) as Resolver<AuthFormValues>,
     defaultValues: isRegister ? { name: '', email: '', password: '' } : { email: '', password: '' },
   });
 
@@ -220,7 +227,16 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
               </div>
 
               {/* Primary Form */}
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+              <form
+                onSubmit={form.handleSubmit((values) =>
+                  onSubmit(
+                    isRegister
+                      ? { name: values.name ?? '', email: values.email, password: values.password }
+                      : { email: values.email, password: values.password, rememberMe }
+                  )
+                )}
+                className="flex flex-col gap-4"
+              >
                 {isRegister && (
                   <div className="flex flex-col gap-1.5">
                     <label
@@ -322,19 +338,21 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
                 </div>
 
                 {/* Remember Me */}
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary"
-                    />
-                    <span className="text-xs text-foreground font-medium">
-                      Keep my flatmate profile active on this device
-                    </span>
-                  </label>
-                </div>
+                {!isRegister && (
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary"
+                      />
+                      <span className="text-xs text-foreground font-medium">
+                        Keep my flatmate profile active on this device
+                      </span>
+                    </label>
+                  </div>
+                )}
 
                 {/* Submit Action */}
                 <Button

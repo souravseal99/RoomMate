@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { hashRefreshToken } from "@src/auth/tokenCrypto";
 import { AuthService } from "@src/auth/auth.service";
 import { UserRepo } from "@src/users/user.repo";
 import { SessionRepo } from "@src/auth/session.repo";
@@ -63,7 +64,9 @@ describe("AuthService", () => {
       expect(SessionRepo.createSession).toHaveBeenCalledWith(
         "session-123",
         "user-123",
-        "refresh_token_123",
+        hashRefreshToken("refresh_token_123"),
+        expect.any(Date),
+        false,
         expect.any(Date),
       );
       expect(result).toMatchObject({
@@ -133,7 +136,7 @@ describe("AuthService", () => {
       expect(bcrypt.hash).toHaveBeenCalledWith("password123", 10);
     });
 
-    it("should create session with 7-day expiration", async () => {
+    it("should create ephemeral session with 2-hour idle and 24-hour max expiration", async () => {
       const mockUser: User = {
         userId: "user-abc",
         name: "Charlie",
@@ -143,7 +146,8 @@ describe("AuthService", () => {
       };
 
       const now = Date.now();
-      vi.spyOn(Date, "now").mockReturnValue(now);
+      vi.useFakeTimers();
+      vi.setSystemTime(now);
 
       vi.mocked(UserRepo.getUserByEmail).mockResolvedValue(null);
       vi.mocked(bcrypt.hash).mockResolvedValue("hashed_password" as never);
@@ -161,13 +165,17 @@ describe("AuthService", () => {
         "session-abc",
       );
 
-      const expectedExpiresAt = new Date(now + 7 * 24 * 60 * 60 * 1000);
+      const expectedExpiresAt = new Date(now + 2 * 60 * 60 * 1000);
+      const expectedMaxExpiresAt = new Date(now + 24 * 60 * 60 * 1000);
       expect(SessionRepo.createSession).toHaveBeenCalledWith(
         "session-abc",
         "user-abc",
-        "refresh_token",
+        hashRefreshToken("refresh_token"),
         expectedExpiresAt,
+        false,
+        expectedMaxExpiresAt,
       );
+      vi.useRealTimers();
     });
   });
 
@@ -330,11 +338,10 @@ describe("AuthService", () => {
 
       expect(validateRefreshToken).toHaveBeenCalledWith("valid_refresh_token");
       expect(SessionRepo.getSession).toHaveBeenCalledWith("session-123");
-      expect(UserRepo.getUserById).toHaveBeenCalledWith("user-123");
       expect(generateTokens).toHaveBeenCalledWith({ userId: "user-123" });
       expect(SessionRepo.updateSession).toHaveBeenCalledWith(
         "session-123",
-        "rotated_refresh_token",
+        hashRefreshToken("rotated_refresh_token"),
         expect.any(Date),
         "valid_refresh_token",
         expect.any(Date),
@@ -391,7 +398,7 @@ describe("AuthService", () => {
           name: "Alice",
           email: "alice@example.com",
           accessToken: "grace_access_token",
-          refreshToken: "current_active_token",
+          rememberMe: false,
         },
       });
       expect(SessionRepo.updateSession).not.toHaveBeenCalled();
@@ -417,9 +424,11 @@ describe("AuthService", () => {
         "session-123",
       );
 
+      expect(SessionRepo.deleteSession).toHaveBeenCalledWith("session-123");
       expect(result).toMatchObject({
         status: StatusCodes.UNAUTHORIZED,
-        message: "Session mismatch or invalid token - please log in again",
+        message:
+          "Session revoked due to invalid or reused token - please log in again",
       });
     });
 
@@ -494,9 +503,11 @@ describe("AuthService", () => {
         "session-123",
       );
 
+      expect(SessionRepo.deleteSession).toHaveBeenCalledWith("session-123");
       expect(result).toMatchObject({
         status: StatusCodes.UNAUTHORIZED,
-        message: "Session mismatch or invalid token - please log in again",
+        message:
+          "Session revoked due to invalid or reused token - please log in again",
       });
     });
 

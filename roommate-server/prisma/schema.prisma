@@ -41,11 +41,16 @@ model Session {
   refreshToken     String    @map("refresh_token")
   prevRefreshToken String?   @map("prev_refresh_token")
   rotatedAt        DateTime? @map("rotated_at")
+  rememberMe       Boolean   @default(false) @map("remember_me")
   createdAt        DateTime  @default(now())
   expiresAt        DateTime  @map("expires_at")
+  maxExpiresAt     DateTime  @default(now()) @map("max_expires_at")
 
   // Relations
   user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// Household (shared living group)

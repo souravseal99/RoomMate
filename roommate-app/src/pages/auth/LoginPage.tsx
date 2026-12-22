@@ -4,6 +4,7 @@ import { AuthForm } from '../../components/auth/AuthForm';
 import { loginUser } from '../../api/authApi';
 import useAuth from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
+import RememberMeStore from '@/lib/RememberMeStore';
 import TokenStore from '@/lib/TokenStore';
 import { AUTH_MODE_LOGIN } from '@/schemas/authSchemas';
 import type { LoginPayload, RegisterPayload } from '@/types/authTypes';
@@ -32,6 +33,7 @@ export default function LoginPage() {
       const authData = res?.data?.data ?? res?.data;
       const token = authData?.accessToken;
       if (token) {
+        RememberMeStore.save(values.rememberMe === true);
         login(token, authData?.email ?? null, authData?.name ?? null);
       }
     } catch (e: unknown) {
