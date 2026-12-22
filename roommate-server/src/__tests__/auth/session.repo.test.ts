@@ -44,7 +44,14 @@ describe("SessionRepo", () => {
       );
 
       expect(prisma.session.create).toHaveBeenCalledWith({
-        data: { sessionId, userId, refreshToken, expiresAt },
+        data: {
+          sessionId,
+          userId,
+          refreshToken,
+          expiresAt,
+          rememberMe: false,
+          maxExpiresAt: expiresAt,
+        },
       });
       expect(result).toEqual(expectedSession);
     });
