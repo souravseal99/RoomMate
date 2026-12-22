@@ -13,27 +13,88 @@
   color: #111;
   padding: 1rem;
 }
-.fridge-poster-controls, .fridge-poster-sheet {
+.fridge-poster-controls,
+.fridge-poster-sheet {
   max-width: 48rem;
   margin: 0 auto 1rem;
 }
-.fridge-poster-controls { display: grid; gap: .75rem; }
-.fridge-poster-controls label { display: flex; gap: .5rem; flex-wrap: wrap; }
-.fridge-poster-controls input { border: 1px solid #555; padding: .25rem; }
-.fridge-poster-sheet { font: 11pt/1.4 Arial, sans-serif; overflow-wrap: anywhere; }
-.fridge-poster-sheet header { text-align: center; border-bottom: 2px solid #111; padding-bottom: .5rem; }
-.fridge-poster-sheet h1 { font-size: 22pt; font-weight: bold; }
-.fridge-poster-sheet h2 { font-size: 14pt; font-weight: bold; margin: .75rem 0 .25rem; }
-.fridge-poster-sheet ol { list-style: decimal; padding-left: 1.5rem; }
-.fridge-poster-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.fridge-poster-sheet th, .fridge-poster-sheet td { border: 1px solid #555; padding: .35rem; text-align: left; }
+.fridge-poster-controls {
+  display: grid;
+  gap: 0.75rem;
+}
+.fridge-poster-controls label {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.fridge-poster-controls input {
+  border: 1px solid #555;
+  padding: 0.25rem;
+}
+.fridge-poster-sheet {
+  font: 11pt/1.4 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.fridge-poster-sheet header {
+  text-align: center;
+  border-bottom: 2px solid #111;
+  padding-bottom: 0.5rem;
+}
+.fridge-poster-sheet h1 {
+  font-size: 22pt;
+  font-weight: bold;
+}
+.fridge-poster-sheet h2 {
+  font-size: 14pt;
+  font-weight: bold;
+  margin: 0.75rem 0 0.25rem;
+}
+.fridge-poster-sheet ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.fridge-poster-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.fridge-poster-sheet th,
+.fridge-poster-sheet td {
+  border: 1px solid #555;
+  padding: 0.35rem;
+  text-align: left;
+}
 @media print {
-  @page { size: auto; margin: 12mm; }
-  body:has(> .fridge-poster-overlay) > :not(.fridge-poster-overlay) { display: none !important; }
-  .fridge-poster-overlay { position: static; width: auto; height: auto; overflow: visible; padding: 0; background: white; color: black; }
-  .fridge-poster-controls { display: none !important; }
-  .fridge-poster-sheet { max-width: none; margin: 0; }
-  .fridge-poster-sheet tr { break-inside: avoid; }
-  .fridge-poster-sheet h2 { break-after: avoid; }
-  .fridge-poster-sheet thead { display: table-header-group; }
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+  body:has(> .fridge-poster-overlay) > :not(.fridge-poster-overlay) {
+    display: none !important;
+  }
+  .fridge-poster-overlay {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+    background: white;
+    color: black;
+  }
+  .fridge-poster-controls {
+    display: none !important;
+  }
+  .fridge-poster-sheet {
+    max-width: none;
+    margin: 0;
+  }
+  .fridge-poster-sheet tr {
+    break-inside: avoid;
+  }
+  .fridge-poster-sheet h2 {
+    break-after: avoid;
+  }
+  .fridge-poster-sheet thead {
+    display: table-header-group;
+  }
 }
