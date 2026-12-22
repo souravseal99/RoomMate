@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AuthFormInputData } from '@/types/authTypes';
 import { loginSchema, registerSchema, AUTH_MODE_REGISTER } from '@/schemas/authSchemas';
@@ -26,14 +26,21 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+interface AuthFormValues {
+  name?: string;
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
 export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFormInputData>) {
   const isRegister = mode === AUTH_MODE_REGISTER;
   const schema = isRegister ? registerSchema : loginSchema;
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
-  const form = useForm({
-    resolver: zodResolver(schema),
+  const form = useForm<AuthFormValues>({
+    resolver: zodResolver(schema) as Resolver<AuthFormValues>,
     defaultValues: isRegister ? { name: '', email: '', password: '' } : { email: '', password: '' },
   });
 
@@ -222,7 +229,11 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
               {/* Primary Form */}
               <form
                 onSubmit={form.handleSubmit((values) =>
-                  onSubmit(isRegister ? values : { ...values, rememberMe })
+                  onSubmit(
+                    isRegister
+                      ? { name: values.name ?? '', email: values.email, password: values.password }
+                      : { email: values.email, password: values.password, rememberMe }
+                  )
                 )}
                 className="flex flex-col gap-4"
               >
