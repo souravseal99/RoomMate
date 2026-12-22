@@ -57,7 +57,16 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
 
   return (
     <>
-      <Button type="button" variant="outline" ref={triggerRef} onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant="outline"
+        ref={triggerRef}
+        onClick={() => {
+          setLandlord(household.settings?.landlordContact || '');
+          setPlumber(household.settings?.plumberContact || '');
+          setOpen(true);
+        }}
+      >
         <Printer className="w-4 h-4" /> Print for Fridge
       </Button>
       {open &&
