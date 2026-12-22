@@ -335,7 +335,10 @@ export default function Settings() {
 
             <div className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-1">
               {HOUSE_CHARTER.map((rule) => (
-                <div key={rule.title} className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
+                <div
+                  key={rule.title}
+                  className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1"
+                >
                   <p className="font-bold text-foreground">{rule.title}</p>
                   <p>{rule.description}</p>
                 </div>
