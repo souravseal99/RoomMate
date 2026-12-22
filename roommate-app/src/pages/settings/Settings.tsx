@@ -35,6 +35,7 @@ import {
   type UserPreferences,
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
+import { HOUSE_CHARTER } from '@/utils/houseCharter';
 
 const CURRENCY_OPTIONS = [
   { code: 'USD', label: 'USD ($) — US Dollar' },
@@ -333,25 +334,12 @@ export default function Settings() {
             </div>
 
             <div className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-1">
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">Quiet Hours Schedule</p>
-                <p>
-                  11:00 PM – 8:00 AM on weekdays. Keep shared spaces peaceful before morning hours.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">24-Hour Kitchen Sink Standard</p>
-                <p>Dishes unloaded into dishwasher or hand-washed within 24 hours of meal prep.</p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">Transparent Expense Logging</p>
-                <p>
-                  Log shared groceries or utilities within 48 hours with receipt details for easy
-                  settlement.
-                </p>
-              </div>
+              {HOUSE_CHARTER.map((rule) => (
+                <div key={rule.title} className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
+                  <p className="font-bold text-foreground">{rule.title}</p>
+                  <p>{rule.description}</p>
+                </div>
+              ))}
             </div>
           </Card>
         </div>
