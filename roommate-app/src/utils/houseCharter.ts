@@ -13,4 +13,12 @@ export const HOUSE_CHARTER = [
     description:
       'Log shared groceries or utilities within 48 hours with receipt details for easy settlement.',
   },
+  {
+    title: 'Guest Policy',
+    description: 'Notify roommates before hosting guests and agree on overnight stays in advance.',
+  },
+  {
+    title: 'Shared Space Care',
+    description: 'Leave shared spaces clean and report maintenance issues promptly.',
+  },
 ];
