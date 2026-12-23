@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
-  CalendarClock,
+  CheckCircle2,
+  UserCheck,
   RefreshCw,
   Zap,
   Milk,
@@ -24,18 +25,27 @@ interface RestockCommandApronProps {
 }
 
 const QUICK_PICK_STAPLES = [
-  { name: 'Barista Oat Milk', price: '$3.89', unit: 'carton', icon: Milk, color: 'text-amber-500' },
-  { name: 'Pasture Eggs', price: '$4.50', unit: 'carton', icon: Egg, color: 'text-amber-400' },
+  {
+    name: 'Barista Oat Milk',
+    unit: 'carton',
+    icon: Milk,
+    color: 'text-amber-600 dark:text-amber-400',
+  },
+  { name: 'Pasture Eggs', unit: 'carton', icon: Egg, color: 'text-amber-600 dark:text-amber-400' },
   {
     name: 'Sourdough Bread',
-    price: '$4.20',
     unit: 'loaf',
     icon: Utensils,
-    color: 'text-orange-500',
+    color: 'text-orange-600 dark:text-orange-400',
   },
-  { name: 'Coffee Beans', price: '$14.00', unit: 'bag', icon: Coffee, color: 'text-amber-600' },
-  { name: 'Paper Towels', price: '$18.00', unit: 'pack', icon: Layers, color: 'text-sky-500' },
-  { name: 'Dish Soap', price: '$5.20', unit: 'bottle', icon: Sparkles, color: 'text-emerald-500' },
+  { name: 'Coffee Beans', unit: 'bag', icon: Coffee, color: 'text-amber-700 dark:text-amber-400' },
+  { name: 'Paper Towels', unit: 'pack', icon: Layers, color: 'text-sky-600 dark:text-sky-400' },
+  {
+    name: 'Dish Soap',
+    unit: 'bottle',
+    icon: Sparkles,
+    color: 'text-emerald-600 dark:text-emerald-400',
+  },
 ];
 
 export function RestockCommandApron({
@@ -56,8 +66,8 @@ export function RestockCommandApron({
       : 'All common kitchen & domestic supplies well stocked';
 
   return (
-    <section className="w-full">
-      <Card className="rounded-2xl border-primary/20 bg-gradient-to-r from-primary/10 via-card to-card p-4 sm:p-5 shadow-xs transition-all">
+    <section className="w-full" aria-label="Restock summary and quick staples">
+      <Card className="rounded-2xl border-primary/20 bg-gradient-to-r from-primary/10 via-card to-card p-4 sm:p-5 shadow-xs motion-safe:transition-all">
         {/* Top Split: Alert & Primary Sync Command */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-border/50">
           <div className="flex items-center gap-3.5">
@@ -67,17 +77,22 @@ export function RestockCommandApron({
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground'
               }`}
+              aria-hidden="true"
             >
-              <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
+              {lowCount > 0 ? (
+                <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 stroke-[2.2] text-primary" />
+              )}
             </div>
 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-display font-bold text-sm sm:text-base text-foreground">
+                <h2 className="font-display font-bold text-sm sm:text-base text-foreground tabular-nums">
                   {lowCount > 0
                     ? `${lowCount} item${lowCount > 1 ? 's' : ''} running low or empty`
                     : 'Pantry inventory is healthy'}
-                </span>
+                </h2>
                 {lowCount > 0 ? (
                   <Badge
                     variant="destructive"
@@ -94,17 +109,15 @@ export function RestockCommandApron({
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">{lowItemNames}</p>
+              <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{lowItemNames}</p>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
             <div className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-card border border-border/60 text-foreground text-xs font-medium shadow-2xs">
-              <CalendarClock className="w-4 h-4 text-primary shrink-0" />
+              <UserCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
               <span>
-                Scheduled Run:{' '}
-                <strong className="text-foreground font-semibold">{shopperName}</strong> (Tomorrow,
-                6:00 PM)
+                Run Lead: <strong className="text-foreground font-semibold">{shopperName}</strong>
               </span>
             </div>
 
@@ -112,18 +125,22 @@ export function RestockCommandApron({
               type="button"
               onClick={onSyncAllToCart}
               disabled={isSyncing || lowCount === 0}
-              className="min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold gap-2 justify-center"
+              className="min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold gap-2 justify-center cursor-pointer motion-safe:active:scale-95"
             >
-              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>Sync to Cart</span>
+              <RefreshCw
+                className={`w-4 h-4 ${isSyncing ? 'motion-safe:animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isSyncing ? 'Syncing…' : 'Sync to Cart'}</span>
             </Button>
           </div>
         </div>
 
         {/* Quick-Pick Staples Strip */}
-        <div className="pt-3.5 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
+        <div className="pt-3.5 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs">
           <span className="font-semibold text-muted-foreground uppercase text-[11px] shrink-0 mr-1 flex items-center gap-1 tracking-wider">
-            <Zap className="w-3.5 h-3.5 text-primary fill-primary" /> Quick-Pick Staples:
+            <Zap className="w-3.5 h-3.5 text-primary fill-primary" aria-hidden="true" /> Quick-Pick
+            Staples:
           </span>
 
           {QUICK_PICK_STAPLES.map((staple) => {
@@ -134,11 +151,11 @@ export function RestockCommandApron({
                 type="button"
                 variant="outline"
                 onClick={() => onQuickAddStaple(staple.name, 1, staple.unit)}
-                className="shrink-0 min-h-[44px] px-3 rounded-xl bg-card hover:bg-muted/50 border-border/60 text-foreground font-medium text-xs gap-1.5 shadow-2xs flex items-center"
+                className="shrink-0 min-h-[44px] px-3 rounded-xl bg-card hover:bg-muted/50 border-border/60 text-foreground font-medium text-xs gap-1.5 shadow-2xs flex items-center cursor-pointer motion-safe:active:scale-95"
               >
-                <Icon className={`w-3.5 h-3.5 ${staple.color} shrink-0`} />
+                <Icon className={`w-3.5 h-3.5 ${staple.color} shrink-0`} aria-hidden="true" />
                 <span>{staple.name}</span>
-                <span className="text-muted-foreground font-normal">{staple.price}</span>
+                <span className="text-muted-foreground font-normal">1 {staple.unit}</span>
               </Button>
             );
           })}
