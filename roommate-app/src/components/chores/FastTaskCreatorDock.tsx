@@ -62,7 +62,7 @@ const PRESET_CHORES = [
 ];
 
 export function FastTaskCreatorDock({
-  currentUserName = 'Sourav',
+  currentUserName = 'You',
   currentUserId,
   members = [],
   isSubmitting = false,
@@ -73,14 +73,7 @@ export function FastTaskCreatorDock({
   const [cadence, setCadence] = useState<ChoreFrequency>('daily');
   const [priority, setPriority] = useState<ChorePriority>('HIGH');
 
-  const defaultMembers =
-    members.length > 0
-      ? members
-      : [
-          { id: 'sarah', name: 'Sarah Lin' },
-          { id: 'leo', name: 'Leo Keller' },
-          { id: 'alex', name: 'Alex Chen' },
-        ];
+  const otherMembers = members.filter((m) => !currentUserId || m.id !== currentUserId);
 
   const handleSelectPreset = (text: string) => {
     setDescription(text);
@@ -96,9 +89,10 @@ export function FastTaskCreatorDock({
 
     if (selectedAssignee === 'YOU') {
       assignedId = currentUserId || null;
-      assignedName = `${currentUserName} (You)`;
+      assignedName =
+        currentUserName && currentUserName !== 'You' ? `${currentUserName} (You)` : 'You';
     } else if (selectedAssignee !== 'OPEN') {
-      const found = defaultMembers.find((m) => m.id === selectedAssignee);
+      const found = otherMembers.find((m) => m.id === selectedAssignee);
       if (found) {
         assignedId = found.id;
         assignedName = found.name;
@@ -122,22 +116,22 @@ export function FastTaskCreatorDock({
   };
 
   return (
-    <Card className="bg-card p-5 rounded-2xl border-border/70 shadow-xs flex flex-col gap-4">
+    <Card className="@container bg-card p-5 rounded-2xl border-border/70 shadow-xs flex flex-col gap-4">
       {/* Header */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/50 pb-3 space-y-0">
-        <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Pin className="w-4 h-4 stroke-[2.2]" />
+      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/50 pb-3 space-y-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+            <Pin className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </span>
-          <CardTitle className="font-display font-bold text-sm sm:text-base text-foreground">
-            Toss a Task on the Board
+          <CardTitle className="font-display font-bold text-sm sm:text-base text-foreground truncate">
+            <h2>Toss a Task on the Board</h2>
           </CardTitle>
         </div>
         <Badge
           variant="outline"
-          className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground bg-surface-container px-2 py-0.5 rounded-full border-border/40"
+          className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground bg-surface-container px-2 py-0.5 rounded-full border-border/40 shrink-0 font-mono"
         >
-          FAST 1-CLICK DOCK
+          1-CLICK DOCK
         </Badge>
       </CardHeader>
 
@@ -147,18 +141,29 @@ export function FastTaskCreatorDock({
           <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
             Quick Presets
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick task presets">
             {PRESET_CHORES.map((preset) => {
               const Icon = preset.icon;
+              const isSelected = description === preset.text;
               return (
                 <Button
                   key={preset.label}
                   type="button"
-                  variant="outline"
+                  aria-pressed={isSelected}
+                  variant={isSelected ? 'default' : 'outline'}
                   onClick={() => handleSelectPreset(preset.text)}
-                  className="px-3 min-h-[36px] rounded-full bg-surface-container-low hover:bg-surface-container text-foreground text-xs font-semibold border-border/50 transition-all cursor-pointer active:scale-95 shadow-2xs h-auto py-1.5 flex items-center gap-1.5"
+                  className={`px-3 min-h-[44px] rounded-full text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 shadow-2xs h-auto py-1.5 flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-surface-container-low hover:bg-surface-container text-foreground border-border/50'
+                  }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${preset.color} shrink-0`} />
+                  <Icon
+                    aria-hidden="true"
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isSelected ? 'text-primary-foreground' : preset.color
+                    }`}
+                  />
                   <span>{preset.label}</span>
                 </Button>
               );
@@ -177,11 +182,12 @@ export function FastTaskCreatorDock({
             </Label>
             <Input
               id="chore-dock-desc"
+              name="description"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g., Clean microwave, wipe coffee maker..."
-              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-surface-container-low focus:bg-card border-border text-foreground placeholder:text-muted-foreground text-xs sm:text-sm"
+              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-surface-container-low focus:bg-card border-border text-foreground placeholder:text-muted-foreground text-base sm:text-sm"
             />
           </div>
 
@@ -190,56 +196,58 @@ export function FastTaskCreatorDock({
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
               Assign To
             </span>
-            <div className="grid grid-cols-5 gap-1.5 text-center">
+            <div className="grid grid-cols-3 @sm:grid-cols-4 gap-1.5 text-center">
               {/* You */}
               <Button
                 type="button"
+                aria-pressed={selectedAssignee === 'YOU'}
                 variant={selectedAssignee === 'YOU' ? 'default' : 'outline'}
                 onClick={() => setSelectedAssignee('YOU')}
-                className={`p-1.5 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto ${
+                className={`p-1.5 min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto motion-safe:active:scale-95 ${
                   selectedAssignee === 'YOU'
                     ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                     : 'bg-surface-container-low hover:bg-surface-container text-foreground border-border/40'
                 }`}
               >
-                <div
+                <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
                     selectedAssignee === 'YOU'
-                      ? 'bg-white/20 text-white'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-primary text-primary-foreground'
                   }`}
                 >
-                  {currentUserName.slice(0, 2).toUpperCase()}
-                </div>
+                  {(currentUserName || 'YO').slice(0, 2).toUpperCase()}
+                </span>
                 <span className="text-[10px] leading-tight">You</span>
               </Button>
 
               {/* Other flatmates */}
-              {defaultMembers.map((member) => {
+              {otherMembers.map((member) => {
                 const isSelected = selectedAssignee === member.id;
                 const initials = member.name.slice(0, 2).toUpperCase();
                 return (
                   <Button
                     key={member.id}
                     type="button"
+                    aria-pressed={isSelected}
                     variant={isSelected ? 'default' : 'outline'}
                     onClick={() => setSelectedAssignee(member.id)}
-                    className={`p-1.5 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto ${
+                    className={`p-1.5 min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto motion-safe:active:scale-95 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                         : 'bg-surface-container-low hover:bg-surface-container text-foreground border-border/40'
                     }`}
                   >
-                    <div
+                    <span
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
                         isSelected
-                          ? 'bg-white/20 text-white'
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
                           : 'bg-secondary text-secondary-foreground'
                       }`}
                     >
                       {initials}
-                    </div>
-                    <span className="text-[10px] leading-tight truncate max-w-[48px]">
+                    </span>
+                    <span className="text-[10px] leading-tight truncate max-w-[56px]">
                       {member.name.split(' ')[0]}
                     </span>
                   </Button>
@@ -249,23 +257,24 @@ export function FastTaskCreatorDock({
               {/* Open / Any */}
               <Button
                 type="button"
+                aria-pressed={selectedAssignee === 'OPEN'}
                 variant={selectedAssignee === 'OPEN' ? 'default' : 'outline'}
                 onClick={() => setSelectedAssignee('OPEN')}
-                className={`p-1.5 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto ${
+                className={`p-1.5 min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer h-auto motion-safe:active:scale-95 ${
                   selectedAssignee === 'OPEN'
                     ? 'bg-primary text-primary-foreground shadow-xs font-bold'
                     : 'bg-surface-container-low hover:bg-surface-container text-foreground border-border/40'
                 }`}
               >
-                <div
+                <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center ${
                     selectedAssignee === 'OPEN'
-                      ? 'bg-white/20 text-white'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-surface-container text-muted-foreground'
                   }`}
                 >
-                  <Users className="w-3.5 h-3.5" />
-                </div>
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
                 <span className="text-[10px] leading-tight">Open</span>
               </Button>
             </div>
@@ -280,9 +289,10 @@ export function FastTaskCreatorDock({
               <div className="flex rounded-xl bg-surface-container p-1 gap-1 border border-border/50">
                 <Button
                   type="button"
+                  aria-pressed={cadence === 'daily'}
                   variant="ghost"
                   onClick={() => setCadence('daily')}
-                  className={`flex-1 min-h-[36px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
+                  className={`flex-1 min-h-[44px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
                     cadence === 'daily'
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -292,9 +302,10 @@ export function FastTaskCreatorDock({
                 </Button>
                 <Button
                   type="button"
+                  aria-pressed={cadence === 'weekly'}
                   variant="ghost"
                   onClick={() => setCadence('weekly')}
-                  className={`flex-1 min-h-[36px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
+                  className={`flex-1 min-h-[44px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
                     cadence === 'weekly'
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -312,9 +323,10 @@ export function FastTaskCreatorDock({
               <div className="flex rounded-xl bg-surface-container p-1 gap-1 border border-border/50">
                 <Button
                   type="button"
+                  aria-pressed={priority === 'MEDIUM'}
                   variant="ghost"
                   onClick={() => setPriority('MEDIUM')}
-                  className={`flex-1 min-h-[36px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
+                  className={`flex-1 min-h-[44px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 ${
                     priority === 'MEDIUM'
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -324,15 +336,17 @@ export function FastTaskCreatorDock({
                 </Button>
                 <Button
                   type="button"
+                  aria-pressed={priority === 'HIGH'}
                   variant={priority === 'HIGH' ? 'default' : 'ghost'}
                   onClick={() => setPriority('HIGH')}
-                  className={`flex-1 min-h-[36px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 flex items-center justify-center gap-1 ${
+                  className={`flex-1 min-h-[44px] text-center text-xs font-bold rounded-lg transition-all cursor-pointer h-auto py-1.5 flex items-center justify-center gap-1 ${
                     priority === 'HIGH'
                       ? 'bg-primary text-primary-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <Flame
+                    aria-hidden="true"
                     className={`w-3.5 h-3.5 shrink-0 ${
                       priority === 'HIGH'
                         ? 'text-primary-foreground fill-primary-foreground'
@@ -349,9 +363,9 @@ export function FastTaskCreatorDock({
           <Button
             type="submit"
             disabled={!description.trim() || isSubmitting}
-            className="w-full py-3 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed mt-1"
+            className="w-full py-3 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm shadow-xs border-b-2 border-primary-fixed-dim transition-all flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed mt-1"
           >
-            <Pin className="w-4 h-4 stroke-[2.2]" />
+            <Pin className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
             <span>Pin to Household Board</span>
           </Button>
         </form>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, Users } from 'lucide-react';
 import type { ChoreItem } from '@/types/choreTypes';
 import {
   Dialog,
@@ -11,28 +11,40 @@ import {
 } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { getInitials } from '@/utils/utils';
 
 interface SwapDutyModalProps {
   open: boolean;
   chore: ChoreItem | null;
+  members?: Array<{ id: string; name: string }>;
+  currentUserId?: string | null;
   onClose: () => void;
   onConfirmSwap: (chore: ChoreItem, targetFlatmateName: string) => void;
 }
 
-const SWAP_CANDIDATES = [
-  { name: 'Sarah Lin', initials: 'SL', role: 'Coffee Station' },
-  { name: 'Leo Keller', initials: 'LK', role: 'Entryway' },
-  { name: 'Alex Chen', initials: 'AC', role: 'Compost & Boxes' },
-];
-
-export function SwapDutyModal({ open, chore, onClose, onConfirmSwap }: SwapDutyModalProps) {
-  const [selectedTarget, setSelectedTarget] = useState('Sarah Lin');
+export function SwapDutyModal({
+  open,
+  chore,
+  members = [],
+  currentUserId,
+  onClose,
+  onConfirmSwap,
+}: SwapDutyModalProps) {
+  const candidates = members.filter(
+    (m) => m.id !== chore?.assignedToId && (!currentUserId || m.id !== currentUserId)
+  );
+  const [selectedTarget, setSelectedTarget] = useState<string>('');
+  const effectiveTarget =
+    selectedTarget && candidates.some((c) => c.name === selectedTarget)
+      ? selectedTarget
+      : candidates[0]?.name || '';
 
   if (!chore) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onConfirmSwap(chore, selectedTarget);
+    if (!effectiveTarget) return;
+    onConfirmSwap(chore, effectiveTarget);
     onClose();
   };
 
@@ -42,8 +54,8 @@ export function SwapDutyModal({ open, chore, onClose, onConfirmSwap }: SwapDutyM
         {/* Header */}
         <DialogHeader className="p-0 border-b border-border/50 pb-3 text-left">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <ArrowLeftRight className="w-4 h-4 stroke-[2.2]" />
+            <span className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+              <ArrowLeftRight className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
             </span>
             <div>
               <DialogTitle className="font-display font-bold text-base sm:text-lg text-foreground">
@@ -62,37 +74,45 @@ export function SwapDutyModal({ open, chore, onClose, onConfirmSwap }: SwapDutyM
           <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
             Select Flatmate to Swap With
           </span>
-          <div className="grid grid-cols-3 gap-2">
-            {SWAP_CANDIDATES.map((cand) => {
-              const isSelected = selectedTarget === cand.name;
-              return (
-                <Button
-                  key={cand.name}
-                  type="button"
-                  variant={isSelected ? 'default' : 'outline'}
-                  onClick={() => setSelectedTarget(cand.name)}
-                  className={`p-3 min-h-[72px] rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer h-auto ${
-                    isSelected
-                      ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
-                      : 'bg-surface-container-low hover:bg-surface-container border-border/50 text-foreground'
-                  }`}
-                >
-                  <Avatar className="w-8 h-8 shrink-0">
-                    <AvatarFallback
-                      className={`text-xs font-bold ${
-                        isSelected
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-surface-container text-muted-foreground'
-                      }`}
-                    >
-                      {cand.initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="text-xs truncate max-w-full">{cand.name}</span>
-                </Button>
-              );
-            })}
-          </div>
+          {candidates.length === 0 ? (
+            <div className="p-4 rounded-xl bg-surface-container-low border border-dashed border-border/60 text-center text-xs text-muted-foreground flex flex-col items-center gap-1.5">
+              <Users className="w-5 h-5 text-muted-foreground/60" aria-hidden="true" />
+              <span>Add other household members to propose a swap.</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {candidates.map((cand) => {
+                const isSelected = effectiveTarget === cand.name;
+                return (
+                  <Button
+                    key={cand.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    variant={isSelected ? 'default' : 'outline'}
+                    onClick={() => setSelectedTarget(cand.name)}
+                    className={`p-3 min-h-[72px] rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer h-auto motion-safe:active:scale-95 ${
+                      isSelected
+                        ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
+                        : 'bg-surface-container-low hover:bg-surface-container border-border/50 text-foreground'
+                    }`}
+                  >
+                    <Avatar className="w-8 h-8 shrink-0">
+                      <AvatarFallback
+                        className={`text-xs font-bold ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-surface-container text-muted-foreground'
+                        }`}
+                      >
+                        {getInitials(cand.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs truncate max-w-full">{cand.name}</span>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -107,8 +127,9 @@ export function SwapDutyModal({ open, chore, onClose, onConfirmSwap }: SwapDutyM
           </Button>
           <Button
             type="button"
+            disabled={!effectiveTarget}
             onClick={handleSubmit}
-            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs border-b-2 border-primary-fixed-dim transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50"
           >
             Send Request ⇄
           </Button>
