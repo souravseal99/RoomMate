@@ -257,11 +257,15 @@ export function Chores() {
 
   if (isLoading) {
     return (
-      <div className="w-full space-y-6 py-6 max-w-7xl mx-auto">
-        <div className="h-14 w-full rounded-2xl bg-surface-container animate-pulse" />
+      <div
+        aria-busy="true"
+        aria-label="Loading household chores"
+        className="w-full max-w-[1360px] mx-auto space-y-6 py-6"
+      >
+        <div className="h-14 w-full rounded-2xl bg-surface-container motion-safe:animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 h-96 rounded-2xl bg-surface-container animate-pulse" />
-          <div className="lg:col-span-4 h-96 rounded-2xl bg-surface-container animate-pulse" />
+          <div className="lg:col-span-8 h-96 rounded-2xl bg-surface-container motion-safe:animate-pulse" />
+          <div className="lg:col-span-4 h-96 rounded-2xl bg-surface-container motion-safe:animate-pulse" />
         </div>
       </div>
     );
@@ -269,18 +273,32 @@ export function Chores() {
 
   if (isError) {
     return (
-      <div className="w-full py-12 text-center space-y-3 max-w-md mx-auto">
-        <AlertCircle className="w-8 h-8 text-destructive mx-auto" />
-        <p className="text-destructive font-bold text-base">Failed to load household chores.</p>
-        <p className="text-muted-foreground text-xs">
+      <div
+        role="alert"
+        className="w-full py-12 text-center space-y-3 max-w-md mx-auto bg-card border border-border rounded-2xl p-6"
+      >
+        <AlertCircle className="w-8 h-8 text-destructive mx-auto" aria-hidden="true" />
+        <p className="text-destructive font-bold text-base font-display">
+          Failed to load household chores.
+        </p>
+        <p className="text-muted-foreground text-xs font-mono">
           Please verify your connection and try again.
         </p>
       </div>
     );
   }
 
+  const mappedMembers = householdMembers.map((m) => ({
+    id: m.userId || m.householdMemberId,
+    name: m.user?.name || 'Flatmate',
+  }));
+
   return (
-    <div className="w-full space-y-6 pb-28 animate-in fade-in duration-300">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {`Chores hub loaded. ${completedCount} of ${totalCount} duties completed. ${overdueChores.length} overdue.`}
+      </div>
+
       {/* 1. Header Sub-bar & Context Bar */}
       <ChoresSubHeader
         cycleRange={cycleRange}
@@ -326,16 +344,15 @@ export function Chores() {
           <FastTaskCreatorDock
             currentUserName={currentUserName}
             currentUserId={userId}
-            members={householdMembers.map((m) => ({
-              id: m.userId || m.householdMemberId,
-              name: m.user?.name || 'Flatmate',
-            }))}
+            members={mappedMembers}
             isSubmitting={createMutation.isPending}
             onPinTask={handlePinFastTask}
           />
 
           <FridgeMagnetStandings
             currentUserName={currentUserName}
+            currentUserId={userId}
+            members={mappedMembers}
             chores={chores}
             onOpenDutyCharter={() => setIsDutyCharterOpen(true)}
           />
@@ -348,20 +365,29 @@ export function Chores() {
         size="icon"
         onClick={() => setIsAddDialogOpen(true)}
         aria-label="Add new household chore"
-        className="fixed bottom-24 lg:bottom-8 right-4 sm:right-6 w-14 h-14 min-w-[56px] min-h-[56px] bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl shadow-xl flex items-center justify-center z-40 active:scale-95 transition-all cursor-pointer group"
+        className="fixed bottom-24 lg:bottom-8 right-4 sm:right-6 w-14 h-14 min-w-[56px] min-h-[56px] bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl shadow-xl flex items-center justify-center z-40 motion-safe:active:scale-95 transition-all cursor-pointer group"
       >
-        <Plus className="w-7 h-7 stroke-[2.5] group-hover:rotate-90 transition-transform duration-200" />
+        <Plus
+          className="w-7 h-7 stroke-[2.5] motion-safe:group-hover:rotate-90 transition-transform duration-200"
+          aria-hidden="true"
+        />
       </Button>
 
       {/* Interactive Modals */}
       <SwapDutyModal
         open={!!swapModalChore}
         chore={swapModalChore}
+        members={mappedMembers}
+        currentUserId={userId}
         onClose={() => setSwapModalChore(null)}
         onConfirmSwap={handleConfirmSwap}
       />
 
-      <DutyCharterModal open={isDutyCharterOpen} onClose={() => setIsDutyCharterOpen(false)} />
+      <DutyCharterModal
+        open={isDutyCharterOpen}
+        memberCount={householdMembers.length}
+        onClose={() => setIsDutyCharterOpen(false)}
+      />
 
       <AddChoreDialog
         open={isAddDialogOpen}

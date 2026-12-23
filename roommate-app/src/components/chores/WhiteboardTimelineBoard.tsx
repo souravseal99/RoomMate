@@ -73,7 +73,10 @@ export function WhiteboardTimelineBoard({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+            <span
+              className="w-2.5 h-2.5 rounded-full bg-primary motion-safe:animate-pulse"
+              aria-hidden="true"
+            />
             <h2 className="font-display font-bold text-base sm:text-lg text-foreground">
               Due Today
             </h2>
@@ -83,7 +86,7 @@ export function WhiteboardTimelineBoard({
           </div>
           <Badge
             variant="outline"
-            className="text-[11px] font-extrabold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border-primary/20"
+            className="text-[11px] font-extrabold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border-primary/25 font-mono tabular-nums"
           >
             {todayChores.filter((c) => !c.completed).length} PENDING
           </Badge>
@@ -114,8 +117,16 @@ export function WhiteboardTimelineBoard({
                     size="icon"
                     onClick={() => onToggleChore(chore)}
                     disabled={!enableChoreManagement}
-                    aria-label={`Mark ${chore.description} complete`}
-                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-90 shadow-2xs border ${
+                    aria-label={
+                      !enableChoreManagement
+                        ? `Only ${chore.assignedToName || 'the assignee'} or an admin can mark "${chore.description}"`
+                        : `Mark ${chore.description} ${chore.completed ? 'incomplete' : 'complete'}`
+                    }
+                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all shadow-2xs border ${
+                      enableChoreManagement
+                        ? 'cursor-pointer motion-safe:active:scale-90'
+                        : 'opacity-50 cursor-not-allowed'
+                    } ${
                       chore.completed
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : isSelf
@@ -125,6 +136,7 @@ export function WhiteboardTimelineBoard({
                   >
                     <Check
                       className={`w-5 h-5 stroke-[2.5] ${chore.completed ? '' : 'opacity-70'}`}
+                      aria-hidden="true"
                     />
                   </Button>
 
@@ -191,9 +203,12 @@ export function WhiteboardTimelineBoard({
                     variant="outline"
                     onClick={() => onRequestSwap(chore)}
                     disabled={!enableChoreManagement}
-                    className="px-3.5 min-h-[44px] rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border/60 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
+                    className="px-3.5 min-h-[44px] rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border/60 transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
                   >
-                    <ArrowLeftRight className="w-3.5 h-3.5 text-muted-foreground" />
+                    <ArrowLeftRight
+                      className="w-3.5 h-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <span>Request Swap</span>
                   </Button>
 
@@ -202,13 +217,13 @@ export function WhiteboardTimelineBoard({
                     variant={chore.completed ? 'outline' : 'default'}
                     onClick={() => onToggleChore(chore)}
                     disabled={!enableChoreManagement}
-                    className={`px-4 min-h-[44px] rounded-full font-bold text-xs transition-all cursor-pointer active:scale-95 shadow-xs flex items-center gap-1.5 ${
+                    className={`px-4 min-h-[44px] rounded-full font-bold text-xs transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs flex items-center gap-1.5 ${
                       chore.completed
                         ? 'bg-surface-container text-muted-foreground hover:bg-surface-container-high border-border/60'
-                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90 border-b-2 border-primary-fixed-dim'
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{chore.completed ? 'Undo' : 'Mark Done'}</span>
                   </Button>
 
@@ -218,11 +233,13 @@ export function WhiteboardTimelineBoard({
                     size="icon"
                     onClick={() => onDeleteChore(chore.choreId)}
                     disabled={!enableChoreManagement}
-                    title="Delete chore"
+                    title={
+                      enableChoreManagement ? 'Delete chore' : 'Only assignee or admin can delete'
+                    }
                     aria-label={`Delete ${chore.description}`}
-                    className="min-h-[44px] min-w-[44px] rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </Button>
                 </div>
               </Card>
@@ -243,7 +260,7 @@ export function WhiteboardTimelineBoard({
               Shared House Rota
             </span>
           </div>
-          <span className="text-[11px] font-semibold text-muted-foreground">
+          <span className="text-[11px] font-semibold text-muted-foreground font-mono tabular-nums">
             {upcomingChores.length} SCHEDULED
           </span>
         </div>
@@ -313,7 +330,7 @@ export function WhiteboardTimelineBoard({
                     variant="outline"
                     onClick={() => onRequestSwap(chore)}
                     disabled={!enableChoreManagement}
-                    className="px-3.5 min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface-container text-foreground font-semibold text-xs border-border/50 transition-colors cursor-pointer active:scale-95"
+                    className="px-3.5 min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface-container text-foreground font-semibold text-xs border-border/50 transition-colors cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Swap
                   </Button>
@@ -324,7 +341,7 @@ export function WhiteboardTimelineBoard({
                       variant="outline"
                       onClick={() => onTakeOverChore(chore)}
                       disabled={!enableChoreManagement}
-                      className="px-3.5 min-h-[44px] rounded-full bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 font-bold text-xs transition-colors cursor-pointer active:scale-95"
+                      className="px-3.5 min-h-[44px] rounded-full bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 font-bold text-xs transition-colors cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Take Over
                     </Button>
@@ -367,10 +384,13 @@ export function WhiteboardTimelineBoard({
                   size="icon"
                   onClick={() => onToggleChore(chore)}
                   disabled={!canManageChore(chore)}
+                  aria-label={`Reopen "${chore.description}"`}
                   title="Uncheck chore"
-                  className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 p-0"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer motion-safe:active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed p-0 hover:bg-surface-container"
                 >
-                  <Check className="w-4 h-4 stroke-[3]" />
+                  <span className="w-8 h-8 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center shadow-xs">
+                    <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
+                  </span>
                 </Button>
 
                 <div className="flex flex-col min-w-0">
