@@ -99,16 +99,22 @@ export function CommunalPantryShelf({
   }, [items, searchQuery, filterTab, sortOption]);
 
   return (
-    <Card className="bg-card rounded-2xl border-border/80 shadow-xs overflow-hidden flex flex-col select-none">
+    <Card className="bg-card rounded-2xl border-border/80 shadow-xs overflow-hidden flex flex-col">
+      <h2 className="sr-only">Communal Pantry Shelf</h2>
       {/* View Controls Bar */}
       <div className="p-4 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-low/40">
         {/* Segmented Filter Tabs */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-border/50 text-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0">
+        <div
+          role="group"
+          aria-label="Filter pantry items by stock level"
+          className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-border/50 text-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0"
+        >
           <Button
             type="button"
             variant="ghost"
+            aria-pressed={filterTab === 'all'}
             onClick={() => setFilterTab('all')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold transition-all cursor-pointer h-auto py-2 ${
+            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'all'
                 ? 'bg-card text-foreground shadow-2xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -119,10 +125,11 @@ export function CommunalPantryShelf({
           <Button
             type="button"
             variant="ghost"
+            aria-pressed={filterTab === 'low'}
             onClick={() => setFilterTab('low')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold transition-all cursor-pointer h-auto py-2 ${
+            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'low'
-                ? 'bg-amber-500 text-white shadow-2xs hover:bg-amber-600'
+                ? 'bg-amber-100 text-amber-950 border border-amber-500/35 shadow-2xs hover:bg-amber-200/80 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -131,8 +138,9 @@ export function CommunalPantryShelf({
           <Button
             type="button"
             variant="ghost"
+            aria-pressed={filterTab === 'out'}
             onClick={() => setFilterTab('out')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold transition-all cursor-pointer h-auto py-2 ${
+            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'out'
                 ? 'bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90'
                 : 'text-muted-foreground hover:text-foreground'
@@ -144,40 +152,58 @@ export function CommunalPantryShelf({
 
         {/* Search & Sort Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
-          <div className="relative flex-1 sm:w-56">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <search className="relative flex-1 sm:w-56">
+            <label htmlFor="pantry-search" className="sr-only">
+              Search pantry items
+            </label>
+            <Search
+              className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
             <Input
-              type="text"
+              id="pantry-search"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search pantry items..."
-              className="w-full pl-9 pr-3 min-h-[44px] rounded-xl border border-border text-xs bg-card text-foreground placeholder:text-muted-foreground"
+              className="w-full pl-9 pr-3 min-h-[44px] rounded-xl border border-border text-base sm:text-xs bg-card text-foreground placeholder:text-muted-foreground"
             />
-          </div>
+          </search>
 
-          <select
-            value={sortOption}
-            onChange={(e) => setSortOption(e.target.value as SortOption)}
-            aria-label="Sort pantry items"
-            className="px-3 py-2 min-h-[44px] rounded-xl border border-border text-xs bg-card text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary transition-colors cursor-pointer"
-          >
-            <option value="urgency">Sort: Urgency</option>
-            <option value="name">Sort: Name (A-Z)</option>
-            <option value="recent">Sort: Recently Updated</option>
-          </select>
+          <div>
+            <label htmlFor="pantry-sort" className="sr-only">
+              Sort pantry items
+            </label>
+            <select
+              id="pantry-sort"
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value as SortOption)}
+              className="w-full px-3 py-2 min-h-[44px] rounded-xl border border-border text-base sm:text-xs bg-card text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-primary motion-safe:transition-colors cursor-pointer"
+            >
+              <option value="urgency">Sort: Urgency</option>
+              <option value="name">Sort: Name (A-Z)</option>
+              <option value="recent">Sort: Recently Updated</option>
+            </select>
+          </div>
         </div>
       </div>
 
       {/* Hairline Divided Pantry Shelf List */}
       <div className="divide-y divide-border/60">
         {isLoading ? (
-          <div className="p-12 text-center text-muted-foreground text-sm space-y-2">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p>Loading communal pantry...</p>
+          <div role="status" className="p-12 text-center text-muted-foreground text-sm space-y-2">
+            <div
+              className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full motion-safe:animate-spin mx-auto"
+              aria-hidden="true"
+            />
+            <p>Loading communal pantry…</p>
           </div>
         ) : filteredAndSortedItems.length === 0 ? (
           <div className="p-10 text-center space-y-3 bg-surface-container-low/20">
-            <PackageOpen className="w-10 h-10 text-muted-foreground/60 mx-auto" />
+            <PackageOpen
+              className="w-10 h-10 text-muted-foreground/60 mx-auto"
+              aria-hidden="true"
+            />
             <p className="text-sm font-bold text-foreground">
               {searchQuery || filterTab !== 'all'
                 ? 'No matching supplies found'
@@ -192,9 +218,9 @@ export function CommunalPantryShelf({
               <Button
                 type="button"
                 onClick={onAddNewItem}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-xs motion-safe:transition-all cursor-pointer motion-safe:active:scale-95"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add First Supply</span>
               </Button>
             )}
@@ -213,7 +239,7 @@ export function CommunalPantryShelf({
             return (
               <div
                 key={item.inventoryItemId}
-                className={`p-4 hover:bg-surface-container-low/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`p-4 hover:bg-surface-container-low/40 motion-safe:transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isOut ? 'bg-destructive/5' : ''
                 }`}
               >
@@ -224,9 +250,10 @@ export function CommunalPantryShelf({
                       isOut
                         ? 'bg-destructive/10 text-destructive border-destructive/20'
                         : isLow
-                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
-                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                          ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20'
+                          : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20'
                     }`}
+                    aria-hidden="true"
                   >
                     <Package className="w-5 h-5 stroke-[2.2]" />
                   </div>
@@ -240,21 +267,21 @@ export function CommunalPantryShelf({
                       {isOut ? (
                         <Badge
                           variant="destructive"
-                          className="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                          className="px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums"
                         >
                           Out of Stock (0 remaining)
                         </Badge>
                       ) : isLow ? (
                         <Badge
                           variant="outline"
-                          className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20 text-[11px] font-semibold"
+                          className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25 text-[11px] font-semibold tabular-nums"
                         >
                           Running Low ({item.quantity} left · Min {item.lowThreshold})
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-semibold"
+                          className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 text-[11px] font-semibold tabular-nums"
                         >
                           In Stock ({item.quantity} left · Min {item.lowThreshold})
                         </Badge>
@@ -263,22 +290,32 @@ export function CommunalPantryShelf({
 
                     {/* Gauge Progress Bar */}
                     <div className="mt-1.5 flex items-center gap-2.5 max-w-xs">
-                      <div className="flex-1 h-2 rounded-full bg-surface-container overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-label={`${item.name} stock level`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={gaugePercent}
+                        className="flex-1 h-2 rounded-full bg-surface-container overflow-hidden"
+                      >
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            isOut ? 'bg-destructive w-0' : isLow ? 'bg-amber-500' : 'bg-emerald-500'
+                          className={`h-full rounded-full motion-safe:transition-all motion-safe:duration-300 ${
+                            isOut ? 'bg-destructive' : isLow ? 'bg-amber-500' : 'bg-emerald-500'
                           }`}
                           style={{ width: `${gaugePercent}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-muted-foreground font-medium shrink-0">
+                      <span className="text-[11px] text-muted-foreground font-medium shrink-0 tabular-nums">
                         {gaugePercent}% left
                       </span>
                     </div>
 
                     {/* Metadata: Last Restocked / Updated */}
                     <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-muted-foreground/70" />
+                      <History
+                        className="w-3.5 h-3.5 text-muted-foreground/70"
+                        aria-hidden="true"
+                      />
                       <span>Updated {formatRelativeTime(item.updatedAt || item.lastUpdated)}</span>
                     </p>
                   </div>
@@ -294,12 +331,15 @@ export function CommunalPantryShelf({
                       disabled={item.quantity === 0}
                       onClick={() => onUpdateQuantity(item, -1)}
                       aria-label={`Decrease ${item.name} quantity`}
-                      className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-none flex items-center justify-center text-muted-foreground hover:bg-surface-container hover:text-foreground active:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-none flex items-center justify-center text-muted-foreground hover:bg-surface-container hover:text-foreground active:bg-surface-container-high motion-safe:transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      <Minus className="w-4 h-4 stroke-[2.5]" />
+                      <Minus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
                     </Button>
 
-                    <span className="w-9 text-center text-xs sm:text-sm font-bold text-foreground select-none">
+                    <span
+                      aria-label={`${item.name} quantity: ${item.quantity}`}
+                      className="w-9 text-center text-xs sm:text-sm font-bold text-foreground tabular-nums select-none"
+                    >
                       {item.quantity}
                     </span>
 
@@ -309,9 +349,9 @@ export function CommunalPantryShelf({
                       size="icon"
                       onClick={() => onUpdateQuantity(item, 1)}
                       aria-label={`Increase ${item.name} quantity`}
-                      className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-none flex items-center justify-center text-muted-foreground hover:bg-surface-container hover:text-foreground active:bg-surface-container-high transition-colors cursor-pointer"
+                      className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-none flex items-center justify-center text-muted-foreground hover:bg-surface-container hover:text-foreground active:bg-surface-container-high motion-safe:transition-colors cursor-pointer"
                     >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                      <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
                     </Button>
                   </div>
 
@@ -322,9 +362,9 @@ export function CommunalPantryShelf({
                     onClick={() => onAddToCart(item)}
                     title="Add to shopping cart"
                     aria-label={`Add ${item.name} to shopping cart`}
-                    className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-xl text-primary bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                    className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-xl text-primary bg-primary/10 hover:bg-primary/20 flex items-center justify-center motion-safe:transition-colors cursor-pointer motion-safe:active:scale-95"
                   >
-                    <ShoppingCart className="w-4 h-4 stroke-[2.2]" />
+                    <ShoppingCart className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
                   </Button>
 
                   <Button
@@ -334,9 +374,9 @@ export function CommunalPantryShelf({
                     onClick={() => onEditItem(item)}
                     title="Edit supply details"
                     aria-label={`Edit ${item.name}`}
-                    className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:bg-surface-container flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:bg-surface-container flex items-center justify-center motion-safe:transition-colors cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5" />
+                    <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -347,7 +387,10 @@ export function CommunalPantryShelf({
 
       {/* Subtle Domestic Memo Banner */}
       <div className="p-3.5 bg-surface-container-low border-t border-border/60 flex items-center gap-2 text-xs text-muted-foreground">
-        <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+        <Lightbulb
+          className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
+          aria-hidden="true"
+        />
         <span>
           <strong className="text-foreground font-semibold">Pantry Protocol:</strong> Tapping{' '}
           <code className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[11px] text-foreground">
