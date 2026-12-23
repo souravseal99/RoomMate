@@ -107,15 +107,15 @@ export function QuickSettleModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-sm p-6">
-        <DialogHeader className="border-b border-border/40 pb-3">
+      <DialogContent className="bg-card text-foreground border-border max-w-sm p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="border-b border-border/40 pb-3 min-w-0">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-primary" />
-            Settle Up Balance
+            <CreditCard className="w-5 h-5 text-primary shrink-0" />
+            <span>Settle Up Balance</span>
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleConfirm} className="space-y-4 pt-1">
+        <form onSubmit={handleConfirm} className="min-w-0 w-full space-y-4 pt-1">
           {/* Transfer Visual Direction */}
           <div className="p-3.5 bg-surface-container rounded-xl flex items-center justify-between border border-border/60">
             <div className="text-center flex-1">
@@ -146,7 +146,10 @@ export function QuickSettleModal({
               >
                 <SelectValue placeholder="Select roommate to pay" />
               </SelectTrigger>
-              <SelectContent className="bg-card border-border">
+              <SelectContent
+                position="popper"
+                className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+              >
                 {householdMembers
                   .filter((m) => (m.userId || m.householdMemberId) !== currentUserId)
                   .map((member) => {

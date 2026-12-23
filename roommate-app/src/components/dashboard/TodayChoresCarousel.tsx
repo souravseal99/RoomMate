@@ -27,7 +27,7 @@ export default function TodayChoresCarousel({ chores }: Props) {
       </div>
 
       {chores && chores.length > 0 ? (
-        <div className="flex gap-3.5 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar">
+        <div className="flex gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {chores.map((chore) => {
             const isCompleted = chore.status === 'COMPLETED';
 

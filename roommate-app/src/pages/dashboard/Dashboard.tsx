@@ -215,7 +215,7 @@ export function Dashboard() {
       {/* 3. Balanced 2-Column Main Grid (7 Cols Left / 5 Cols Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start w-full">
         {/* Left Operational Wing (7 Cols on desktop) */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 min-w-0 space-y-4">
           {/* Active House Ledger & Monospace Tabular Readout */}
           <OdometerBalanceCard
             expensesAmount={currentMemberBalance}
@@ -232,7 +232,7 @@ export function Dashboard() {
         </div>
 
         {/* Right Communal Wing (5 Cols on desktop) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           {/* Duty Stamp Card & Rotation with 10-Day Streak */}
           <DutyStampPunchcard urgentChore={nextChore} />
 

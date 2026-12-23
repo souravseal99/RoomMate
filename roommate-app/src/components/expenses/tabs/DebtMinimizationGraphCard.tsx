@@ -24,7 +24,7 @@ export function DebtMinimizationGraphCard({
   const optimalHops = settlements.length;
 
   return (
-    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border space-y-4">
+    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
       <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/40 space-y-0">
         <div className="flex flex-wrap items-center gap-2.5">
           <CardTitle className="font-display font-extrabold text-lg text-foreground">

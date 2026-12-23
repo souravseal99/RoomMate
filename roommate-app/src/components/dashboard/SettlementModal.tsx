@@ -72,18 +72,18 @@ export function SettlementModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md w-full bg-card text-foreground rounded-2xl p-6 border-border shadow-2xl">
+      <DialogContent className="max-w-md w-full bg-card text-foreground rounded-2xl p-6 border-border shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         {/* Header */}
-        <DialogHeader className="space-y-1.5 pb-2 border-b border-border/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+        <DialogHeader className="space-y-1.5 pb-2 border-b border-border/60 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
               <Banknote className="w-5 h-5 stroke-[2.2]" />
             </div>
-            <div>
-              <DialogTitle className="font-bold text-base text-foreground tracking-tight">
+            <div className="min-w-0">
+              <DialogTitle className="font-bold text-base text-foreground tracking-tight truncate">
                 Settle with {recipientName}
               </DialogTitle>
-              <DialogDescription className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
+              <DialogDescription className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider truncate">
                 Direct Household Transfer
               </DialogDescription>
             </div>
@@ -91,7 +91,7 @@ export function SettlementModal({
         </DialogHeader>
 
         {/* Transfer Breakdown Card */}
-        <Card className="rounded-xl bg-surface-container border-border/80 shadow-none">
+        <Card className="rounded-xl bg-surface-container border-border/80 shadow-none p-0 gap-0 min-w-0">
           <CardContent className="p-4 space-y-3">
             <div className="flex justify-between items-center text-xs">
               <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase font-mono">
@@ -146,7 +146,7 @@ export function SettlementModal({
             className="flex-1 min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {createSettlementMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
             ) : null}
             <span>Confirm Transfer ${amount.toFixed(2)}</span>
           </Button>

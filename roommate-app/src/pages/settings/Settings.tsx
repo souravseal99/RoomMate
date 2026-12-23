@@ -137,7 +137,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-6 pb-28 animate-in fade-in duration-300">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Header Hero Card */}
       <Card className="rounded-3xl p-6 sm:p-8 bg-card border-border shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-1.5 min-w-0">
@@ -170,9 +170,9 @@ export default function Settings() {
       {/* 2. Bento Grid Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Appearance, Notifications & House Charter (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
+        <div className="lg:col-span-7 min-w-0 flex flex-col gap-6">
           {/* Section 1: Appearance & Theme Engine */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Palette className="w-4 h-4 stroke-[2.2]" />
@@ -225,7 +225,7 @@ export default function Settings() {
           </Card>
 
           {/* Section 2: Notification Channels */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Bell className="w-4 h-4 stroke-[2.2]" />
@@ -317,7 +317,7 @@ export default function Settings() {
           </Card>
 
           {/* Section 6: House Charter & Co-Living Etiquette */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <BookOpen className="w-4 h-4 stroke-[2.2]" />
@@ -357,9 +357,9 @@ export default function Settings() {
         </div>
 
         {/* Right Column: Currency Localization, Data Export & Diagnostics (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
+        <div className="lg:col-span-5 min-w-0 flex flex-col gap-6">
           {/* Section 3: Regional & Financial Localization */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Globe className="w-4 h-4 stroke-[2.2]" />
@@ -372,19 +372,22 @@ export default function Settings() {
               </div>
             </div>
 
-            <div className="space-y-4 pt-1">
-              <div className="space-y-1.5">
+            <div className="space-y-4 pt-1 min-w-0">
+              <div className="space-y-1.5 min-w-0">
                 <Label className="text-xs font-bold text-foreground">Display Currency</Label>
                 <Select
                   value={preferences.currency}
                   onValueChange={(val) => handleUpdatePreference('currency', val)}
                 >
-                  <SelectTrigger className="min-h-[44px] bg-surface-container border-border rounded-xl text-xs">
+                  <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
                     <SelectValue placeholder="Select currency" />
                   </SelectTrigger>
-                  <SelectContent className="bg-card border-border rounded-xl">
+                  <SelectContent
+                    position="popper"
+                    className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                  >
                     {CURRENCY_OPTIONS.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
+                      <SelectItem key={c.code} value={c.code} className="text-xs cursor-pointer">
                         {c.label}
                       </SelectItem>
                     ))}
@@ -392,34 +395,48 @@ export default function Settings() {
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <Label className="text-xs font-bold text-foreground">Date Format</Label>
                 <Select
                   value={preferences.dateFormat}
                   onValueChange={(val) => handleUpdatePreference('dateFormat', val)}
                 >
-                  <SelectTrigger className="min-h-[44px] bg-surface-container border-border rounded-xl text-xs">
+                  <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
                     <SelectValue placeholder="Select date format" />
                   </SelectTrigger>
-                  <SelectContent className="bg-card border-border rounded-xl">
-                    <SelectItem value="MM/DD/YYYY">MM/DD/YYYY (e.g. 11/18/2026)</SelectItem>
-                    <SelectItem value="DD/MM/YYYY">DD/MM/YYYY (e.g. 18/11/2026)</SelectItem>
+                  <SelectContent
+                    position="popper"
+                    className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                  >
+                    <SelectItem value="MM/DD/YYYY" className="text-xs cursor-pointer">
+                      MM/DD/YYYY (e.g. 11/18/2026)
+                    </SelectItem>
+                    <SelectItem value="DD/MM/YYYY" className="text-xs cursor-pointer">
+                      DD/MM/YYYY (e.g. 18/11/2026)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <Label className="text-xs font-bold text-foreground">Pantry Units</Label>
                 <Select
                   value={preferences.measurementUnit}
                   onValueChange={(val) => handleUpdatePreference('measurementUnit', val)}
                 >
-                  <SelectTrigger className="min-h-[44px] bg-surface-container border-border rounded-xl text-xs">
+                  <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
                     <SelectValue placeholder="Select units" />
                   </SelectTrigger>
-                  <SelectContent className="bg-card border-border rounded-xl">
-                    <SelectItem value="Metric">Metric (kg, L, pack)</SelectItem>
-                    <SelectItem value="Imperial">Imperial (lbs, gal, oz)</SelectItem>
+                  <SelectContent
+                    position="popper"
+                    className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                  >
+                    <SelectItem value="Metric" className="text-xs cursor-pointer">
+                      Metric (kg, L, pack)
+                    </SelectItem>
+                    <SelectItem value="Imperial" className="text-xs cursor-pointer">
+                      Imperial (lbs, gal, oz)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -427,7 +444,7 @@ export default function Settings() {
           </Card>
 
           {/* Section 4: Data Export & Ledger Portability */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Download className="w-4 h-4 stroke-[2.2]" />
@@ -473,7 +490,7 @@ export default function Settings() {
           </Card>
 
           {/* Section 5: System Diagnostics & Cache Troubleshooting */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center justify-between border-b border-border/50 pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">

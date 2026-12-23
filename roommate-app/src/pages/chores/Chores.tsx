@@ -324,7 +324,7 @@ export function Chores() {
       {/* 4. Bento Core Grid: 2-Column Split (66% Left / 34% Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Chronological Timeline Board (8 cols desktop) */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
+        <div className="lg:col-span-8 min-w-0 flex flex-col gap-6">
           <WhiteboardTimelineBoard
             todayChores={filteredTodayChores}
             upcomingChores={filteredUpcomingChores}
@@ -340,7 +340,7 @@ export function Chores() {
         </div>
 
         {/* Right Column: Fast Task Creation & Fridge Standings (4 cols desktop) */}
-        <div className="lg:col-span-4 flex flex-col gap-6">
+        <div className="lg:col-span-4 min-w-0 flex flex-col gap-6">
           <FastTaskCreatorDock
             currentUserName={currentUserName}
             currentUserId={userId}

@@ -84,7 +84,7 @@ export function PairwiseBalanceMatrixTable({
   }, [householdMembers, balances, currentUserId]);
 
   return (
-    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border space-y-4">
+    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
       <CardHeader className="p-0 flex flex-row items-center justify-between pb-2 border-b border-border/40 space-y-0">
         <div>
           <CardTitle

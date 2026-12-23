@@ -208,8 +208,8 @@ RoomMate Domestic Ledger
       {/* View Slip Modal */}
       {selectedReceipt && (
         <Dialog open={!!selectedReceipt} onOpenChange={(open) => !open && setSelectedReceipt(null)}>
-          <DialogContent className="bg-card rounded-2xl max-w-md w-full p-6 border-border shadow-xl space-y-4">
-            <DialogHeader className="pb-2 border-b border-border/40 text-left">
+          <DialogContent className="bg-card rounded-2xl max-w-md w-full p-6 border-border shadow-xl space-y-4 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+            <DialogHeader className="pb-2 border-b border-border/40 text-left min-w-0">
               <DialogTitle className="font-bold text-base text-foreground">
                 Digital Slip: {selectedReceipt.merchant}
               </DialogTitle>

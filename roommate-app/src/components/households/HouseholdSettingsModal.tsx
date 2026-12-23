@@ -20,6 +20,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { updateHouseholdSchema, type UpdateHouseholdInput } from '@/schemas/householdSchemas';
 import { useUpdateHouseholdMutation } from '@/hooks/queries/useHouseholdQueries';
 import { useToast } from '@/hooks/use-toast';
@@ -96,11 +103,11 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border border-border max-w-lg p-0 overflow-hidden shadow-xl rounded-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="p-6 bg-surface-container border-b border-border/60">
+      <DialogContent className="bg-card text-foreground border border-border max-w-lg p-0 flex flex-col gap-0 shadow-xl rounded-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="p-6 bg-surface-container border-b border-border/60 min-w-0">
           <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Edit3 className="w-5 h-5 text-primary" />
-            Space Settings &amp; Living Vitals
+            <Edit3 className="w-5 h-5 text-primary shrink-0" />
+            <span>Space Settings &amp; Living Vitals</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
             Update your flat display name, apartment unit, Wi-Fi credentials, and schedules.
@@ -108,14 +115,14 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-4 min-w-0 w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
               {/* Household Name */}
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
+                  <FormItem className="sm:col-span-2 min-w-0">
                     <FormLabel className="text-xs font-bold text-foreground">
                       Household Display Name
                     </FormLabel>
@@ -137,14 +144,14 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                 control={form.control}
                 name="settings.unitOrApt"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="min-w-0">
                     <FormLabel className="text-xs font-bold text-foreground">
                       Unit / Apartment #
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="e.g. Unit 4B"
-                        className="bg-surface border-border text-foreground font-medium min-h-[44px] rounded-xl"
+                        className="w-full bg-surface border-border text-foreground font-medium min-h-[44px] rounded-xl text-base sm:text-sm"
                         disabled={updateMutation.isPending}
                         {...field}
                       />
@@ -158,24 +165,35 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                 control={form.control}
                 name="settings.targetRoommates"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="min-w-0">
                     <FormLabel className="text-xs font-bold text-foreground">
                       Target Capacity
                     </FormLabel>
-                    <FormControl>
-                      <select
-                        className="w-full min-h-[44px] px-3 bg-surface border border-border text-foreground text-xs rounded-xl cursor-pointer focus:ring-1 focus:ring-primary"
-                        value={field.value ?? 4}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                        disabled={updateMutation.isPending}
+                    <Select
+                      value={String(field.value ?? 4)}
+                      onValueChange={(val) => field.onChange(Number(val))}
+                      disabled={updateMutation.isPending}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-xl cursor-pointer">
+                          <SelectValue placeholder="Select capacity" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent
+                        position="popper"
+                        className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                       >
                         {[2, 3, 4, 5, 6, 7, 8, 10].map((num) => (
-                          <option key={num} value={num}>
+                          <SelectItem
+                            key={num}
+                            value={String(num)}
+                            className="text-xs cursor-pointer"
+                          >
                             {num} Roommate Slots
-                          </option>
+                          </SelectItem>
                         ))}
-                      </select>
-                    </FormControl>
+                      </SelectContent>
+                    </Select>
                   </FormItem>
                 )}
               />
@@ -185,26 +203,47 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                 control={form.control}
                 name="settings.billingCycleDay"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="min-w-0">
                     <FormLabel className="text-xs font-bold text-foreground">
                       Billing Rollover Day
                     </FormLabel>
-                    <FormControl>
-                      <select
-                        className="w-full min-h-[44px] px-3 bg-surface border border-border text-foreground text-xs rounded-xl cursor-pointer focus:ring-1 focus:ring-primary"
-                        value={field.value ?? 1}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                        disabled={updateMutation.isPending}
+                    <Select
+                      value={String(field.value ?? 1)}
+                      onValueChange={(val) => field.onChange(Number(val))}
+                      disabled={updateMutation.isPending}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-xl cursor-pointer">
+                          <SelectValue placeholder="Select billing day" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent
+                        position="popper"
+                        className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                       >
-                        <option value={1}>1st of Month (Standard)</option>
-                        <option value={5}>5th of Month</option>
-                        <option value={10}>10th of Month</option>
-                        <option value={15}>15th of Month</option>
-                        <option value={20}>20th of Month</option>
-                        <option value={25}>25th of Month</option>
-                        <option value={28}>28th of Month</option>
-                      </select>
-                    </FormControl>
+                        <SelectItem value="1" className="text-xs cursor-pointer">
+                          1st of Month (Standard)
+                        </SelectItem>
+                        <SelectItem value="5" className="text-xs cursor-pointer">
+                          5th of Month
+                        </SelectItem>
+                        <SelectItem value="10" className="text-xs cursor-pointer">
+                          10th of Month
+                        </SelectItem>
+                        <SelectItem value="15" className="text-xs cursor-pointer">
+                          15th of Month
+                        </SelectItem>
+                        <SelectItem value="20" className="text-xs cursor-pointer">
+                          20th of Month
+                        </SelectItem>
+                        <SelectItem value="25" className="text-xs cursor-pointer">
+                          25th of Month
+                        </SelectItem>
+                        <SelectItem value="28" className="text-xs cursor-pointer">
+                          28th of Month
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   </FormItem>
                 )}
               />
@@ -214,16 +253,23 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                 control={form.control}
                 name="settings.trashDay"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="min-w-0">
                     <FormLabel className="text-xs font-bold text-foreground">
                       Trash Pickup Night
                     </FormLabel>
-                    <FormControl>
-                      <select
-                        className="w-full min-h-[44px] px-3 bg-surface border border-border text-foreground text-xs rounded-xl cursor-pointer focus:ring-1 focus:ring-primary"
-                        value={field.value ?? 'Wednesday'}
-                        onChange={(e) => field.onChange(e.target.value)}
-                        disabled={updateMutation.isPending}
+                    <Select
+                      value={field.value ?? 'Wednesday'}
+                      onValueChange={field.onChange}
+                      disabled={updateMutation.isPending}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-xl cursor-pointer">
+                          <SelectValue placeholder="Select trash night" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent
+                        position="popper"
+                        className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                       >
                         {[
                           'Sunday',
@@ -234,12 +280,12 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                           'Friday',
                           'Saturday',
                         ].map((day) => (
-                          <option key={day} value={day}>
+                          <SelectItem key={day} value={day} className="text-xs cursor-pointer">
                             {day} Night
-                          </option>
+                          </SelectItem>
                         ))}
-                      </select>
-                    </FormControl>
+                      </SelectContent>
+                    </Select>
                   </FormItem>
                 )}
               />

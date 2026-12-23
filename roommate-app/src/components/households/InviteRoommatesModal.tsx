@@ -89,7 +89,7 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto rounded-2xl">
+      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-2xl">
         <span className="sr-only" role="status" aria-live="polite">
           {copiedCode
             ? 'Invite code copied to clipboard'
@@ -97,9 +97,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
               ? 'Invite link copied to clipboard'
               : ''}
         </span>
-        <DialogHeader className="border-b border-border/40 pb-3">
+        <DialogHeader className="border-b border-border/40 pb-3 min-w-0">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-primary" />
+            <UserPlus className="w-5 h-5 text-primary shrink-0" />
             <span>Invite Roommates</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
@@ -108,9 +108,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 pt-2">
+        <div className="space-y-5 pt-2 min-w-0">
           {/* QR Code Section */}
-          <Card className="bg-surface-container rounded-2xl p-5 border-border/70 flex flex-col items-center justify-center text-center space-y-3">
+          <Card className="bg-surface-container rounded-2xl p-5 gap-0 border-border/70 flex flex-col items-center justify-center text-center">
             <CardContent className="p-0 flex flex-col items-center justify-center text-center space-y-3 w-full">
               <div className="flex items-center justify-between w-full">
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5 font-mono">
@@ -145,8 +145,8 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-mono block text-left">
                   8-Character Invite Code
                 </span>
-                <div className="p-3 bg-surface-container-high rounded-xl border border-border/80 flex items-center justify-between">
-                  <span className="text-2xl sm:text-3xl font-extrabold tracking-widest font-mono text-primary select-all pl-2">
+                <div className="p-3 bg-surface-container-high rounded-xl border border-border/80 flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-2xl sm:text-3xl font-extrabold tracking-widest font-mono text-primary select-all pl-2 truncate min-w-0">
                     {inviteCode}
                   </span>
                   <Button

@@ -212,7 +212,7 @@ export default function Inventory() {
           {/* 3. 2-Column Co-Living Split (65% Pantry / 35% Shared Cart) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column: Communal Pantry Shelf (8 cols on desktop) */}
-            <div className="lg:col-span-8 flex flex-col gap-6">
+            <div className="lg:col-span-8 min-w-0 flex flex-col gap-6">
               {isInventoryLoading ? (
                 <InventoryPantrySkeleton />
               ) : (
@@ -228,7 +228,7 @@ export default function Inventory() {
             </div>
 
             {/* Right Column: In-Store Shopping Checklist (4 cols on desktop) */}
-            <div ref={shoppingCardRef} className="lg:col-span-4 flex flex-col gap-6">
+            <div ref={shoppingCardRef} className="lg:col-span-4 min-w-0 flex flex-col gap-6">
               {isCartLoading ? (
                 <InventoryShoppingSkeleton />
               ) : (

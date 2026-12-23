@@ -665,7 +665,7 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
         open={!!choreToUnstamp}
         onOpenChange={(open) => !open && setChoreToUnstamp(null)}
       >
-        <AlertDialogContent className="bg-card text-foreground border-border max-w-md rounded-2xl shadow-2xl p-6">
+        <AlertDialogContent className="bg-card text-foreground border-border max-w-md rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display font-bold text-base flex items-center gap-2">
               <RotateCcw className="w-4 h-4 text-primary" />
