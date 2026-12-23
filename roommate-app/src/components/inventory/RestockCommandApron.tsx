@@ -67,7 +67,7 @@ export function RestockCommandApron({
 
   return (
     <section className="w-full" aria-label="Restock summary and quick staples">
-      <Card className="rounded-2xl border-primary/20 bg-gradient-to-r from-primary/10 via-card to-card p-4 sm:p-5 shadow-xs motion-safe:transition-all">
+      <Card className="rounded-2xl border-primary/20 bg-gradient-to-r from-primary/10 via-card to-card p-4 sm:p-5 gap-0 shadow-xs motion-safe:transition-all">
         {/* Top Split: Alert & Primary Sync Command */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-border/50">
           <div className="flex items-center gap-3.5">
@@ -137,7 +137,7 @@ export function RestockCommandApron({
         </div>
 
         {/* Quick-Pick Staples Strip */}
-        <div className="pt-3.5 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs">
+        <div className="pt-4 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-muted-foreground uppercase text-[11px] shrink-0 mr-1 flex items-center gap-1 tracking-wider">
             <Zap className="w-3.5 h-3.5 text-primary fill-primary" aria-hidden="true" /> Quick-Pick
             Staples:

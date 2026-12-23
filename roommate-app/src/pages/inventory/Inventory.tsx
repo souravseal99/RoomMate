@@ -171,7 +171,7 @@ export default function Inventory() {
   };
 
   return (
-    <div className="w-full space-y-6 pb-24 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {statusMessage}
       </div>
@@ -188,20 +188,18 @@ export default function Inventory() {
       />
 
       {!householdId ? (
-        <div className="max-w-[1360px] mx-auto">
-          <Card className="p-8 sm:p-10 rounded-2xl border-border/80 text-center space-y-2">
-            <Home className="w-9 h-9 text-muted-foreground/60 mx-auto" aria-hidden="true" />
-            <h2 className="font-display font-bold text-base sm:text-lg text-foreground">
-              Select or create a household first
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-              Switch to a household from the sidebar or create one to track shared pantry supplies
-              and grocery runs.
-            </p>
-          </Card>
-        </div>
+        <Card className="p-8 sm:p-10 gap-2 rounded-2xl border-border/80 text-center">
+          <Home className="w-9 h-9 text-muted-foreground/60 mx-auto" aria-hidden="true" />
+          <h2 className="font-display font-bold text-base sm:text-lg text-foreground">
+            Select or create a household first
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+            Switch to a household from the sidebar or create one to track shared pantry supplies and
+            grocery runs.
+          </p>
+        </Card>
       ) : (
-        <div className="max-w-[1360px] mx-auto space-y-6">
+        <div className="space-y-6">
           {/* 2. Top Command Apron (Unified Restock Command Strip & Quick Staples) */}
           <RestockCommandApron
             lowStockItems={lowStockItems}
@@ -214,7 +212,7 @@ export default function Inventory() {
           {/* 3. 2-Column Co-Living Split (65% Pantry / 35% Shared Cart) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column: Communal Pantry Shelf (8 cols on desktop) */}
-            <div className="lg:col-span-8 flex flex-col gap-4">
+            <div className="lg:col-span-8 flex flex-col gap-6">
               {isInventoryLoading ? (
                 <InventoryPantrySkeleton />
               ) : (
@@ -230,7 +228,7 @@ export default function Inventory() {
             </div>
 
             {/* Right Column: In-Store Shopping Checklist (4 cols on desktop) */}
-            <div ref={shoppingCardRef} className="lg:col-span-4 flex flex-col gap-4">
+            <div ref={shoppingCardRef} className="lg:col-span-4 flex flex-col gap-6">
               {isCartLoading ? (
                 <InventoryShoppingSkeleton />
               ) : (

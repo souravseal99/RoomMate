@@ -15,6 +15,13 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface CommunalPantryShelfProps {
   items: InventoryItem[];
@@ -99,15 +106,15 @@ export function CommunalPantryShelf({
   }, [items, searchQuery, filterTab, sortOption]);
 
   return (
-    <Card className="bg-card rounded-2xl border-border/80 shadow-xs overflow-hidden flex flex-col">
+    <Card className="bg-card rounded-2xl border-border/80 shadow-xs overflow-hidden p-0 gap-0">
       <h2 className="sr-only">Communal Pantry Shelf</h2>
       {/* View Controls Bar */}
-      <div className="p-4 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-low/40">
+      <div className="p-4 sm:px-5 border-b border-border/60 flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-surface-container-low/40">
         {/* Segmented Filter Tabs */}
         <div
           role="group"
           aria-label="Filter pantry items by stock level"
-          className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-border/50 text-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0"
+          className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container border border-border/50 text-xs shrink-0"
         >
           <Button
             type="button"
@@ -151,8 +158,8 @@ export function CommunalPantryShelf({
         </div>
 
         {/* Search & Sort Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
-          <search className="relative flex-1 sm:w-56">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full xl:w-auto">
+          <search className="relative flex-1 xl:w-56">
             <label htmlFor="pantry-search" className="sr-only">
               Search pantry items
             </label>
@@ -170,20 +177,37 @@ export function CommunalPantryShelf({
             />
           </search>
 
-          <div>
-            <label htmlFor="pantry-sort" className="sr-only">
+          <div className="w-full sm:w-[196px] shrink-0">
+            <span id="pantry-sort-label" className="sr-only">
               Sort pantry items
-            </label>
-            <select
-              id="pantry-sort"
+            </span>
+            <Select
               value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as SortOption)}
-              className="w-full px-3 py-2 min-h-[44px] rounded-xl border border-border text-base sm:text-xs bg-card text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-primary motion-safe:transition-colors cursor-pointer"
+              onValueChange={(value) => setSortOption(value as SortOption)}
             >
-              <option value="urgency">Sort: Urgency</option>
-              <option value="name">Sort: Name (A-Z)</option>
-              <option value="recent">Sort: Recently Updated</option>
-            </select>
+              <SelectTrigger
+                id="pantry-sort"
+                aria-labelledby="pantry-sort-label"
+                className="w-full h-11 min-h-[44px] rounded-xl border-border bg-card text-foreground text-sm sm:text-xs font-medium cursor-pointer"
+              >
+                <SelectValue placeholder="Sort items" />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                align="end"
+                className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+              >
+                <SelectItem value="urgency" className="min-h-[40px] cursor-pointer text-xs">
+                  Sort: Urgency
+                </SelectItem>
+                <SelectItem value="name" className="min-h-[40px] cursor-pointer text-xs">
+                  Sort: Name (A-Z)
+                </SelectItem>
+                <SelectItem value="recent" className="min-h-[40px] cursor-pointer text-xs">
+                  Sort: Recently Updated
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -239,7 +263,7 @@ export function CommunalPantryShelf({
             return (
               <div
                 key={item.inventoryItemId}
-                className={`p-4 hover:bg-surface-container-low/40 motion-safe:transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`px-4 sm:px-5 py-4 hover:bg-surface-container-low/40 motion-safe:transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isOut ? 'bg-destructive/5' : ''
                 }`}
               >
@@ -386,7 +410,7 @@ export function CommunalPantryShelf({
       </div>
 
       {/* Subtle Domestic Memo Banner */}
-      <div className="p-3.5 bg-surface-container-low border-t border-border/60 flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="px-4 sm:px-5 py-3.5 bg-surface-container-low border-t border-border/60 flex items-center gap-2 text-xs text-muted-foreground">
         <Lightbulb
           className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
           aria-hidden="true"
