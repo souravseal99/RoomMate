@@ -158,9 +158,9 @@ export function InStoreShoppingCard({
 
   return (
     <aside className="w-full" aria-label="In-store grocery checklist">
-      <Card className="rounded-2xl border-border/80 shadow-xs overflow-hidden sticky top-24 flex flex-col p-0">
+      <Card className="rounded-2xl border-border/80 shadow-xs overflow-hidden lg:sticky lg:top-24 flex flex-col p-0 gap-0">
         {/* Checklist Header */}
-        <div className="p-4 border-b border-border/60 bg-muted/40 flex items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-4 border-b border-border/60 bg-muted/40 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0"
@@ -265,7 +265,7 @@ export function InStoreShoppingCard({
         {/* Inline Quick-Add Item */}
         <form
           onSubmit={handleInlineSubmit}
-          className="p-3 border-t border-border/60 bg-card flex items-center gap-2"
+          className="px-4 py-3 border-t border-border/60 bg-card flex items-center gap-2"
         >
           <label htmlFor="cart-quick-add" className="sr-only">
             Add one-off grocery item
@@ -290,7 +290,7 @@ export function InStoreShoppingCard({
         </form>
 
         {/* Checkout Summary */}
-        <div className="p-4 bg-muted/30 border-t border-border/70 space-y-2">
+        <div className="px-4 py-3.5 bg-muted/30 border-t border-border/70 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Items selected for checkout:</span>
             <span className="font-bold text-foreground text-sm tabular-nums">
@@ -310,7 +310,7 @@ export function InStoreShoppingCard({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 pt-2 bg-card flex flex-col gap-2">
+        <div className="p-4 border-t border-border/50 bg-card flex flex-col gap-2.5">
           <Button
             type="button"
             disabled={cartItems.length === 0 || isSubmitting}
