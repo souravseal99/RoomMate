@@ -14,13 +14,19 @@ interface SundaySquareUpModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   householdName: string;
+  pendingRoutesCount?: number;
 }
 
 export function SundaySquareUpModal({
   open,
   onOpenChange,
   householdName,
+  pendingRoutesCount = 0,
 }: SundaySquareUpModalProps) {
+  const activeCycleLabel = new Date()
+    .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    .toUpperCase();
+
   const handleConfirm = () => {
     toast.success(
       'Sunday Square-Up completed: All settled domestic balances have been consolidated and archived.'
@@ -30,10 +36,10 @@ export function SundaySquareUpModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-card border border-border shadow-xl p-6 rounded-2xl select-none">
+      <DialogContent className="max-w-md bg-card border border-border shadow-xl p-6 rounded-2xl">
         <DialogHeader className="space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-            <SunMedium className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+            <SunMedium className="w-6 h-6 stroke-[2.2]" aria-hidden="true" />
           </div>
           <DialogTitle className="font-display font-extrabold text-xl text-foreground">
             Sunday Square-Up Protocol
@@ -47,7 +53,10 @@ export function SundaySquareUpModal({
         <div className="space-y-3 py-2 text-xs">
           <div className="p-3.5 bg-surface-container rounded-xl border border-border/50 space-y-2">
             <div className="flex items-center gap-2 font-bold text-foreground">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck
+                className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                aria-hidden="true"
+              />
               <span>Zero-Friction Consolidation</span>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -56,14 +65,24 @@ export function SundaySquareUpModal({
             </p>
           </div>
 
-          <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 space-y-1">
+          <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 space-y-1 tabular-nums">
             <div className="flex justify-between font-mono font-bold text-[11px]">
               <span className="text-muted-foreground">ACTIVE CYCLE:</span>
-              <span className="text-primary">OCTOBER 2024</span>
+              <span className="text-primary">{activeCycleLabel}</span>
             </div>
             <div className="flex justify-between font-mono font-bold text-[11px]">
               <span className="text-muted-foreground">CURRENT STATUS:</span>
-              <span className="text-emerald-600 dark:text-emerald-400">ALL BALANCES SQUARE</span>
+              <span
+                className={
+                  pendingRoutesCount === 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-700 dark:text-amber-300'
+                }
+              >
+                {pendingRoutesCount === 0
+                  ? 'ALL BALANCES SQUARE'
+                  : `${pendingRoutesCount} PENDING ${pendingRoutesCount === 1 ? 'ROUTE' : 'ROUTES'}`}
+              </span>
             </div>
           </div>
         </div>
@@ -81,10 +100,10 @@ export function SundaySquareUpModal({
           <Button
             type="button"
             onClick={handleConfirm}
-            className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-sm border-b-2 border-primary-fixed-dim cursor-pointer active:scale-95"
+            className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-sm border-b-2 border-primary-fixed-dim cursor-pointer motion-safe:active:scale-95 transition-all"
           >
-            <RefreshCw className="w-4 h-4 mr-1.5" />
-            <span>Confirm & Consolidate</span>
+            <RefreshCw className="w-4 h-4 mr-1.5" aria-hidden="true" />
+            <span>Confirm &amp; Consolidate</span>
           </Button>
         </DialogFooter>
       </DialogContent>

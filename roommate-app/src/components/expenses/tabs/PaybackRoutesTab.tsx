@@ -25,7 +25,7 @@ export function PaybackRoutesTab({
   onSettle,
 }: PaybackRoutesTabProps) {
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Optimal Debt Minimization Graph Card */}
       <DebtMinimizationGraphCard
         settlements={settlements}

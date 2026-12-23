@@ -105,27 +105,29 @@ export function SpendCapsBudgetsTab({
     },
   ];
 
+  const hasBudgetCap = totalBudgetCap > 0;
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 select-none">
+    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Header Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Monthly Shared Outlay
           </span>
-          <div className="font-display font-extrabold text-2xl text-foreground tabular-nums">
+          <div className="font-display font-extrabold text-2xl text-foreground font-mono tabular-nums">
             ${totalSpent.toFixed(2)}
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            Combined spend across {memberCount} flatmates
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            Combined spend across {memberCount} {memberCount === 1 ? 'flatmate' : 'flatmates'}
           </span>
         </Card>
 
         <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Fair Share Target
           </span>
-          <div className="font-display font-extrabold text-2xl text-primary tabular-nums">
+          <div className="font-display font-extrabold text-2xl text-primary font-mono tabular-nums">
             ${perTenantShare.toFixed(2)}
           </div>
           <span className="text-[11px] text-muted-foreground">
@@ -134,14 +136,24 @@ export function SpendCapsBudgetsTab({
         </Card>
 
         <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Cap Health
           </span>
-          <div className="font-display font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 tabular-nums">
-            {utilizationPercentage}% Utilized
+          <div
+            className={`font-display font-extrabold text-2xl font-mono tabular-nums ${
+              !hasBudgetCap
+                ? 'text-foreground'
+                : utilizationPercentage >= 90
+                  ? 'text-destructive'
+                  : 'text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {hasBudgetCap ? `${utilizationPercentage}% Utilized` : 'Not Set'}
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            ${bufferRemaining.toFixed(2)} buffer remaining in cycle
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            {hasBudgetCap
+              ? `$${bufferRemaining.toFixed(2)} buffer remaining in cycle`
+              : 'Configure a monthly cap in Household Settings'}
           </span>
         </Card>
       </div>
@@ -151,7 +163,7 @@ export function SpendCapsBudgetsTab({
         <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/40 space-y-0">
           <div>
             <CardTitle className="font-display font-extrabold text-lg text-foreground">
-              Category Spend Allocations
+              <h2>Category Spend Allocations</h2>
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
               Progress against monthly flatmate expenditure thresholds
@@ -159,43 +171,54 @@ export function SpendCapsBudgetsTab({
           </div>
           <Badge
             variant="outline"
-            className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-surface-container border-border/50 text-foreground"
+            className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-surface-container border-border/50 text-foreground tabular-nums self-start sm:self-auto"
           >
-            Cycle Cap: {totalBudgetCap > 0 ? `$${totalBudgetCap.toFixed(2)}` : 'Not set'}
+            Cycle Cap: {hasBudgetCap ? `$${totalBudgetCap.toFixed(2)}` : 'Not set'}
           </Badge>
         </CardHeader>
 
         <CardContent className="p-0 space-y-4">
           {budgetCategories.map((cat) => {
+            const shareOfTotal =
+              totalSpent > 0 ? Math.min(100, Math.round((cat.spent / totalSpent) * 100)) : 0;
             const percentage =
-              cat.cap > 0 ? Math.min(100, Math.round((cat.spent / cat.cap) * 100)) : 0;
-            const isNearCap = percentage >= 85;
+              cat.cap > 0 ? Math.min(100, Math.round((cat.spent / cat.cap) * 100)) : shareOfTotal;
+            const isNearCap = hasBudgetCap && percentage >= 85;
 
             return (
               <div key={cat.category} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-foreground">{cat.category}</span>
                     {isNearCap && (
                       <Badge
                         variant="outline"
-                        className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20 px-1.5 py-0.2 rounded"
+                        className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30 px-1.5 py-0.2 rounded"
                       >
-                        <AlertTriangle className="w-3 h-3" /> 85%+ Target
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" /> 85%+ Target
                       </Badge>
                     )}
                   </div>
                   <div className="font-mono tabular-nums text-foreground font-bold">
                     ${cat.spent.toFixed(2)}{' '}
                     <span className="text-muted-foreground font-normal">
-                      / ${cat.cap.toFixed(2)} ({percentage}%)
+                      {cat.cap > 0
+                        ? `/ $${cat.cap.toFixed(2)} (${percentage}%)`
+                        : `(${shareOfTotal}% of spend)`}
                     </span>
                   </div>
                 </div>
 
-                <div className="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden">
+                <div
+                  role="progressbar"
+                  aria-label={`${cat.category} spending allocation`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percentage}
+                  className="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden"
+                >
                   <div
-                    className={`${cat.color} h-full rounded-full transition-all`}
+                    className={`${cat.color} h-full rounded-full motion-safe:transition-all`}
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
@@ -208,11 +231,13 @@ export function SpendCapsBudgetsTab({
       {/* 3. Sunday Square-Up Protocol Card */}
       <Card className="bg-card rounded-2xl p-5 sm:p-6 border-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <SunMedium className="w-5 h-5 stroke-[2.2]" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+            <SunMedium className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
           </div>
           <div>
-            <h4 className="font-bold text-sm text-foreground">Sunday Square-Up Protocol Active</h4>
+            <h3 className="font-bold text-sm text-foreground font-display">
+              Sunday Square-Up Protocol Active
+            </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               Every Sunday at 11:59 PM, all balanced ledger records are consolidated and archived to
               keep the active feed crisp and zero-friction.
@@ -223,10 +248,10 @@ export function SpendCapsBudgetsTab({
         <Button
           type="button"
           onClick={onOpenSundaySquareUp}
-          className="px-4 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm border-b-2 border-primary/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
+          className="px-4 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm border-b-2 border-primary-fixed-dim transition-all flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 shrink-0"
         >
           <span>Trigger Early Square-Up</span>
-          <ArrowUpRight className="w-4 h-4" />
+          <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
         </Button>
       </Card>
     </div>

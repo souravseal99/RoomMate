@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -70,6 +70,13 @@ export function AddExpenseDialog({
 
   const [isSplitEqually, setIsSplitEqually] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [wasOpen, setWasOpen] = useState(open);
+
+  const amountInputId = useId();
+  const amountErrorId = useId();
+  const descInputId = useId();
+  const descErrorId = useId();
+  const paidBySelectId = useId();
 
   const {
     register,
@@ -93,23 +100,28 @@ export function AddExpenseDialog({
   const watchedPaidById = watch('paidById');
   const watchedSharedWith = watch('sharedWith') || [];
 
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setIsSplitEqually(true);
+      setSelectedCategory('');
+    }
+  }
+
   // Sync default payer and members when dialog opens or members load
   useEffect(() => {
     if (open) {
-      const defaultPayer = currentUserId || allMemberIds[0] || '';
-      setValue('paidById', defaultPayer);
-      setValue('sharedWith', allMemberIds);
-      setIsSplitEqually(true);
-      setSelectedCategory('');
+      const memberIds = householdMembers.map((m) => m.userId || m.householdMemberId);
+      const defaultPayer = currentUserId || memberIds[0] || '';
       reset({
         description: '',
         amount: undefined as unknown as number,
         paidById: defaultPayer,
-        sharedWith: allMemberIds,
+        sharedWith: memberIds,
         category: '',
       });
     }
-  }, [open, householdId, currentUserId]);
+  }, [open, householdId, currentUserId, householdMembers, reset]);
 
   const handleCategorySelect = (cat: (typeof EXPENSE_CATEGORIES)[number]) => {
     setSelectedCategory(cat.id);
@@ -181,24 +193,37 @@ export function AddExpenseDialog({
         >
           {/* Amount Field (Large digits) */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-primary" /> Amount
+            <Label
+              htmlFor={amountInputId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
+            >
+              <DollarSign className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Amount
             </Label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground">
-                ₹
+              <span
+                aria-hidden="true"
+                className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono"
+              >
+                $
               </span>
               <Input
+                id={amountInputId}
                 type="number"
+                inputMode="decimal"
                 step="0.01"
+                min="0.01"
                 placeholder="0.00"
+                aria-invalid={!!errors.amount}
+                aria-describedby={errors.amount ? amountErrorId : undefined}
                 {...register('amount', { valueAsNumber: true })}
-                className="pl-8 text-xl font-extrabold bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
+                className="pl-8 text-base sm:text-xl font-extrabold font-mono tabular-nums bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
                 autoFocus
               />
             </div>
             {errors.amount && (
-              <p className="text-xs text-destructive font-medium">{errors.amount.message}</p>
+              <p id={amountErrorId} className="text-xs text-destructive font-medium" role="alert">
+                {errors.amount.message}
+              </p>
             )}
           </div>
 
@@ -217,14 +242,16 @@ export function AddExpenseDialog({
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleCategorySelect(cat)}
-                    className={`min-h-[44px] text-xs px-3.5 py-1.5 rounded-full border transition-all cursor-pointer font-semibold flex items-center gap-1.5 justify-center ${
+                    className={`min-h-[44px] text-xs px-3.5 py-1.5 rounded-full border transition-all cursor-pointer font-semibold flex items-center gap-1.5 justify-center motion-safe:active:scale-95 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                         : 'bg-surface-container text-foreground border-border hover:bg-surface-container-high'
                     }`}
                   >
                     <Icon
+                      aria-hidden="true"
                       className={`w-3.5 h-3.5 shrink-0 ${
                         isSelected ? 'text-primary-foreground' : color
                       }`}
@@ -238,29 +265,43 @@ export function AddExpenseDialog({
 
           {/* Description Field */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor={descInputId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
               Description
             </Label>
             <Input
+              id={descInputId}
               placeholder="e.g. Grocery run, Pizza night, Electricity bill"
+              aria-invalid={!!errors.description}
+              aria-describedby={errors.description ? descErrorId : undefined}
               {...register('description')}
-              className="bg-surface-container-low border-input text-foreground text-sm"
+              className="bg-surface-container-low border-input text-foreground text-base sm:text-sm min-h-[44px]"
             />
             {errors.description && (
-              <p className="text-xs text-destructive font-medium">{errors.description.message}</p>
+              <p id={descErrorId} className="text-xs text-destructive font-medium" role="alert">
+                {errors.description.message}
+              </p>
             )}
           </div>
 
           {/* Paid By Selector */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-primary" /> Paid By
+            <Label
+              htmlFor={paidBySelectId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
+            >
+              <UserCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Paid By
             </Label>
             <Select
               value={watchedPaidById}
               onValueChange={(val) => setValue('paidById', val, { shouldValidate: true })}
             >
-              <SelectTrigger className="w-full bg-surface-container-low border-input text-sm">
+              <SelectTrigger
+                id={paidBySelectId}
+                className="w-full min-h-[44px] bg-surface-container-low border-input text-sm"
+              >
                 <SelectValue placeholder="Select payer" />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
@@ -276,7 +317,9 @@ export function AddExpenseDialog({
               </SelectContent>
             </Select>
             {errors.paidById && (
-              <p className="text-xs text-destructive font-medium">{errors.paidById.message}</p>
+              <p className="text-xs text-destructive font-medium" role="alert">
+                {errors.paidById.message}
+              </p>
             )}
           </div>
 
@@ -284,7 +327,7 @@ export function AddExpenseDialog({
           <div className="space-y-2 pt-1 border-t border-border/40">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-primary" /> Split Breakdown
+                <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Split Breakdown
               </Label>
               <button
                 type="button"
@@ -294,16 +337,18 @@ export function AddExpenseDialog({
                   }
                   setIsSplitEqually((prev) => !prev);
                 }}
-                className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                className="min-h-[36px] px-2 text-xs font-bold text-primary hover:underline cursor-pointer rounded-md"
               >
                 {isSplitEqually ? 'Customize Split' : 'Split with Everyone'}
               </button>
             </div>
 
             {/* Split preview indicator */}
-            <div className="p-2.5 bg-surface-container rounded-lg flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">Split {activeSplitCount} ways</span>
-              <span className="font-bold text-primary">
+            <div className="p-2.5 bg-surface-container rounded-lg flex items-center justify-between text-xs tabular-nums">
+              <span className="font-semibold text-foreground">
+                Split {activeSplitCount} {activeSplitCount === 1 ? 'way' : 'ways'}
+              </span>
+              <span className="font-bold text-primary font-mono">
                 {perPersonShare > 0 ? `${formatCurrency(perPersonShare)} / person` : '—'}
               </span>
             </div>
@@ -320,8 +365,9 @@ export function AddExpenseDialog({
                     <button
                       key={mId}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => handleToggleMember(mId)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                      className={`min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 ${
                         isSelected
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-surface-container text-muted-foreground border-border hover:text-foreground'
@@ -331,7 +377,7 @@ export function AddExpenseDialog({
                         {getInitials(name)}
                       </span>
                       <span>{name}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5" />}
+                      {isSelected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
                     </button>
                   );
                 })}
@@ -344,14 +390,14 @@ export function AddExpenseDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-border text-foreground font-semibold text-xs"
+              className="min-h-[44px] border-border text-foreground font-semibold text-xs"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || createExpenseMutation.isPending}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs active:scale-98"
+              className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-[0.98] transition-all"
             >
               {createExpenseMutation.isPending ? 'Saving...' : 'Save Expense'}
             </Button>

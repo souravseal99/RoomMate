@@ -41,6 +41,7 @@ export default function Expenses() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isQuickSettleOpen, setIsQuickSettleOpen] = useState(false);
   const [isSundaySquareUpOpen, setIsSundaySquareUpOpen] = useState(false);
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
   const [activeSettlementTarget, setActiveSettlementTarget] = useState<{
     fromUserId: string;
     fromName: string;
@@ -87,12 +88,15 @@ export default function Expenses() {
 
   const handleDeleteExpense = async (expenseId: string) => {
     if (!householdId) return;
+    setDeletingExpenseId(expenseId);
     try {
       await deleteExpenseMutation.mutateAsync({ expenseId, householdId });
       toast.success('Expense removed successfully');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to delete expense:', error);
       toast.error('Failed to delete expense');
+    } finally {
+      setDeletingExpenseId(null);
     }
   };
 
@@ -135,6 +139,7 @@ export default function Expenses() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     toast.success('Household ledger exported to CSV!');
   };
@@ -157,11 +162,16 @@ export default function Expenses() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300 pb-16 select-none">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300 pb-16">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {`Expenses hub for ${householdName}. Net balance $${Math.abs(netBalance).toFixed(2)}. ${settlements.length} pending payback routes.`}
+      </div>
+
       {/* 1. TOP OPERATIONAL SUB-HEADER */}
       <ExpensesSubHeader
         householdName={householdName}
         members={householdMembers}
+        hasPendingDebts={settlements.length > 0}
         onExportCsv={handleExportCsv}
         onOpenSundaySquareUp={() => setIsSundaySquareUpOpen(true)}
       />
@@ -173,7 +183,7 @@ export default function Expenses() {
         badgeCount={{
           ledgerCount: expenses.length,
           debtsCount: settlements.length,
-          receiptsCount: 4,
+          receiptsCount: expenses.length,
         }}
       />
 
@@ -185,7 +195,13 @@ export default function Expenses() {
           <ExpenseLedgerSkeleton />
         </div>
       ) : (
-        <div className="transition-all duration-300">
+        <div
+          id={`${activeTab}-panel`}
+          role="tabpanel"
+          aria-labelledby={activeTab}
+          tabIndex={0}
+          className="transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-2xl"
+        >
           {activeTab === 'tab-active-ledger' && (
             <ActiveLedgerTab
               householdId={householdId}
@@ -197,7 +213,7 @@ export default function Expenses() {
               hasPendingDebts={hasPendingDebts}
               onQuickSettle={handleBannerSettle}
               onDeleteExpense={handleDeleteExpense}
-              deletingExpenseId={deleteExpenseMutation.isPending ? 'deleting' : null}
+              deletingExpenseId={deletingExpenseId}
               monthlyCommunalBudget={activeHousehold?.settings?.monthlyCommunalBudget ?? undefined}
               onOpenSettleModal={handleOpenSettle}
             />
@@ -234,9 +250,9 @@ export default function Expenses() {
           type="button"
           aria-label="Log New Expense"
           onClick={() => setIsAddExpenseOpen(true)}
-          className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg border border-primary-foreground/20 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px]"
+          className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg border border-primary-foreground/20 hover:bg-primary/90 motion-safe:active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <Plus className="w-6 h-6 stroke-[2.5]" />
+          <Plus className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
         </button>
       </div>
 
@@ -263,6 +279,7 @@ export default function Expenses() {
         open={isSundaySquareUpOpen}
         onOpenChange={setIsSundaySquareUpOpen}
         householdName={householdName}
+        pendingRoutesCount={settlements.length}
       />
     </div>
   );

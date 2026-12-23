@@ -2,7 +2,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function NetBalanceBannerSkeleton() {
   return (
-    <div className="w-full bg-surface-container-lowest rounded-xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-border shadow-xs">
+    <div
+      aria-busy="true"
+      aria-label="Loading net balance"
+      className="w-full bg-card rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-border shadow-xs"
+    >
       <div className="flex items-center gap-4">
         <Skeleton className="w-20 h-20 rounded-full shrink-0" />
         <div className="space-y-2">
@@ -11,14 +15,14 @@ export function NetBalanceBannerSkeleton() {
           <Skeleton className="h-4 w-28" />
         </div>
       </div>
-      <Skeleton className="h-10 w-full md:w-32 rounded-lg" />
+      <Skeleton className="h-11 w-full md:w-32 rounded-xl" />
     </div>
   );
 }
 
 export function RoommateBalancesSkeleton() {
   return (
-    <div className="w-full space-y-3">
+    <div aria-busy="true" aria-label="Loading flatmate balances" className="w-full space-y-3">
       <div className="flex items-center justify-between">
         <Skeleton className="h-6 w-28" />
         <Skeleton className="h-4 w-16" />
@@ -27,7 +31,7 @@ export function RoommateBalancesSkeleton() {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-surface-container-lowest rounded-xl p-4 flex flex-col gap-3 border border-border shadow-xs"
+            className="bg-card rounded-2xl p-4 flex flex-col gap-3 border border-border shadow-xs"
           >
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -40,7 +44,7 @@ export function RoommateBalancesSkeleton() {
               <Skeleton className="w-6 h-6 rounded-full" />
             </div>
             <Skeleton className="w-full h-1.5 rounded-full" />
-            <Skeleton className="w-full h-8 rounded-lg" />
+            <Skeleton className="w-full h-9 rounded-lg" />
           </div>
         ))}
       </div>
@@ -50,12 +54,12 @@ export function RoommateBalancesSkeleton() {
 
 export function ExpenseLedgerSkeleton() {
   return (
-    <div className="w-full space-y-3">
+    <div aria-busy="true" aria-label="Loading expense ledger" className="w-full space-y-3">
       <div className="flex items-center justify-between">
         <Skeleton className="h-6 w-36" />
         <Skeleton className="h-4 w-16" />
       </div>
-      <div className="bg-surface-container-lowest rounded-xl border border-border shadow-xs overflow-hidden divide-y divide-border">
+      <div className="bg-card rounded-2xl border border-border shadow-xs overflow-hidden divide-y divide-border">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="flex items-center justify-between p-3 px-4">
             <div className="flex items-center gap-3">

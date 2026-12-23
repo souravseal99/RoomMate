@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useId } from 'react';
 import { CreditCard, ArrowRight } from 'lucide-react';
 import {
   Dialog,
@@ -51,14 +51,18 @@ export function QuickSettleModal({
 
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
+  const [wasOpen, setWasOpen] = useState(open);
 
-  useEffect(() => {
+  const payeeSelectId = useId();
+  const amountInputId = useId();
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       if (initialSettlement) {
         setToUserId(initialSettlement.toUserId);
         setAmount(initialSettlement.amount);
       } else if (pendingSettlements.length > 0) {
-        // Default to first pending debt current user owes
         const userDebt = pendingSettlements.find((s) => s.fromUserId === currentUserId);
         if (userDebt) {
           setToUserId(userDebt.toUserId);
@@ -72,7 +76,7 @@ export function QuickSettleModal({
         }
       }
     }
-  }, [open, initialSettlement, pendingSettlements, currentUserId, householdMembers]);
+  }
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
@@ -94,9 +98,10 @@ export function QuickSettleModal({
 
       toast.success(`Settlement recorded! You and ${payeeName} are all square.`);
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { data?: { message?: string } } };
       console.error('Failed to record settlement:', error);
-      toast.error(error?.response?.data?.message || 'Failed to record settlement');
+      toast.error(axiosError?.response?.data?.message || 'Failed to record settlement');
     }
   };
 
@@ -128,11 +133,17 @@ export function QuickSettleModal({
 
           {/* Recipient Dropdown */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor={payeeSelectId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
               Pay Roommate
             </Label>
             <Select value={toUserId} onValueChange={(val) => setToUserId(val)}>
-              <SelectTrigger className="w-full bg-surface-container-low border-input text-xs">
+              <SelectTrigger
+                id={payeeSelectId}
+                className="w-full min-h-[44px] bg-surface-container-low border-input text-xs"
+              >
                 <SelectValue placeholder="Select roommate to pay" />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
@@ -152,20 +163,30 @@ export function QuickSettleModal({
 
           {/* Amount Field */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor={amountInputId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
               Settlement Amount
             </Label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono">
+              <span
+                aria-hidden="true"
+                className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono"
+              >
                 $
               </span>
               <Input
+                id={amountInputId}
+                name="amount"
                 type="number"
+                inputMode="decimal"
                 step="0.01"
+                min="0.01"
                 placeholder="0.00"
                 value={amount || ''}
                 onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
-                className="pl-8 text-xl font-extrabold font-mono tabular-nums bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
+                className="pl-8 text-base sm:text-xl font-extrabold font-mono tabular-nums bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
                 required
               />
             </div>
@@ -183,7 +204,7 @@ export function QuickSettleModal({
             <Button
               type="submit"
               disabled={createSettlementMutation.isPending || amount <= 0 || !toUserId}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs active:scale-95 min-h-[44px]"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-95 transition-all min-h-[44px]"
             >
               {createSettlementMutation.isPending ? 'Recording Settlement...' : 'Record Payment'}
             </Button>
