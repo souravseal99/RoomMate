@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { Search, Trash2, Loader2 } from 'lucide-react';
 import type { ExpenseResponse } from '@/types/expenseTypes';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -20,6 +20,7 @@ export function SharedActivityLedger({
   onDeleteExpense,
   deletingExpenseId,
 }: SharedActivityLedgerProps) {
+  const searchInputId = useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<
     'All' | 'Groceries' | 'Utilities' | 'Supplies'
@@ -28,31 +29,38 @@ export function SharedActivityLedger({
   const filteredExpenses = useMemo(() => {
     return expenses.filter((expense) => {
       const payerName = expense.paidBy?.name || 'Unknown';
+      const q = searchQuery.toLowerCase();
+      const desc = expense.description.toLowerCase();
+      const cat = (expense.category || '').toLowerCase();
       const matchesSearch =
-        expense.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        payerName.toLowerCase().includes(searchQuery.toLowerCase());
+        desc.includes(q) || payerName.toLowerCase().includes(q) || cat.includes(q);
 
       if (!matchesSearch) return false;
 
       if (selectedFilter === 'Groceries') {
         return (
-          expense.description.toLowerCase().includes('grocer') ||
-          expense.description.toLowerCase().includes('food') ||
-          expense.description.toLowerCase().includes('trader')
+          cat.includes('groc') ||
+          desc.includes('grocer') ||
+          desc.includes('food') ||
+          desc.includes('trader')
         );
       }
       if (selectedFilter === 'Utilities') {
         return (
-          expense.description.toLowerCase().includes('util') ||
-          expense.description.toLowerCase().includes('wi-fi') ||
-          expense.description.toLowerCase().includes('electric')
+          cat.includes('util') ||
+          desc.includes('util') ||
+          desc.includes('wi-fi') ||
+          desc.includes('wifi') ||
+          desc.includes('electric')
         );
       }
       if (selectedFilter === 'Supplies') {
         return (
-          expense.description.toLowerCase().includes('supply') ||
-          expense.description.toLowerCase().includes('clean') ||
-          expense.description.toLowerCase().includes('coffee')
+          cat.includes('suppl') ||
+          cat.includes('clean') ||
+          desc.includes('supply') ||
+          desc.includes('clean') ||
+          desc.includes('coffee')
         );
       }
 
@@ -61,19 +69,19 @@ export function SharedActivityLedger({
   }, [expenses, searchQuery, selectedFilter]);
 
   return (
-    <Card className="w-full bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border space-y-4 select-none">
+    <Card className="@container w-full bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border space-y-4">
       {/* Header and Controls */}
       <CardHeader className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-border/40 space-y-0">
         <div>
           <div className="flex items-center gap-2">
             <CardTitle className="font-display font-extrabold text-lg text-foreground">
-              Shared Activity Ledger
+              <h2>Shared Activity Ledger</h2>
             </CardTitle>
             <Badge
               variant="outline"
-              className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-mono text-[10px] font-bold border-primary/20"
+              className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-mono text-[10px] font-bold border-primary/25 tabular-nums"
             >
-              {filteredExpenses.length} Records
+              {filteredExpenses.length} {filteredExpenses.length === 1 ? 'Record' : 'Records'}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -84,28 +92,40 @@ export function SharedActivityLedger({
         {/* Search & Category Filter Pills */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {/* Search bar */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <search className="relative">
+            <label htmlFor={searchInputId} className="sr-only">
+              Search shared expenses
+            </label>
+            <Search
+              aria-hidden="true"
+              className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
             <Input
-              type="text"
+              id={searchInputId}
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search receipts..."
-              className="w-full sm:w-48 pl-9 pr-3 min-h-[44px] bg-surface-container text-foreground rounded-lg font-mono text-xs border-border/50"
+              className="w-full sm:w-52 pl-9 pr-3 min-h-[44px] bg-surface-container text-foreground rounded-lg font-mono text-base sm:text-xs border-border/50"
             />
-          </div>
+          </search>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
+          <div
+            role="group"
+            aria-label="Filter expenses by category"
+            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5"
+          >
             {(['All', 'Groceries', 'Utilities', 'Supplies'] as const).map((filter) => {
               const isActive = selectedFilter === filter;
               return (
                 <Button
                   key={filter}
                   type="button"
+                  aria-pressed={isActive}
                   variant={isActive ? 'default' : 'outline'}
                   onClick={() => setSelectedFilter(filter)}
-                  className={`px-3 min-h-[44px] rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer h-auto py-1.5 ${
+                  className={`px-3 min-h-[44px] rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-1.5 ${
                     isActive
                       ? 'bg-foreground text-background shadow-xs font-bold'
                       : 'bg-surface-container hover:bg-surface-container-high text-muted-foreground hover:text-foreground border-transparent'
@@ -131,7 +151,7 @@ export function SharedActivityLedger({
             {filteredExpenses.map((expense) => {
               const isPayer = expense.paidById === currentUserId;
               const payerName = isPayer ? 'You' : expense.paidBy?.name || 'Unknown';
-              const splitCount = expense.splits?.length || 4;
+              const splitCount = Math.max(1, expense.splits?.length || 1);
               const perPersonShare = (expense.amount / splitCount).toFixed(2);
               const formattedDate = new Date(expense.createdAt).toLocaleDateString('en-US', {
                 month: 'short',
@@ -142,7 +162,7 @@ export function SharedActivityLedger({
               return (
                 <div
                   key={expense.expenseId}
-                  className="py-3 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-container/50 rounded-xl transition-colors group"
+                  className="py-3 px-2 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 hover:bg-surface-container/50 rounded-xl transition-colors group"
                 >
                   {/* Left: Payer avatar, description, metadata */}
                   <div className="flex items-center gap-3 min-w-0">
@@ -165,27 +185,28 @@ export function SharedActivityLedger({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-medium pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-medium pt-0.5">
                         <span>
                           Paid by <strong className="text-foreground">{payerName}</strong>
                         </span>
-                        <span>•</span>
+                        <span aria-hidden="true">•</span>
                         <span>{formattedDate}</span>
-                        <span>•</span>
-                        <span className="font-mono text-primary font-semibold">
-                          Split {splitCount}-ways (${perPersonShare} ea)
+                        <span aria-hidden="true">•</span>
+                        <span className="font-mono text-primary font-semibold tabular-nums">
+                          Split {splitCount}-{splitCount === 1 ? 'way' : 'ways'} (${perPersonShare}{' '}
+                          ea)
                         </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Right: Amount and Actions */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 pl-13 sm:pl-0 w-full sm:w-auto">
-                    <div className="text-right">
+                  <div className="flex items-center justify-between @lg:justify-end gap-3 @lg:gap-4 shrink-0 pl-13 @lg:pl-0 w-full @lg:w-auto">
+                    <div className="text-left @lg:text-right">
                       <div className="font-mono font-extrabold text-base text-foreground tabular-nums">
                         ${expense.amount.toFixed(2)}
                       </div>
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase">
+                      <span className="text-[10px] font-mono text-muted-foreground uppercase tabular-nums">
                         {isPayer ? 'You paid total' : `Your share: $${perPersonShare}`}
                       </span>
                     </div>
@@ -196,15 +217,18 @@ export function SharedActivityLedger({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Remove expense"
+                        aria-label={`Remove ${expense.description}`}
                         onClick={() => onDeleteExpense(expense.expenseId)}
                         disabled={isDeleting}
-                        className="min-h-[44px] min-w-[44px] rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer active:scale-95 disabled:opacity-50"
+                        className="min-h-[44px] min-w-[44px] rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer motion-safe:active:scale-95 disabled:opacity-50"
                       >
                         {isDeleting ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2
+                            className="w-4 h-4 motion-safe:animate-spin"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         )}
                       </Button>
                     ) : (
@@ -212,11 +236,12 @@ export function SharedActivityLedger({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Remove expense"
+                        aria-label={`Only ${payerName} can remove this expense`}
+                        title={`Only ${payerName} can remove this expense`}
                         disabled
-                        className="min-h-[44px] min-w-[44px] rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer active:scale-95 disabled:opacity-50"
+                        className="min-h-[44px] min-w-[44px] rounded-lg text-muted-foreground flex items-center justify-center disabled:opacity-35"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

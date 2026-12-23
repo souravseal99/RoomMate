@@ -24,12 +24,16 @@ export function NetBalanceBanner({
   const strokeDashoffset = isZero ? 0 : Math.max(251.2 * (1 - Math.max(progressRatio, 0.25)), 0);
 
   return (
-    <section className="w-full select-none">
+    <section aria-label="Personal Net Position" className="w-full">
       <Card className="bg-card rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border-border shadow-xs relative overflow-hidden">
         <div className="flex items-center gap-4 sm:gap-5">
           {/* Progress Ring Meter */}
           <div className="relative w-20 h-20 sm:w-[84px] sm:h-[84px] flex items-center justify-center shrink-0">
-            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+            <svg
+              aria-hidden="true"
+              className="w-full h-full transform -rotate-90"
+              viewBox="0 0 100 100"
+            >
               {/* Background Track */}
               <circle
                 className="text-surface-container-high"
@@ -57,9 +61,18 @@ export function NetBalanceBanner({
               />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center flex-col">
-              {isPositive && <ArrowUpRight className="w-6 h-6 text-primary stroke-[2.5]" />}
-              {isNegative && <ArrowDownLeft className="w-6 h-6 text-destructive stroke-[2.5]" />}
-              {isZero && <Check className="w-6 h-6 text-muted-foreground stroke-[2.5]" />}
+              {isPositive && (
+                <ArrowUpRight className="w-6 h-6 text-primary stroke-[2.5]" aria-hidden="true" />
+              )}
+              {isNegative && (
+                <ArrowDownLeft
+                  className="w-6 h-6 text-destructive stroke-[2.5]"
+                  aria-hidden="true"
+                />
+              )}
+              {isZero && (
+                <Check className="w-6 h-6 text-muted-foreground stroke-[2.5]" aria-hidden="true" />
+              )}
             </div>
           </div>
 
@@ -68,7 +81,7 @@ export function NetBalanceBanner({
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-mono">
               Net Position
             </span>
-            <p className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight mt-0.5">
+            <p className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight mt-0.5 tabular-nums font-display">
               {isPositive ? `+${formatCurrency(netBalance)}` : formatCurrency(netBalance)}
             </p>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
@@ -85,14 +98,14 @@ export function NetBalanceBanner({
           onClick={onQuickSettle}
           disabled={!hasPendingDebts}
           variant={hasPendingDebts ? 'default' : 'outline'}
-          className={`w-full md:w-auto min-h-[44px] px-5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-98 shadow-xs ${
+          className={`w-full md:w-auto min-h-[44px] px-5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all motion-safe:active:scale-[0.98] shadow-xs ${
             hasPendingDebts
-              ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
+              ? 'bg-primary hover:bg-primary/90 text-primary-foreground border-b-2 border-primary-fixed-dim'
               : 'bg-surface-container text-muted-foreground border-border'
           }`}
         >
-          <Wallet className="w-4 h-4" />
-          {hasPendingDebts ? 'Settle Debts' : 'All Square'}
+          <Wallet className="w-4 h-4" aria-hidden="true" />
+          <span>{hasPendingDebts ? 'Settle Debts' : 'All Square'}</span>
         </Button>
       </Card>
     </section>

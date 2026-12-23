@@ -18,7 +18,13 @@ interface ActiveLedgerTabProps {
   onQuickSettle: () => void;
   onDeleteExpense: (expenseId: string) => void;
   deletingExpenseId?: string | null;
-  onOpenSettleModal?: (target?: any) => void;
+  onOpenSettleModal?: (target?: {
+    fromUserId: string;
+    fromName: string;
+    toUserId: string;
+    toName: string;
+    amount: number;
+  }) => void;
 }
 
 export function ActiveLedgerTab({
@@ -36,7 +42,7 @@ export function ActiveLedgerTab({
   onOpenSettleModal,
 }: ActiveLedgerTabProps) {
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Net Position & Fast Settle Banner */}
       <NetBalanceBanner
         netBalance={netBalance}
