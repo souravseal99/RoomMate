@@ -123,6 +123,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
 
       reset();
       setSelectedAssignee('');
+      setSelectedPreset('');
       onOpenChange(false);
     } catch {
       toast({
@@ -140,11 +141,11 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="space-y-1 text-left">
+      <DialogContent className="sm:max-w-[480px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="space-y-1 text-left min-w-0">
           <DialogTitle className="text-xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" aria-hidden="true" />
-            Add New Chore
+            <Sparkles className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+            <span>Add New Chore</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Create a shared household task with 1-click presets and automated scheduling.
@@ -152,7 +153,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
         </DialogHeader>
 
         {/* 1-Click Preset Chips */}
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2 pt-2 min-w-0">
           <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Quick Presets
           </Label>
@@ -190,10 +191,10 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
           onSubmit={(e) => {
             void handleSubmit(onSubmit)(e);
           }}
-          className="space-y-4 pt-2"
+          className="min-w-0 w-full space-y-4 pt-2"
         >
           {/* Task Title */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <Label htmlFor={descInputId} className="text-xs font-bold text-foreground">
               Chore Title <span className="text-destructive">*</span>
             </Label>
@@ -203,7 +204,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
               aria-invalid={!!errors.description}
               aria-describedby={errors.description ? descErrorId : undefined}
               {...register('description')}
-              className={`min-h-[44px] bg-surface-container border-border rounded-xl text-base sm:text-sm ${
+              className={`w-full min-h-[44px] bg-surface-container border-border rounded-xl text-base sm:text-sm ${
                 errors.description ? 'border-destructive' : ''
               }`}
             />
@@ -215,21 +216,25 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
           </div>
 
           {/* Roommate Assignment Avatar Selector */}
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Label className="text-xs font-bold text-foreground">Assign Roommate (Optional)</Label>
-            <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-1">
+            <div
+              role="group"
+              aria-label="Assign roommate"
+              className="flex flex-wrap items-center gap-2 py-1"
+            >
               <Button
                 type="button"
                 aria-pressed={selectedAssignee === ''}
                 variant={selectedAssignee === '' ? 'default' : 'outline'}
                 onClick={() => setSelectedAssignee('')}
-                className={`min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
+                className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
                   selectedAssignee === ''
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-surface-container text-muted-foreground border-border hover:text-foreground'
                 }`}
               >
-                <User className="w-3.5 h-3.5" aria-hidden="true" />
+                <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Anyone</span>
               </Button>
 
@@ -245,16 +250,16 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
                     aria-pressed={isSelected}
                     variant={isSelected ? 'default' : 'outline'}
                     onClick={() => setSelectedAssignee(memberId)}
-                    className={`min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
+                    className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-surface-container text-foreground border-border hover:bg-surface-container-high'
                     }`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-surface text-foreground text-[10px] font-bold flex items-center justify-center border">
+                    <span className="w-5 h-5 rounded-full bg-surface text-foreground text-[10px] font-bold flex items-center justify-center border shrink-0">
                       {getInitials(memberName)}
                     </span>
-                    <span className="truncate max-w-[90px]">{memberName}</span>
+                    <span className="truncate max-w-[140px]">{memberName}</span>
                   </Button>
                 );
               })}
@@ -262,8 +267,8 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
           </div>
 
           {/* Frequency & Priority Row */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+            <div className="space-y-1.5 min-w-0">
               <Label htmlFor={cadenceId} className="text-xs font-bold text-foreground">
                 Cadence
               </Label>
@@ -273,11 +278,14 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
               >
                 <SelectTrigger
                   id={cadenceId}
-                  className="bg-surface-container border-border rounded-xl min-h-[44px]"
+                  className="w-full bg-surface-container border-border rounded-xl min-h-[44px] text-sm cursor-pointer"
                 >
                   <SelectValue placeholder="Select cadence" />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border rounded-xl">
+                <SelectContent
+                  position="popper"
+                  className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                >
                   <SelectItem value="daily">Daily</SelectItem>
                   <SelectItem value="twice-weekly">Twice Weekly</SelectItem>
                   <SelectItem value="weekly">Weekly</SelectItem>
@@ -287,7 +295,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
               </Select>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <Label htmlFor={priorityId} className="text-xs font-bold text-foreground">
                 Priority
               </Label>
@@ -297,11 +305,14 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
               >
                 <SelectTrigger
                   id={priorityId}
-                  className="bg-surface-container border-border rounded-xl min-h-[44px]"
+                  className="w-full bg-surface-container border-border rounded-xl min-h-[44px] text-sm cursor-pointer"
                 >
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border rounded-xl">
+                <SelectContent
+                  position="popper"
+                  className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                >
                   <SelectItem value="LOW">Low</SelectItem>
                   <SelectItem value="MEDIUM">Medium</SelectItem>
                   <SelectItem value="HIGH">
@@ -316,7 +327,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
           </div>
 
           {/* Optional Notes */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <Label htmlFor={notesId} className="text-xs font-bold text-foreground">
               Notes (Optional)
             </Label>
@@ -324,12 +335,12 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
               id={notesId}
               placeholder="e.g., Use the green microfiber cloth"
               {...register('notes')}
-              className="bg-surface-container border-border rounded-xl min-h-[44px] text-base sm:text-sm"
+              className="w-full bg-surface-container border-border rounded-xl min-h-[44px] text-base sm:text-sm"
             />
           </div>
 
           {/* Submit Action */}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"

@@ -177,11 +177,11 @@ export function AddExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="border-b border-border/40 pb-3">
+      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="border-b border-border/40 pb-3 min-w-0">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            Log Shared Expense
+            <Sparkles className="w-5 h-5 text-primary shrink-0" />
+            <span>Log Shared Expense</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -189,7 +189,7 @@ export function AddExpenseDialog({
           onSubmit={(e) => {
             void handleSubmit(onSubmit)(e);
           }}
-          className="space-y-4 pt-1"
+          className="min-w-0 w-full space-y-4 pt-1"
         >
           {/* Amount Field (Large digits) */}
           <div className="space-y-1.5">
