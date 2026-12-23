@@ -69,7 +69,7 @@ export function SharedActivityLedger({
   }, [expenses, searchQuery, selectedFilter]);
 
   return (
-    <Card className="@container w-full bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border space-y-4">
+    <Card className="@container w-full bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
       {/* Header and Controls */}
       <CardHeader className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-border/40 space-y-0">
         <div>

@@ -111,7 +111,7 @@ export function SpendCapsBudgetsTab({
     <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Header Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
+        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
           <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Monthly Shared Outlay
           </span>
@@ -123,7 +123,7 @@ export function SpendCapsBudgetsTab({
           </span>
         </Card>
 
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
+        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
           <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Fair Share Target
           </span>
@@ -135,7 +135,7 @@ export function SpendCapsBudgetsTab({
           </span>
         </Card>
 
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs space-y-1">
+        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
           <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
             Cap Health
           </span>
@@ -159,7 +159,7 @@ export function SpendCapsBudgetsTab({
       </div>
 
       {/* 2. Category Budget Progress Meters */}
-      <Card className="bg-card rounded-2xl p-5 sm:p-6 border-border shadow-xs space-y-5">
+      <Card className="bg-card rounded-2xl p-5 sm:p-6 border-border shadow-xs gap-5">
         <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/40 space-y-0">
           <div>
             <CardTitle className="font-display font-extrabold text-lg text-foreground">

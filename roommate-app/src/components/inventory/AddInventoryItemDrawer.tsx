@@ -208,6 +208,11 @@ export default function AddInventoryItemDrawer({
                           className="bg-card border-border text-foreground text-base sm:text-sm font-semibold tabular-nums rounded-xl focus:border-primary min-h-[44px]"
                           disabled={isPending}
                           {...field}
+                          value={
+                            typeof field.value === 'number' || typeof field.value === 'string'
+                              ? field.value
+                              : ''
+                          }
                         />
                       </FormControl>
                       <FormMessage className="text-xs text-destructive font-medium" />
@@ -231,6 +236,11 @@ export default function AddInventoryItemDrawer({
                           className="bg-card border-border text-foreground text-base sm:text-sm font-semibold tabular-nums rounded-xl focus:border-primary min-h-[44px]"
                           disabled={isPending}
                           {...field}
+                          value={
+                            typeof field.value === 'number' || typeof field.value === 'string'
+                              ? field.value
+                              : ''
+                          }
                         />
                       </FormControl>
                       <FormMessage className="text-xs text-destructive font-medium" />

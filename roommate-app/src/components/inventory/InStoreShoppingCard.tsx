@@ -335,8 +335,8 @@ export function InStoreShoppingCard({
       </Card>
 
       <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl border-border bg-card p-5 sm:p-6">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-md rounded-2xl border-border bg-card p-5 sm:p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+          <DialogHeader className="min-w-0">
             <DialogTitle className="font-display text-lg font-bold">
               Complete grocery checkout
             </DialogTitle>
@@ -346,7 +346,11 @@ export function InStoreShoppingCard({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit(handleBulkCheckout)} noValidate className="space-y-4">
+          <form
+            onSubmit={handleSubmit(handleBulkCheckout)}
+            noValidate
+            className="min-w-0 w-full space-y-4"
+          >
             <div className="max-h-36 overflow-y-auto rounded-xl bg-muted/50 p-3 text-sm space-y-1.5 [scrollbar-width:thin]">
               {itemsToCheckout.map((item) => (
                 <div

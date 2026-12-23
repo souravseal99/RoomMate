@@ -18,6 +18,13 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { createHouseholdSchema, type CreateHouseholdInput } from '@/schemas/householdSchemas';
 import {
   useCreateHouseholdMutation,
@@ -248,23 +255,34 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     control={form.control}
                     name="settings.targetRoommates"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="min-w-0">
                         <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Target Capacity (Roommates)
                         </label>
-                        <FormControl>
-                          <select
-                            className="w-full h-10 min-h-[40px] px-3 bg-surface border border-border text-foreground text-xs rounded-lg cursor-pointer focus:ring-1 focus:ring-primary"
-                            value={field.value ?? 4}
-                            onChange={(e) => field.onChange(Number(e.target.value))}
+                        <Select
+                          value={String(field.value ?? 4)}
+                          onValueChange={(val) => field.onChange(Number(val))}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full h-10 min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-lg cursor-pointer">
+                              <SelectValue placeholder="Select capacity" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent
+                            position="popper"
+                            className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                           >
                             {[2, 3, 4, 5, 6, 7, 8].map((num) => (
-                              <option key={num} value={num}>
+                              <SelectItem
+                                key={num}
+                                value={String(num)}
+                                className="text-xs cursor-pointer"
+                              >
                                 {num} Flatmates
-                              </option>
+                              </SelectItem>
                             ))}
-                          </select>
-                        </FormControl>
+                          </SelectContent>
+                        </Select>
                       </FormItem>
                     )}
                   />
@@ -274,25 +292,46 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     control={form.control}
                     name="settings.billingCycleDay"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="min-w-0">
                         <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Billing Rollover Day
                         </label>
-                        <FormControl>
-                          <select
-                            className="w-full h-10 min-h-[40px] px-3 bg-surface border border-border text-foreground text-xs rounded-lg cursor-pointer focus:ring-1 focus:ring-primary"
-                            value={field.value ?? 1}
-                            onChange={(e) => field.onChange(Number(e.target.value))}
+                        <Select
+                          value={String(field.value ?? 1)}
+                          onValueChange={(val) => field.onChange(Number(val))}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full h-10 min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-lg cursor-pointer">
+                              <SelectValue placeholder="Select billing day" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent
+                            position="popper"
+                            className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                           >
-                            <option value={1}>1st of month (Standard)</option>
-                            <option value={5}>5th of month</option>
-                            <option value={10}>10th of month</option>
-                            <option value={15}>15th of month (Mid-month)</option>
-                            <option value={20}>20th of month</option>
-                            <option value={25}>25th of month</option>
-                            <option value={28}>28th of month (End-month)</option>
-                          </select>
-                        </FormControl>
+                            <SelectItem value="1" className="text-xs cursor-pointer">
+                              1st of month (Standard)
+                            </SelectItem>
+                            <SelectItem value="5" className="text-xs cursor-pointer">
+                              5th of month
+                            </SelectItem>
+                            <SelectItem value="10" className="text-xs cursor-pointer">
+                              10th of month
+                            </SelectItem>
+                            <SelectItem value="15" className="text-xs cursor-pointer">
+                              15th of month (Mid-month)
+                            </SelectItem>
+                            <SelectItem value="20" className="text-xs cursor-pointer">
+                              20th of month
+                            </SelectItem>
+                            <SelectItem value="25" className="text-xs cursor-pointer">
+                              25th of month
+                            </SelectItem>
+                            <SelectItem value="28" className="text-xs cursor-pointer">
+                              28th of month (End-month)
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                       </FormItem>
                     )}
                   />
@@ -302,15 +341,19 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     control={form.control}
                     name="settings.trashDay"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="min-w-0">
                         <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Trash Pickup Night
                         </label>
-                        <FormControl>
-                          <select
-                            className="w-full h-10 min-h-[40px] px-3 bg-surface border border-border text-foreground text-xs rounded-lg cursor-pointer focus:ring-1 focus:ring-primary"
-                            value={field.value ?? 'Wednesday'}
-                            onChange={(e) => field.onChange(e.target.value)}
+                        <Select value={field.value ?? 'Wednesday'} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="w-full h-10 min-h-[44px] bg-surface border-border text-foreground text-sm sm:text-xs rounded-lg cursor-pointer">
+                              <SelectValue placeholder="Select trash night" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent
+                            position="popper"
+                            className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
                           >
                             {[
                               'Sunday',
@@ -321,12 +364,12 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                               'Friday',
                               'Saturday',
                             ].map((day) => (
-                              <option key={day} value={day}>
+                              <SelectItem key={day} value={day} className="text-xs cursor-pointer">
                                 {day} Night
-                              </option>
+                              </SelectItem>
                             ))}
-                          </select>
-                        </FormControl>
+                          </SelectContent>
+                        </Select>
                       </FormItem>
                     )}
                   />

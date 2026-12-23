@@ -107,15 +107,15 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
         )}
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="min-w-0">
           <DialogTitle className="text-lg font-semibold">
             {mode === 'create' ? 'Create New Chore' : 'Edit Chore'}
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="grid gap-3 py-2" noValidate>
-          <div className="grid gap-1">
+        <form onSubmit={handleSubmit} className="grid gap-3 py-2 min-w-0 w-full" noValidate>
+          <div className="grid gap-1 min-w-0">
             <Label htmlFor="chore-description" className="text-sm">
               Title
             </Label>
@@ -129,8 +129,8 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="grid gap-1">
+          <div className="grid grid-cols-2 gap-2 min-w-0">
+            <div className="grid gap-1 min-w-0">
               <Label className="text-sm">Priority</Label>
               <Select
                 value={formData.priority || 'MEDIUM'}
@@ -138,7 +138,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
                   setFormData({ ...formData, priority: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-h-[44px]">
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
                 <SelectContent>
@@ -149,7 +149,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
               </Select>
             </div>
 
-            <div className="grid gap-1">
+            <div className="grid gap-1 min-w-0">
               <Label className="text-sm">Frequency</Label>
               <Select
                 value={formData.frequency || 'weekly'}
@@ -157,7 +157,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
                   setFormData({ ...formData, frequency: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-h-[44px]">
                   <SelectValue placeholder="Select frequency" />
                 </SelectTrigger>
                 <SelectContent>
@@ -171,8 +171,8 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-            <div className="grid gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start min-w-0">
+            <div className="grid gap-1 min-w-0">
               <Label className="text-sm">Due date *</Label>
               <CalendarDatePicker
                 date={formData.nextDue ? new Date(formData.nextDue) : undefined}
@@ -180,7 +180,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
               />
             </div>
 
-            <div className="grid gap-1">
+            <div className="grid gap-1 min-w-0">
               <Label className="text-sm">Assign to</Label>
               <Select
                 value={formData.assignedToId || 'unassigned'}
@@ -191,7 +191,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-h-[44px]">
                   <SelectValue placeholder="Select member" />
                 </SelectTrigger>
                 <SelectContent>

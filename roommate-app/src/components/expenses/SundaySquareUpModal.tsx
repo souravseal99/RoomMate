@@ -36,8 +36,8 @@ export function SundaySquareUpModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-card border border-border shadow-xl p-6 rounded-2xl">
-        <DialogHeader className="space-y-2">
+      <DialogContent className="max-w-md bg-card border border-border shadow-xl p-6 rounded-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="space-y-2 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
             <SunMedium className="w-6 h-6 stroke-[2.2]" aria-hidden="true" />
           </div>

@@ -141,7 +141,7 @@ export default function Profile() {
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-6xl mx-auto space-y-6 py-8 animate-pulse">
+      <div className="w-full max-w-[1360px] mx-auto space-y-6 py-8 motion-safe:animate-pulse">
         <div className="h-44 w-full rounded-3xl bg-surface-container" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 h-80 rounded-3xl bg-surface-container" />
@@ -152,7 +152,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-6 pb-28 animate-in fade-in duration-300">
+    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Header Hero Card */}
       <Card className="rounded-3xl p-6 sm:p-8 bg-card border-border shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="flex items-center gap-5 min-w-0">
@@ -247,8 +247,8 @@ export default function Profile() {
       {/* 3. 2-Column Bento Split: Household Spaces (Left) vs Security & Sessions (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Household Affiliations (6 cols) */}
-        <div className="lg:col-span-6 flex flex-col gap-6">
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+        <div className="lg:col-span-6 min-w-0 flex flex-col gap-6">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center justify-between border-b border-border/50 pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -333,9 +333,9 @@ export default function Profile() {
         </div>
 
         {/* Right: Security, Sessions & Danger Zone (6 cols) */}
-        <div className="lg:col-span-6 flex flex-col gap-6">
+        <div className="lg:col-span-6 min-w-0 flex flex-col gap-6">
           {/* Password Management */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <KeyRound className="w-4 h-4 stroke-[2.2]" />
@@ -406,7 +406,7 @@ export default function Profile() {
           </Card>
 
           {/* Active Device Sessions */}
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
             <div className="flex items-center justify-between border-b border-border/50 pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -473,7 +473,7 @@ export default function Profile() {
           </Card>
 
           {/* Danger Zone: Account Deletion */}
-          <Card className="rounded-3xl p-6 bg-card border-destructive/30 shadow-xs space-y-3">
+          <Card className="rounded-3xl p-6 bg-card border-destructive/30 shadow-xs gap-3">
             <div className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h2 className="font-display font-bold text-base">Danger Zone</h2>
@@ -500,18 +500,18 @@ export default function Profile() {
 
       {/* Edit Profile Modal */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl">
-          <DialogHeader className="text-left space-y-1">
+        <DialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+          <DialogHeader className="text-left space-y-1 min-w-0">
             <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
-              <User className="w-5 h-5 text-primary" />
-              Edit Profile
+              <User className="w-5 h-5 text-primary shrink-0" />
+              <span>Edit Profile</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Update your display name visible to flatmates across all households.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveProfile} className="space-y-4 pt-2">
+          <form onSubmit={handleSaveProfile} className="min-w-0 w-full space-y-4 pt-2">
             <div className="space-y-1.5">
               <Label htmlFor="editName" className="text-xs font-bold text-foreground">
                 Full Name <span className="text-destructive">*</span>
@@ -560,7 +560,7 @@ export default function Profile() {
 
       {/* Delete Account Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-destructive/30 rounded-3xl p-6 shadow-2xl">
+        <AlertDialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-destructive/30 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
           <AlertDialogHeader className="text-left space-y-2">
             <AlertDialogTitle className="text-lg font-bold text-destructive flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-destructive" />

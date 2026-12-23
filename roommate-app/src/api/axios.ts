@@ -246,7 +246,7 @@ export default class Api {
     return (await api.patch(route, data)).data;
   }
 
-  static async delete<T = any>(route: string): Promise<T> {
-    return (await api.delete(route)).data;
+  static async delete<T = any>(route: string, config?: any): Promise<T> {
+    return (await api.delete(route, config)).data;
   }
 }
