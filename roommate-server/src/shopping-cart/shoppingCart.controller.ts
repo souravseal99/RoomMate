@@ -51,7 +51,10 @@ export class ShoppingCartController {
   static async addLowStockItems(request: Request, response: Response) {
     const { householdId } = request.params as { householdId: string };
     const { status, message, data } =
-      await ShoppingCartService.addLowStockItems(householdId);
+      await ShoppingCartService.addLowStockItems(
+        householdId,
+        request.user?.userId,
+      );
     return response.status(status).json({ message, data });
   }
 
