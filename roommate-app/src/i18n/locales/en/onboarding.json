@@ -1,0 +1,85 @@
+{
+  "brand": "RoomMate Setup",
+  "stepCounter": "Step {{current}} of {{total}}",
+  "steps": {
+    "userDetails": {
+      "title": "Personalize your experience",
+      "subtitle": "Set your language, currency, units, and alert preferences for RoomMate."
+    },
+    "householdPath": {
+      "title": "Set up your shared space",
+      "subtitle": "Start a brand-new household or join an existing one with an invite code."
+    },
+    "householdIdentity": {
+      "title": "Name your household",
+      "subtitle": "Give your shared home an identity roommates will recognize."
+    },
+    "householdFinances": {
+      "title": "Finances & monthly budget",
+      "subtitle": "Optional — set your default currency, communal budget, and billing cycle day."
+    },
+    "householdEssentials": {
+      "title": "House essentials & Wi-Fi",
+      "subtitle": "Optional — store Wi-Fi details and trash day so every flatmate has them handy."
+    },
+    "joinHousehold": {
+      "title": "Join an existing household",
+      "subtitle": "Enter the invite code shared by your flatmate."
+    }
+  },
+  "userDetails": {
+    "language": "Language",
+    "currency": "Default Currency",
+    "dateFormat": "Date Format",
+    "measurementUnit": "Pantry Units",
+    "notifications": "Smart Notifications",
+    "notifChoreAssigned": "Chore assigned to me",
+    "notifChoreDue": "Chore due reminders",
+    "notifExpenseAdded": "New shared expense added",
+    "notifSettlementConfirmed": "Settlement confirmed",
+    "notifLowStock": "Low pantry stock alerts"
+  },
+  "householdPath": {
+    "createTitle": "Create a new household",
+    "createSubtitle": "You'll be the space admin and can invite flatmates right after.",
+    "joinTitle": "Join with an invite code",
+    "joinSubtitle": "Already have a code from your roommates? Hop right in."
+  },
+  "householdIdentity": {
+    "name": "Household Name",
+    "namePlaceholder": "e.g. Flat 4B, Sunny Loft",
+    "unitOrApt": "Unit / Apartment (optional)",
+    "unitPlaceholder": "e.g. Apt 4B",
+    "targetRoommates": "Target Flatmates",
+    "suggestions": "Quick ideas"
+  },
+  "householdFinances": {
+    "currency": "Household Currency",
+    "monthlyBudget": "Monthly Communal Budget (optional)",
+    "monthlyBudgetPlaceholder": "e.g. 12000",
+    "billingCycleDay": "Billing Cycle Day"
+  },
+  "householdEssentials": {
+    "wifiSsid": "Wi-Fi Network Name (optional)",
+    "wifiSsidPlaceholder": "e.g. Flat4B_5G",
+    "wifiPassword": "Wi-Fi Password (optional)",
+    "wifiPasswordPlaceholder": "Shared only with household members",
+    "trashDay": "Trash / Recycling Day"
+  },
+  "joinHousehold": {
+    "inviteCode": "Invite Code",
+    "inviteCodePlaceholder": "e.g. AB12CD34",
+    "submit": "Join Household"
+  },
+  "errors": {
+    "householdNameRequired": "Please enter a household name (at least 2 characters).",
+    "inviteCodeRequired": "Please enter a valid invite code (6–12 characters).",
+    "createFailed": "Failed to create household. Please try again.",
+    "joinFailed": "Invalid or expired invite code."
+  },
+  "toasts": {
+    "preferencesSaved": "Preferences saved",
+    "householdCreated": "Welcome to \"{{name}}\"! You are the space admin.",
+    "householdJoined": "Successfully joined the household!"
+  }
+}

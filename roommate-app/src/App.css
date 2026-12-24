@@ -412,4 +412,13 @@
     box-shadow: var(--hero-cockpit-shadow);
     border-color: var(--hero-cockpit-border);
   }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }

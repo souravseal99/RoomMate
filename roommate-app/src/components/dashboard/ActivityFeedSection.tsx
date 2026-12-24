@@ -161,7 +161,7 @@ export function ActivityFeedSection() {
     }
 
     if (item.type === 'SETTLEMENT') {
-      const method = item.metadata?.method || 'ACH Transfer';
+      const method = item.metadata?.method || 'Payment settled';
       return (
         <p className="text-muted-foreground text-[11px] mt-0.5">
           {timeStr} · {method}
@@ -170,7 +170,7 @@ export function ActivityFeedSection() {
     }
 
     // Expense
-    const notes = item.metadata?.category || item.description || 'Groceries & coffee';
+    const notes = item.metadata?.category || item.description || 'Shared expense';
     return (
       <p className="text-muted-foreground text-[11px] mt-0.5">
         {timeStr} · {notes}

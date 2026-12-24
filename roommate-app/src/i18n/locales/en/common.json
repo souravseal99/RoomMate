@@ -1,0 +1,16 @@
+{
+  "actions": {
+    "back": "Back",
+    "continue": "Continue",
+    "skip": "Skip for now",
+    "finish": "Go to Dashboard",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "languages": {
+    "en": "English",
+    "hi": "हिन्दी (Hindi)",
+    "es": "Español (Spanish)"
+  }
+}

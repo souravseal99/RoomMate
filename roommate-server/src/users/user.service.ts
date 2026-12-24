@@ -121,11 +121,20 @@ export class UserService {
     if (!user) {
       return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
     }
+
+    const stored =
+      user.preferences && typeof user.preferences === "object"
+        ? (user.preferences as Record<string, any>)
+        : {};
+
     return ApiResponse.success(
       {
-        theme: "bento-terracotta",
-        currency: "USD",
-        dateFormat: "MM/DD/YYYY",
+        theme: stored.theme ?? "bento-terracotta",
+        language: stored.language ?? "en",
+        currency: stored.currency ?? "INR",
+        dateFormat: stored.dateFormat ?? "DD/MM/YYYY",
+        measurementUnit: stored.measurementUnit ?? "Metric",
+        onboardingCompleted: Boolean(stored.onboardingCompleted),
         notifications: {
           choreAssigned: true,
           choreDue: true,
@@ -133,14 +142,53 @@ export class UserService {
           settlementConfirmed: true,
           lowStockAlerts: true,
           frequency: "instant",
+          ...(stored.notifications && typeof stored.notifications === "object"
+            ? stored.notifications
+            : {}),
         },
       },
       "Preferences retrieved",
     );
   }
 
-  static async updatePreferences(_userId: string, prefs: any) {
-    return ApiResponse.success(prefs, "Preferences updated successfully");
+  static async updatePreferences(userId: string, prefs: Record<string, any>) {
+    const user = await UserRepo.getUserById(userId);
+    if (!user) {
+      return ApiResponse.error("User not found", StatusCodes.NOT_FOUND);
+    }
+
+    const existing =
+      user.preferences && typeof user.preferences === "object"
+        ? (user.preferences as Record<string, any>)
+        : {};
+
+    const merged = {
+      ...existing,
+      ...(prefs && typeof prefs === "object" ? prefs : {}),
+      notifications: {
+        ...(existing.notifications && typeof existing.notifications === "object"
+          ? existing.notifications
+          : {}),
+        ...(prefs?.notifications && typeof prefs.notifications === "object"
+          ? prefs.notifications
+          : {}),
+      },
+    };
+
+    try {
+      const updated = await UserRepo.updateUser(userId, {
+        preferences: merged,
+      });
+      return ApiResponse.success(
+        updated.preferences ?? merged,
+        "Preferences updated successfully",
+      );
+    } catch {
+      return ApiResponse.error(
+        "Failed to update preferences",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   static async getUsers() {

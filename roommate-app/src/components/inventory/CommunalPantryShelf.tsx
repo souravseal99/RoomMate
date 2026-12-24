@@ -11,6 +11,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import type { InventoryItem } from '@/types/inventoryTypes';
+import { computeStockMetrics } from '@/utils/inventoryStock';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,11 +65,15 @@ export function CommunalPantryShelf({
   const [sortOption, setSortOption] = useState<SortOption>('urgency');
 
   const lowStockCount = useMemo(() => {
-    return items.filter((item) => item.quantity > 0 && item.quantity <= item.lowThreshold).length;
+    return items.filter(
+      (item) => computeStockMetrics(item.quantity, item.lowThreshold).status === 'low'
+    ).length;
   }, [items]);
 
   const outOfStockCount = useMemo(() => {
-    return items.filter((item) => item.quantity === 0).length;
+    return items.filter(
+      (item) => computeStockMetrics(item.quantity, item.lowThreshold).status === 'out'
+    ).length;
   }, [items]);
 
   const filteredAndSortedItems = useMemo(() => {
@@ -76,11 +81,12 @@ export function CommunalPantryShelf({
       const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase().trim());
       if (!matchesSearch) return false;
 
+      const { status } = computeStockMetrics(item.quantity, item.lowThreshold);
       if (filterTab === 'low') {
-        return item.quantity > 0 && item.quantity <= item.lowThreshold;
+        return status === 'low';
       }
       if (filterTab === 'out') {
-        return item.quantity === 0;
+        return status === 'out';
       }
       return true;
     });
@@ -88,8 +94,9 @@ export function CommunalPantryShelf({
     return result.sort((a, b) => {
       if (sortOption === 'urgency') {
         // Out of stock first, then low stock, then healthy
-        const aUrgency = a.quantity === 0 ? 0 : a.quantity <= a.lowThreshold ? 1 : 2;
-        const bUrgency = b.quantity === 0 ? 0 : b.quantity <= b.lowThreshold ? 1 : 2;
+        const urgencyRank = { out: 0, low: 1, ok: 2 };
+        const aUrgency = urgencyRank[computeStockMetrics(a.quantity, a.lowThreshold).status];
+        const bUrgency = urgencyRank[computeStockMetrics(b.quantity, b.lowThreshold).status];
         if (aUrgency !== bUrgency) return aUrgency - bUrgency;
         return a.name.localeCompare(b.name);
       }
@@ -251,14 +258,12 @@ export function CommunalPantryShelf({
           </div>
         ) : (
           filteredAndSortedItems.map((item) => {
-            const isOut = item.quantity === 0;
-            const isLow = !isOut && item.quantity <= item.lowThreshold;
-
-            // Stock percentage gauge calculation
-            const maxRef = Math.max(item.lowThreshold * 2, item.quantity, 1);
-            const gaugePercent = isOut
-              ? 0
-              : Math.min(100, Math.round((item.quantity / maxRef) * 100));
+            const { status, percent: gaugePercent } = computeStockMetrics(
+              item.quantity,
+              item.lowThreshold
+            );
+            const isOut = status === 'out';
+            const isLow = status === 'low';
 
             return (
               <div
@@ -330,7 +335,7 @@ export function CommunalPantryShelf({
                         />
                       </div>
                       <span className="text-[11px] text-muted-foreground font-medium shrink-0 tabular-nums">
-                        {gaugePercent}% left
+                        {gaugePercent}% of min
                       </span>
                     </div>
 

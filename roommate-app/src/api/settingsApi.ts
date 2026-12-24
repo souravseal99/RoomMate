@@ -2,9 +2,11 @@ import api from '@/api/axios';
 
 export interface UserPreferences {
   theme: string;
+  language?: string;
   currency: string;
   dateFormat: string;
   measurementUnit: string;
+  onboardingCompleted?: boolean;
   notifications: {
     choreAssigned: boolean;
     choreDue: boolean;
@@ -14,6 +16,13 @@ export interface UserPreferences {
     frequency: 'instant' | 'daily' | 'muted';
   };
 }
+
+export const savePreferencesRemote = async (
+  prefs: Partial<UserPreferences>
+): Promise<UserPreferences> => {
+  const response = await api.patch('/user/preferences', prefs);
+  return response.data?.data ?? response.data;
+};
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'bento-terracotta',

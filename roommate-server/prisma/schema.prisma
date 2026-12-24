@@ -16,11 +16,12 @@ datasource db {
 
 /// User of the app
 model User {
-  userId    String   @id @default(uuid()) @map("user_id")
-  name      String
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
+  userId      String   @id @default(uuid()) @map("user_id")
+  name        String
+  email       String   @unique
+  password    String
+  preferences Json?    @default("{}")
+  createdAt   DateTime @default(now())
 
   // Relations
   households      HouseholdMember[]

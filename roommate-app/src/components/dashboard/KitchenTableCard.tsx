@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { TimeWheelPicker } from '@/components/ui/time-wheel-picker';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
@@ -34,7 +35,7 @@ import type {
 } from '@/types/householdTypes';
 
 const QUICK_DISH_CHIPS = ['Thai Curry', '+ Sourdough', '+ Veggie Stirfry', '+ Pasta'];
-const SERVING_TIMES = ['7:30', '8:00', '8:30'];
+const SERVING_TIME_PRESETS = ['7:30 PM', '8:00 PM', '8:30 PM'] as const;
 
 const QUICK_QNA_CHIPS = ['+ Borrow Item', '+ Lost & Found', '+ Quick Poll', '+ Weekend Plans'];
 
@@ -260,8 +261,9 @@ export function KitchenTableCard() {
 
   return (
     <Card
+      id="kitchen-table-section"
       aria-label="Commons & Kitchen Table Coordination"
-      className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs space-y-3.5 select-none relative"
+      className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs space-y-3.5 select-none relative scroll-mt-24"
     >
       {/* Header */}
       <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0 relative">
@@ -380,25 +382,11 @@ export function KitchenTableCard() {
                 <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-mono block">
                   Serving Time
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {SERVING_TIMES.map((time) => {
-                    const isSelected = servingTime.startsWith(time);
-                    return (
-                      <button
-                        key={time}
-                        type="button"
-                        onClick={() => setServingTime(`${time} PM`)}
-                        className={`min-h-[38px] py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center ${
-                          isSelected
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/40'
-                        }`}
-                      >
-                        {time}
-                      </button>
-                    );
-                  })}
-                </div>
+                <TimeWheelPicker
+                  value={servingTime}
+                  onChange={setServingTime}
+                  presets={SERVING_TIME_PRESETS}
+                />
               </div>
 
               <div className="space-y-1.5">

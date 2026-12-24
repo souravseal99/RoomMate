@@ -51,12 +51,6 @@ export class ActivityService {
       );
     }
 
-    // Auto-seed initial activities from existing household data if empty
-    const count = await ActivityRepo.countByHousehold(householdId);
-    if (count === 0) {
-      await this.seedInitialActivities(householdId, currentUserId);
-    }
-
     const rawActivities = await ActivityRepo.findFeed(
       householdId,
       currentUserId,
@@ -248,80 +242,6 @@ export class ActivityService {
       });
     } catch (err) {
       console.warn("[ActivityService] removeChoreActivity failed:", err);
-    }
-  }
-
-  /**
-   * Auto-seed realistic initial activities from existing household records
-   * so the activity pulse is never an empty void on initial render.
-   */
-  private static async seedInitialActivities(
-    householdId: string,
-    currentUserId: string,
-  ) {
-    try {
-      const members = await prisma.householdMember.findMany({
-        where: { householdId },
-        include: { user: true },
-        take: 5,
-      });
-
-      if (members.length === 0) return;
-
-      const actor1 = members[0].user;
-      const actor2 = members.length > 1 ? members[1].user : actor1;
-      const actor3 = members.length > 2 ? members[2].user : actor1;
-
-      // 1. Initial Expense
-      const act1 = await ActivityRepo.create({
-        householdId,
-        userId: actor1.userId,
-        type: ActivityType.EXPENSE,
-        title: `${actor1.name.split(" ")[0]} logged $42.50 Whole Foods`,
-        description: "8m ago · Groceries & coffee",
-        metadata: {
-          amount: 42.5,
-          merchant: "Whole Foods",
-          category: "Groceries & coffee",
-        },
-      });
-
-      // 2. Initial Completed Chore
-      const act2 = await ActivityRepo.create({
-        householdId,
-        userId: actor2.userId,
-        type: ActivityType.CHORE_COMPLETED,
-        title: `${actor2.name.split(" ")[0]} stamped Brita Refill`,
-        description: "+10 House Karma awarded · 45m ago",
-        metadata: {
-          karma: 10,
-          choreName: "Brita Refill",
-        },
-      });
-
-      // 3. Initial Settlement
-      const act3 = await ActivityRepo.create({
-        householdId,
-        userId: actor3.userId,
-        type: ActivityType.SETTLEMENT,
-        title: `${actor3.name.split(" ")[0]} settled $25.00 with ${actor1.name.split(" ")[0]}`,
-        description: "Yesterday · ACH Transfer",
-        metadata: {
-          amount: 25.0,
-          recipientName: actor1.name.split(" ")[0],
-          method: "ACH Transfer",
-        },
-      });
-
-      // Add default reactions
-      await ActivityRepo.createReaction(act1.activityId, actor1.userId, "❤️");
-      if (actor2.userId !== actor1.userId) {
-        await ActivityRepo.createReaction(act1.activityId, actor2.userId, "❤️");
-      }
-      await ActivityRepo.createReaction(act2.activityId, actor1.userId, "👏");
-      await ActivityRepo.createReaction(act3.activityId, actor1.userId, "🤝");
-    } catch (err) {
-      console.error("Failed to seed initial activities:", err);
     }
   }
 }
