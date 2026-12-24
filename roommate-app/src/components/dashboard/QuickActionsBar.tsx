@@ -25,6 +25,7 @@ export function QuickActionsBar({
 
   const expenseSubtitle = splitLabel(memberCount);
   const settleSubtitle = settleLabel(debtAmount, isUserDebtor);
+  const hasNothingToSettle = debtAmount <= 0;
 
   const stockSubtitle =
     lowStockCount > 0
@@ -66,6 +67,7 @@ export function QuickActionsBar({
       icon: Banknote,
       iconWrapClass: 'bg-surface-container border border-border text-primary',
       hoverBorderClass: 'hover:border-primary/30',
+      disabled: hasNothingToSettle,
       onClick: onOpenSettleModal || (() => navigate('/expenses')),
     },
   ];
@@ -75,15 +77,26 @@ export function QuickActionsBar({
       <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-2.5 sm:gap-3 w-full">
         {actions.map((action) => {
           const Icon = action.icon;
+          const isDisabled = Boolean(action.disabled);
           return (
             <button
               key={action.id}
               type="button"
+              disabled={isDisabled}
+              aria-disabled={isDisabled}
               onClick={action.onClick}
-              className={`group w-full text-left cursor-pointer bg-card hover:bg-surface-container border border-border/80 ${action.hoverBorderClass} rounded-2xl shadow-xs p-3.5 sm:p-4 flex items-center gap-3 min-h-[60px] transition-colors motion-safe:transition-all motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring select-none`}
+              className={`group w-full text-left bg-card border border-border/80 rounded-2xl shadow-xs p-3.5 sm:p-4 flex items-center gap-3 min-h-[60px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring select-none ${
+                isDisabled
+                  ? 'opacity-60 cursor-not-allowed'
+                  : `cursor-pointer hover:bg-surface-container ${action.hoverBorderClass} motion-safe:transition-all motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]`
+              }`}
             >
               <span
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs motion-safe:transition-transform motion-safe:group-hover:scale-105 ${action.iconWrapClass}`}
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                  isDisabled
+                    ? ''
+                    : 'motion-safe:transition-transform motion-safe:group-hover:scale-105'
+                } ${action.iconWrapClass}`}
               >
                 <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" aria-hidden="true" />
               </span>

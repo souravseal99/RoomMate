@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
+import { computeStockMetrics } from '@/utils/inventoryStock';
 
 export function PantryFuelGauges() {
   const navigate = useNavigate();
@@ -16,7 +17,8 @@ export function PantryFuelGauges() {
   const addLowStockMutation = useAddLowStockToCartMutation();
 
   const lowStockItems = inventory.filter(
-    (item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 2)
+    (item) =>
+      computeStockMetrics(item.quantity, item.lowThreshold ?? item.threshold ?? 2).status !== 'ok'
   );
 
   // Prioritize low-stock items, then show lowest-ratio stocked items so fuel gauges remain informative
@@ -79,14 +81,10 @@ export function PantryFuelGauges() {
         ) : (
           <ul className="space-y-3" aria-label="Pantry stock fuel gauges">
             {prioritizedItems.map((item) => {
-              const threshold = Math.max(item.lowThreshold ?? item.threshold ?? 2, 1);
-              const capacity = Math.max(threshold * 2, item.quantity, 1);
-              const percent = Math.min(
-                100,
-                Math.max(0, Math.round((item.quantity / capacity) * 100))
-              );
-              const isOut = item.quantity <= 0;
-              const isLow = item.quantity <= threshold;
+              const threshold = Math.max(item.lowThreshold ?? item.threshold ?? 2, 0);
+              const { status, percent } = computeStockMetrics(item.quantity, threshold);
+              const isOut = status === 'out';
+              const isLow = status === 'low';
 
               return (
                 <li key={item.inventoryItemId} className="space-y-1.5">

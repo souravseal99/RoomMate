@@ -43,9 +43,7 @@ export default function AuthPage() {
         login(token, authData?.email ?? null, authData?.name ?? null);
         if (isRegister) {
           navigate(
-            inviteCode
-              ? `/households?code=${encodeURIComponent(inviteCode)}&action=join`
-              : '/dashboard'
+            inviteCode ? `/onboarding?code=${encodeURIComponent(inviteCode)}` : '/onboarding'
           );
         }
       }

@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ShoppingCart, Users, Share2, ShoppingBag, Trash2, Plus, CheckCircle2 } from 'lucide-react';
+import {
+  ShoppingCart,
+  Users,
+  Share2,
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  CheckCircle2,
+} from 'lucide-react';
 import type { ShoppingCartItem } from '@/types/inventoryTypes';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
@@ -17,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EXPENSE_SPLIT_MODES } from './config';
+import { CART_ITEM_QUANTITY, EXPENSE_SPLIT_MODES } from './config';
 import { checkoutSchema, type CheckoutFormInput, type CheckoutFormValues } from './schema';
 
 interface InStoreShoppingCardProps {
@@ -53,6 +62,8 @@ export function InStoreShoppingCard({
   // Local state for checked/crossed off items during shopping run
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [inlineInput, setInlineInput] = useState('');
+  const [inlineQuantity, setInlineQuantity] = useState<number>(CART_ITEM_QUANTITY.DEFAULT);
+  const inlineInputRef = useRef<HTMLInputElement>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const {
     register,
@@ -85,12 +96,31 @@ export function InStoreShoppingCard({
     });
   };
 
+  const clampQuantity = (value: number) =>
+    Math.min(CART_ITEM_QUANTITY.MAX, Math.max(CART_ITEM_QUANTITY.MIN, value));
+
+  const handleQuantityChange = (raw: string) => {
+    const digitsOnly = raw.replace(/\D/g, '');
+    if (!digitsOnly) {
+      setInlineQuantity(CART_ITEM_QUANTITY.MIN);
+      return;
+    }
+    const parsed = Number.parseInt(digitsOnly, 10);
+    if (Number.isNaN(parsed)) {
+      setInlineQuantity(CART_ITEM_QUANTITY.MIN);
+      return;
+    }
+    setInlineQuantity(clampQuantity(parsed));
+  };
+
   const handleInlineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = inlineInput.trim();
     if (!trimmed) return;
-    onInlineAddItem(trimmed, 1);
+    onInlineAddItem(trimmed, clampQuantity(inlineQuantity));
     setInlineInput('');
+    setInlineQuantity(CART_ITEM_QUANTITY.DEFAULT);
+    inlineInputRef.current?.focus();
   };
 
   const itemsToCheckout =
@@ -264,28 +294,69 @@ export function InStoreShoppingCard({
         {/* Inline Quick-Add Item */}
         <form
           onSubmit={handleInlineSubmit}
-          className="px-4 py-3 border-t border-border/60 bg-card flex items-center gap-2"
+          className="px-4 py-3 border-t border-border/60 bg-card flex flex-col gap-2"
         >
           <label htmlFor="cart-quick-add" className="sr-only">
             Add one-off grocery item
           </label>
           <Input
+            ref={inlineInputRef}
             id="cart-quick-add"
             type="text"
             value={inlineInput}
             onChange={(e) => setInlineInput(e.target.value)}
             placeholder="+ Add one-off grocery item..."
-            className="flex-1 min-h-[44px] rounded-xl text-base sm:text-xs bg-muted/30 focus:bg-card"
+            className="w-full min-h-[44px] rounded-xl text-base sm:text-xs bg-muted/30 focus:bg-card"
           />
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={!inlineInput.trim()}
-            className="min-h-[44px] px-4 rounded-xl text-xs font-semibold shrink-0 gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <div
+              className="inline-flex items-center border border-border rounded-xl bg-muted/30 overflow-hidden shrink-0"
+              role="group"
+              aria-label="Item quantity"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={inlineQuantity <= CART_ITEM_QUANTITY.MIN}
+                onClick={() => setInlineQuantity((q) => clampQuantity(q - 1))}
+                aria-label="Decrease quantity"
+                className="h-11 w-10 min-h-[44px] min-w-[40px] rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+              </Button>
+              <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                aria-label="Quantity"
+                value={inlineQuantity}
+                onChange={(e) => handleQuantityChange(e.target.value)}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-11 min-h-[44px] h-11 px-1 text-center text-sm font-semibold tabular-nums border-0 rounded-none bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={inlineQuantity >= CART_ITEM_QUANTITY.MAX}
+                onClick={() => setInlineQuantity((q) => clampQuantity(q + 1))}
+                aria-label="Increase quantity"
+                className="h-11 w-10 min-h-[44px] min-w-[40px] rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!inlineInput.trim()}
+              className="flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add</span>
+            </Button>
+          </div>
         </form>
 
         {/* Checkout Summary */}

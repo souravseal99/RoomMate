@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
 import ProtectedRoute from '@/components/routing/ProtectedRoute';
 import HouseholdGuard from '@/components/routing/HouseholdGuard';
 import AuthPage from '@/pages/auth/AuthPage';
+import OnboardingPage from '@/pages/onboarding/OnboardingPage';
 import Dashboard from '@/pages/dashboard/Dashboard';
 import Households from '@/pages/households/Households';
 import Chores from '@/pages/chores/Chores';
@@ -28,6 +29,16 @@ function AppRouter() {
         <Route path="/login" element={<AuthPage />} />
         <Route path="/register" element={<AuthPage />} />
       </Route>
+
+      {/* Onboarding route — authenticated, outside HouseholdGuard */}
+      <Route
+        path="/onboarding"
+        element={
+          <ProtectedRoute>
+            <OnboardingPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Authenticated routes */}
       <Route

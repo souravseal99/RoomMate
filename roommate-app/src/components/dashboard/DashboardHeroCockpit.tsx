@@ -117,6 +117,15 @@ export function DashboardHeroCockpit({
     }
   };
 
+  const handleScrollToKitchenTable = () => {
+    const el =
+      document.getElementById('kitchen-table-section') ||
+      document.getElementById('kitchen-table-mode-toggle');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   const memberCount = activeHousehold?.members?.length ?? householdMembers.length ?? 0;
 
   // Critical low stock items label
@@ -325,7 +334,19 @@ export function DashboardHeroCockpit({
         </article>
 
         {/* VITAL 3: DYNAMIC COMMONS & FRIDGE BOARD (Chef / Notice / Q&A) */}
-        <article className="bg-white/5 border border-white/15 rounded-xl flex flex-col">
+        <article
+          role="button"
+          tabIndex={0}
+          aria-label="Go to Kitchen Table section"
+          onClick={handleScrollToKitchenTable}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleScrollToKitchenTable();
+            }
+          }}
+          className="bg-white/5 hover:bg-white/10 border border-white/15 hover:border-white/30 rounded-xl flex flex-col cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-fixed/60"
+        >
           <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-3 h-full min-h-[172px]">
             {activeMode === 'NOTICE' && hasActiveNotice ? (
               /* STATE: NOTICE BOARD */

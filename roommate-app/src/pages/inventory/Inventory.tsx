@@ -113,7 +113,7 @@ export default function Inventory() {
       toast.error('No active household selected');
       return;
     }
-    setStatusMessage(`Added ${itemName} to shopping cart`);
+    setStatusMessage(`Added ${quantity} × ${itemName} to shopping cart`);
     addToCartMutation.mutate({
       itemName,
       quantity,
