@@ -26,6 +26,10 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
       html.classList.add(theme.className);
     }
 
+    // Drive Tailwind `dark:` variant and native browser controls from theme metadata (OCP)
+    html.classList.toggle('dark', theme.colorScheme === 'dark');
+    html.style.colorScheme = theme.colorScheme;
+
     localStorage.setItem('roommate_theme', themeName);
   }, [themeName]);
 

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   useShoppingCartQuery,
   useAddToCartMutation,
@@ -127,11 +128,10 @@ export default function WeeklyShoppingList({ householdId }: Props) {
                   className="pt-3 first:pt-0 flex items-center justify-between gap-3 group min-h-[48px]"
                 >
                   <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 min-h-[44px]">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={isChecked}
                       onChange={() => toggleCheck(item.shoppingCartId)}
-                      className="w-5 h-5 rounded-md border-2 border-border text-primary focus:ring-primary/20 cursor-pointer transition-all accent-primary shrink-0"
+                      className="w-5 h-5 rounded-md border-2"
                     />
                     <span
                       className={`text-sm sm:text-base font-bold text-foreground transition-all truncate ${

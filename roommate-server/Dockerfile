@@ -7,7 +7,7 @@ RUN apk add --no-cache libc6-compat openssl
 
 COPY package*.json ./
 COPY prisma ./prisma/
-RUN npm install
+RUN npm install && cp package.json node_modules/.pkg_hash
 RUN DATABASE_URL="postgresql://dummy:dummy@dummy:5432/dummy" npx prisma generate
 
 COPY . .

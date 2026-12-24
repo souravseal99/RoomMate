@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Loader2, LogOut, DollarSign, CheckSquare, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -168,11 +169,9 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
 
               {/* Acknowledgment Checkbox */}
               <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer select-none">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary w-4 h-4"
                 />
                 <span>I understand my pending obligations will remain in this space.</span>
               </label>

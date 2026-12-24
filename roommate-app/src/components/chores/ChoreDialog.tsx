@@ -17,7 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea.tsx';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { CalendarDatePicker } from '@/components/ui/calendar';
 import type { ChoreItem, ChoreFrequency, ChorePriority } from '@/types/choreTypes';
 
@@ -99,10 +100,10 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 bg-white/90 hover:bg-blue-50 cursor-pointer shadow-sm"
+            className="h-7 w-7 bg-surface-container hover:bg-surface-container-high cursor-pointer shadow-sm"
             aria-label="Edit chore"
           >
-            <Edit className="h-3.5 w-3.5 text-blue-600" />
+            <Edit className="h-3.5 w-3.5 text-primary" />
           </Button>
         )}
       </DialogTrigger>
@@ -125,7 +126,7 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
               value={String(formData.description ?? '')}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               required
-              className="bg-white/5 text-sm"
+              className="text-sm"
             />
           </div>
 
@@ -207,33 +208,19 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
               placeholder="Additional notes (optional)"
               value={String(formData.notes ?? '')}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="min-h-[60px] bg-white/5 text-sm"
+              className="min-h-[60px] text-sm"
             />
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-2">
             <div className="flex items-center gap-3">
-              <label className="relative inline-flex items-center gap-2 text-sm cursor-pointer">
-                <input
-                  type="checkbox"
+              <label className="inline-flex items-center gap-2 text-sm cursor-pointer select-none">
+                <Checkbox
+                  className="h-5 w-5"
                   checked={Boolean(formData.completed)}
                   onChange={(e) => setFormData({ ...formData, completed: e.target.checked })}
-                  className="peer h-5 w-5 appearance-none border-2 border-black rounded bg-white checked:bg-black transition-colors duration-200 cursor-pointer"
                 />
-                {/* White tick icon */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                  fill="white"
-                  className="absolute w-3 h-3 left-1 top-1 opacity-0 peer-checked:opacity-100 transition-opacity duration-200 pointer-events-none"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293A1 1 0 003.293 10.707l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <span className="text-sm text-black">Mark as completed</span>
+                <span className="text-sm text-foreground">Mark as completed</span>
               </label>
             </div>
 
@@ -242,14 +229,14 @@ export function ChoreDialog({ chore, onSave, mode }: ChoreDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                className="border-slate-600 text-black-100 hover:bg-white/3 cursor-pointer"
+                className="border-border text-foreground hover:bg-surface-container cursor-pointer"
               >
                 Cancel
               </Button>
 
               <Button
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-primary-foreground shadow-md cursor-pointer"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-md cursor-pointer"
                 aria-label={mode === 'create' ? 'Create chore' : 'Save changes'}
               >
                 {mode === 'create' ? 'Create chore' : 'Save changes'}

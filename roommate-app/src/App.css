@@ -152,6 +152,7 @@
 }
 
 :root {
+  color-scheme: light;
   --theme-font:
     'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --theme-display: 'Plus Jakarta Sans', sans-serif;
@@ -222,6 +223,7 @@
 }
 
 .theme-bento-teal {
+  color-scheme: light;
   --theme-font:
     'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --theme-display: 'Plus Jakarta Sans', sans-serif;
@@ -292,6 +294,7 @@
 }
 
 .theme-bento-obsidian {
+  color-scheme: dark;
   --theme-font:
     'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --theme-display: 'Plus Jakarta Sans', sans-serif;
@@ -376,6 +379,30 @@
     @apply bg-background text-foreground;
     font-family: var(--theme-font);
     font-feature-settings: 'zero' 0;
+  }
+
+  /* Match browser autofill styling to the active theme tokens */
+  input:autofill,
+  input:autofill:hover,
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  textarea:autofill,
+  textarea:-webkit-autofill,
+  select:autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    box-shadow: 0 0 0 1000px var(--surface-container-low) inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  input:autofill:focus,
+  input:-webkit-autofill:focus,
+  textarea:autofill:focus,
+  textarea:-webkit-autofill:focus,
+  select:autofill:focus,
+  select:-webkit-autofill:focus {
+    box-shadow: 0 0 0 1000px var(--card) inset;
   }
 }
 

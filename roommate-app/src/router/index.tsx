@@ -3,8 +3,7 @@ import UnauthenticatedLayout from '@/layouts/UnAuthenticatedLayout';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
 import ProtectedRoute from '@/components/routing/ProtectedRoute';
 import HouseholdGuard from '@/components/routing/HouseholdGuard';
-import RegisterPage from '@/pages/auth/RegisterPage';
-import LoginPage from '@/pages/auth/LoginPage';
+import AuthPage from '@/pages/auth/AuthPage';
 import Dashboard from '@/pages/dashboard/Dashboard';
 import Households from '@/pages/households/Households';
 import Chores from '@/pages/chores/Chores';
@@ -23,11 +22,11 @@ function AppRouter() {
       {/* Deep-link invite landing route */}
       <Route path="/join" element={<JoinRedirectPage />} />
 
-      {/* Unauthenticated routes */}
+      {/* Unauthenticated routes — shared AuthPage stays mounted across login/register */}
       <Route element={<UnauthenticatedLayout />}>
         <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<AuthPage />} />
       </Route>
 
       {/* Authenticated routes */}
