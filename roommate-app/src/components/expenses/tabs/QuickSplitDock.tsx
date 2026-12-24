@@ -18,6 +18,7 @@ import { useCreateExpenseMutation } from '@/hooks/queries/useExpenseQueries';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { formatCurrency, getCurrencySymbol } from '@/utils/utils';
 import type { HouseholdMember } from '@/types/householdTypes';
 
 interface QuickSplitDockProps {
@@ -92,7 +93,8 @@ export function QuickSplitDock({
       });
 
   const splitCount = Math.max(1, effectiveSplitMembers.length);
-  const perPersonAmount = (numAmount / splitCount).toFixed(2);
+  const perPersonAmount = numAmount / splitCount;
+  const currencySymbol = getCurrencySymbol();
 
   const handleSelectQuickAmount = (val: number) => {
     setAmount(val.toFixed(2));
@@ -150,7 +152,7 @@ export function QuickSplitDock({
       });
 
       toast.success(
-        `Logged $${numAmount.toFixed(2)} split ${splitCount}-ways ($${perPersonAmount} each)`
+        `Logged ${formatCurrency(numAmount)} split ${splitCount}-ways (${formatCurrency(perPersonAmount)} each)`
       );
       // Reset form
       setCustomDescription('');
@@ -204,7 +206,7 @@ export function QuickSplitDock({
                     : 'bg-surface-container hover:bg-surface-container-high text-foreground border-transparent'
                 }`}
               >
-                ${val}
+                {formatCurrency(val, undefined, 0)}
               </Button>
             );
           })}
@@ -225,7 +227,7 @@ export function QuickSplitDock({
             {/* Odometer Amount Input */}
             <div className="flex-1 @3xl:w-44 @3xl:flex-initial flex items-center bg-card px-3.5 py-2.5 min-h-[48px] rounded-lg border border-border shadow-inner focus-within:ring-2 focus-within:ring-ring">
               <span aria-hidden="true" className="font-display text-xl text-primary font-bold mr-1">
-                $
+                {currencySymbol}
               </span>
               <label htmlFor={amountInputId} className="sr-only">
                 Split Amount
@@ -366,7 +368,7 @@ export function QuickSplitDock({
             </span>
           </div>
           <span className="font-bold text-primary font-mono tabular-nums">
-            ${perPersonAmount} each
+            {formatCurrency(perPersonAmount)} each
           </span>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { Minus, Plus, MoreVertical, Trash2, Edit2, Package } from 'lucide-react';
 import type { InventoryItem } from '@/types/inventoryTypes';
+import { computeStockMetrics } from '@/utils/inventoryStock';
 import {
   useUpdateInventoryMutation,
   useDeleteInventoryMutation,
@@ -24,9 +25,10 @@ export default function InventoryStockCard({ item, householdId, onEdit }: Props)
   const updateMutation = useUpdateInventoryMutation();
   const deleteMutation = useDeleteInventoryMutation();
 
-  const isOutOfStock = item.quantity === 0;
-  const isRunningLow = item.quantity > 0 && item.quantity <= item.lowThreshold;
-  const isInStock = item.quantity > item.lowThreshold;
+  const { status } = computeStockMetrics(item.quantity, item.lowThreshold);
+  const isOutOfStock = status === 'out';
+  const isRunningLow = status === 'low';
+  const isInStock = status === 'ok';
 
   const handleIncrement = () => {
     updateMutation.mutate({

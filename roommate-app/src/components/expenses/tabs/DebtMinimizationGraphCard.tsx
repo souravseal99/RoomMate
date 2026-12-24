@@ -3,6 +3,7 @@ import type { OptimizedSettlement } from '@/types/expenseTypes';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/utils/utils';
 
 interface DebtMinimizationGraphCardProps {
   settlements: OptimizedSettlement[];
@@ -107,10 +108,10 @@ export function DebtMinimizationGraphCard({
                         }`}
                       >
                         {isDebtor
-                          ? `-$${s.amount.toFixed(2)}`
+                          ? `-${formatCurrency(s.amount)}`
                           : isCreditor
-                            ? `+$${s.amount.toFixed(2)}`
-                            : `$${s.amount.toFixed(2)}`}
+                            ? `+${formatCurrency(s.amount)}`
+                            : formatCurrency(s.amount)}
                       </div>
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                         {isDebtor ? 'You Owe' : isCreditor ? 'Owed to You' : 'Flatmate Debt'}

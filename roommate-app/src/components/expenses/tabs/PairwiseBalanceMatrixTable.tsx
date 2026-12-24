@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/utils/utils';
 
 interface PairwiseBalanceMatrixTableProps {
   balances: BalanceEntry[];
@@ -180,10 +181,10 @@ export function PairwiseBalanceMatrixTable({
                             }`}
                           >
                             {owesYou
-                              ? `+$${netAmount.toFixed(2)}`
+                              ? `+${formatCurrency(netAmount)}`
                               : youOwe
-                                ? `-$${netAmount.toFixed(2)}`
-                                : '$0.00'}
+                                ? `-${formatCurrency(netAmount)}`
+                                : formatCurrency(0)}
                           </span>
                         </TableCell>
 
@@ -241,14 +242,16 @@ export function PairwiseBalanceMatrixTable({
                         <p className="text-[11px] font-mono">
                           {owesYou ? (
                             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                              They owe you +${netAmount.toFixed(2)}
+                              They owe you +{formatCurrency(netAmount)}
                             </span>
                           ) : youOwe ? (
                             <span className="text-destructive font-semibold">
-                              You owe -${netAmount.toFixed(2)}
+                              You owe -{formatCurrency(netAmount)}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">Balanced · $0.00</span>
+                            <span className="text-muted-foreground">
+                              Balanced · {formatCurrency(0)}
+                            </span>
                           )}
                         </p>
                       </div>

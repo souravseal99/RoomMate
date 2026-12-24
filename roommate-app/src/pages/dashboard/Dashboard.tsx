@@ -6,6 +6,7 @@ import { useExpenseBalancesQuery, useExpensesQuery } from '@/hooks/queries/useEx
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
 import { getCurrentUserId } from '@/utils/jwt';
+import { computeStockMetrics } from '@/utils/inventoryStock';
 import {
   DashboardHeroCockpit,
   QuickActionsBar,
@@ -56,7 +57,10 @@ export function Dashboard() {
 
   // Determine low stock items based on household inventory thresholds
   const lowStockItems = useMemo(() => {
-    return inventory.filter((item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 2));
+    return inventory.filter(
+      (item) =>
+        computeStockMetrics(item.quantity, item.lowThreshold ?? item.threshold ?? 2).status !== 'ok'
+    );
   }, [inventory]);
 
   // Determine next urgent incomplete chore (prioritize high priority then earliest due date)

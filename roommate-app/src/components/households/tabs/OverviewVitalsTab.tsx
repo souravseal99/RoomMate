@@ -23,6 +23,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { computeStockMetrics } from '@/utils/inventoryStock';
+import { getCurrencySymbol } from '@/utils/utils';
 import { toast } from 'sonner';
 
 interface OverviewVitalsTabProps {
@@ -91,7 +93,10 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
 
   // --- 2. PANTRY & RESERVES SENSORS ---
   const lowStockItems = useMemo(() => {
-    return inventory.filter((item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 1));
+    return inventory.filter(
+      (item) =>
+        computeStockMetrics(item.quantity, item.lowThreshold ?? item.threshold ?? 1).status !== 'ok'
+    );
   }, [inventory]);
 
   const handlePushCart = () => {
@@ -166,7 +171,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
     });
   }, [householdMembers, expenses, totalSpending, chores, currentUserId, name]);
 
-  const currencySymbol = activeHousehold?.settings?.currency === 'EUR' ? '€' : '$';
+  const currencySymbol = getCurrencySymbol(activeHousehold?.settings?.currency);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
@@ -350,11 +355,11 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
             {lowStockItems.length > 0 ? (
               <>
                 {lowStockItems.slice(0, 3).map((item) => {
-                  const threshold = item.lowThreshold ?? item.threshold ?? 1;
-                  const ratio = Math.min(
-                    100,
-                    Math.round((item.quantity / (threshold * 2 || 2)) * 100)
-                  );
+                  const threshold = Math.max(item.lowThreshold ?? item.threshold ?? 1, 0);
+                  const { status, percent } = computeStockMetrics(item.quantity, threshold);
+                  const qtyUnit = item.unit || (item.quantity === 1 ? 'unit' : 'units');
+                  const thresholdUnit = item.unit || (threshold === 1 ? 'unit' : 'units');
+                  const barWidth = status === 'out' ? 0 : Math.max(5, percent);
                   return (
                     <div
                       key={item.inventoryItemId}
@@ -368,7 +373,7 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                           </span>
                         </div>
                         <span className="font-mono font-bold text-destructive tabular-nums shrink-0">
-                          {item.quantity} {item.unit || 'units'} Left
+                          {item.quantity} {qtyUnit} Left
                         </span>
                       </div>
                       <div
@@ -376,17 +381,17 @@ export function OverviewVitalsTab({ onNavigateTab, onOpenSettleModal }: Overview
                         aria-label={`${item.name} stock level`}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        aria-valuenow={Math.max(5, ratio)}
+                        aria-valuenow={percent}
                         className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden"
                       >
                         <div
                           className="bg-destructive h-full rounded-full motion-safe:transition-all"
-                          style={{ width: `${Math.max(5, ratio)}%` }}
+                          style={{ width: `${barWidth}%` }}
                         />
                       </div>
                       <div className="flex justify-between text-muted-foreground text-[10px] font-mono tabular-nums">
                         <span>
-                          Threshold: {threshold} {item.unit || 'units'} min reserve
+                          Threshold: {threshold} {thresholdUnit} min reserve
                         </span>
                         <span>Category: {item.category || 'General'}</span>
                       </div>

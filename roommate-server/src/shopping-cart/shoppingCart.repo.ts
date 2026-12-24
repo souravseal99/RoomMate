@@ -148,7 +148,7 @@ export class ShoppingCartRepo {
       where: { householdId },
     });
     const lowStockItems = allItems.filter(
-      (item) => item.quantity <= item.lowThreshold,
+      (item) => item.quantity === 0 || item.quantity < item.lowThreshold,
     );
     const cartItems = lowStockItems.map((item) => ({
       itemName: item.name,

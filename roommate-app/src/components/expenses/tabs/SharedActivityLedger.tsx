@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { formatCurrency } from '@/utils/utils';
 
 interface SharedActivityLedgerProps {
   expenses: ExpenseResponse[];
@@ -89,8 +90,8 @@ export function SharedActivityLedger({
           </p>
         </div>
 
-        {/* Search & Category Filter Pills */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        {/* Search & Category Filter Tabs */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {/* Search bar */}
           <search className="relative">
             <label htmlFor={searchInputId} className="sr-only">
@@ -106,15 +107,15 @@ export function SharedActivityLedger({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search receipts..."
-              className="w-full sm:w-52 pl-9 pr-3 min-h-[44px] bg-surface-container text-foreground rounded-lg font-mono text-base sm:text-xs border-border/50"
+              className="w-full sm:w-52 pl-9 pr-3 h-11 min-h-[44px] bg-surface-container text-foreground rounded-xl font-mono text-base sm:text-xs border-border/50"
             />
           </search>
 
-          {/* Filter Pills */}
+          {/* Segmented Category Filter */}
           <div
             role="group"
             aria-label="Filter expenses by category"
-            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5"
+            className="inline-flex items-center p-1 gap-1 rounded-xl bg-surface-container border border-border/50 overflow-x-auto no-scrollbar shrink-0"
           >
             {(['All', 'Groceries', 'Utilities', 'Supplies'] as const).map((filter) => {
               const isActive = selectedFilter === filter;
@@ -123,12 +124,12 @@ export function SharedActivityLedger({
                   key={filter}
                   type="button"
                   aria-pressed={isActive}
-                  variant={isActive ? 'default' : 'outline'}
+                  variant="ghost"
                   onClick={() => setSelectedFilter(filter)}
-                  className={`px-3 min-h-[44px] rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-1.5 ${
+                  className={`h-9 min-h-[36px] min-w-[56px] px-3.5 rounded-lg text-xs whitespace-nowrap border motion-safe:transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? 'bg-foreground text-background shadow-xs font-bold'
-                      : 'bg-surface-container hover:bg-surface-container-high text-muted-foreground hover:text-foreground border-transparent'
+                      ? 'bg-card text-foreground font-bold shadow-xs border-border/60 hover:bg-card'
+                      : 'bg-transparent text-muted-foreground font-medium border-transparent hover:text-foreground hover:bg-surface-container-high/70'
                   }`}
                 >
                   {filter}
@@ -193,8 +194,8 @@ export function SharedActivityLedger({
                         <span>{formattedDate}</span>
                         <span aria-hidden="true">•</span>
                         <span className="font-mono text-primary font-semibold tabular-nums">
-                          Split {splitCount}-{splitCount === 1 ? 'way' : 'ways'} (${perPersonShare}{' '}
-                          ea)
+                          Split {splitCount}-{splitCount === 1 ? 'way' : 'ways'} (
+                          {formatCurrency(Number(perPersonShare))} ea)
                         </span>
                       </div>
                     </div>
@@ -204,10 +205,12 @@ export function SharedActivityLedger({
                   <div className="flex items-center justify-between @lg:justify-end gap-3 @lg:gap-4 shrink-0 pl-13 @lg:pl-0 w-full @lg:w-auto">
                     <div className="text-left @lg:text-right">
                       <div className="font-mono font-extrabold text-base text-foreground tabular-nums">
-                        ${expense.amount.toFixed(2)}
+                        {formatCurrency(expense.amount)}
                       </div>
                       <span className="text-[10px] font-mono text-muted-foreground uppercase tabular-nums">
-                        {isPayer ? 'You paid total' : `Your share: $${perPersonShare}`}
+                        {isPayer
+                          ? 'You paid total'
+                          : `Your share: ${formatCurrency(Number(perPersonShare))}`}
                       </span>
                     </div>
 

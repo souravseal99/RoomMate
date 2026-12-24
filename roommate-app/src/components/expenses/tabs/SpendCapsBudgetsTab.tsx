@@ -4,6 +4,7 @@ import type { HouseholdMember, HouseholdSettings } from '@/types/householdTypes'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/utils/utils';
 
 interface SpendCapsBudgetsTabProps {
   expenses: ExpenseResponse[];
@@ -30,79 +31,101 @@ export function SpendCapsBudgetsTab({
     totalBudgetCap > 0 ? Math.min(100, Math.round((totalSpent / totalBudgetCap) * 100)) : 0;
   const bufferRemaining = Math.max(0, totalBudgetCap - totalSpent);
 
-  // Categorize real expenses
-  const groceriesSpent = expenses
-    .filter(
-      (e) =>
-        e.category === 'groceries' ||
-        (e.category || '').toLowerCase().includes('groc') ||
-        e.description.toLowerCase().includes('grocer') ||
-        e.description.toLowerCase().includes('food') ||
-        e.description.toLowerCase().includes('trader')
-    )
-    .reduce((acc, curr) => acc + curr.amount, 0);
+  type BudgetBucketKey = 'groceries' | 'utilities' | 'supplies' | 'takeout' | 'other';
 
-  const utilitiesSpent = expenses
-    .filter(
-      (e) =>
-        e.category === 'utilities' ||
-        (e.category || '').toLowerCase().includes('util') ||
-        e.description.toLowerCase().includes('util') ||
-        e.description.toLowerCase().includes('wi-fi') ||
-        e.description.toLowerCase().includes('wifi') ||
-        e.description.toLowerCase().includes('electric') ||
-        e.description.toLowerCase().includes('gas')
-    )
-    .reduce((acc, curr) => acc + curr.amount, 0);
+  const classifyExpenseBucket = (expense: ExpenseResponse): BudgetBucketKey => {
+    const category = (expense.category || '').trim().toLowerCase();
+    const description = (expense.description || '').toLowerCase();
 
-  const suppliesSpent = expenses
-    .filter(
-      (e) =>
-        e.category === 'supplies' ||
-        e.category === 'cleaning' ||
-        (e.category || '').toLowerCase().includes('suppl') ||
-        (e.category || '').toLowerCase().includes('clean') ||
-        e.description.toLowerCase().includes('supply') ||
-        e.description.toLowerCase().includes('clean')
-    )
-    .reduce((acc, curr) => acc + curr.amount, 0);
+    // 1. Authoritative category field first (mutually exclusive)
+    if (category === 'groceries' || category.includes('groc')) return 'groceries';
+    if (category === 'utilities' || category.includes('util')) return 'utilities';
+    if (
+      category === 'supplies' ||
+      category === 'cleaning' ||
+      category.includes('suppl') ||
+      category.includes('clean')
+    ) {
+      return 'supplies';
+    }
+    if (category === 'takeout' || category.includes('takeout')) return 'takeout';
 
-  const takeoutSpent = expenses
-    .filter(
-      (e) =>
-        e.category === 'takeout' ||
-        (e.category || '').toLowerCase().includes('takeout') ||
-        e.description.toLowerCase().includes('takeout') ||
-        e.description.toLowerCase().includes('pizza') ||
-        e.description.toLowerCase().includes('burger')
-    )
-    .reduce((acc, curr) => acc + curr.amount, 0);
+    // 2. Fallback to description keywords only when category is absent/unrecognized
+    if (
+      description.includes('takeout') ||
+      description.includes('pizza') ||
+      description.includes('burger')
+    ) {
+      return 'takeout';
+    }
+    if (
+      description.includes('grocer') ||
+      description.includes('food') ||
+      description.includes('trader')
+    ) {
+      return 'groceries';
+    }
+    if (
+      description.includes('util') ||
+      description.includes('wi-fi') ||
+      description.includes('wifi') ||
+      description.includes('electric') ||
+      description.includes('gas')
+    ) {
+      return 'utilities';
+    }
+    if (description.includes('supply') || description.includes('clean')) {
+      return 'supplies';
+    }
+
+    return 'other';
+  };
+
+  // Accumulate each expense into exactly one bucket so category totals always sum to totalSpent
+  const bucketTotals = expenses.reduce<Record<BudgetBucketKey, number>>(
+    (acc, expense) => {
+      const bucket = classifyExpenseBucket(expense);
+      acc[bucket] += expense.amount;
+      return acc;
+    },
+    { groceries: 0, utilities: 0, supplies: 0, takeout: 0, other: 0 }
+  );
 
   const budgetCategories = [
     {
       category: 'Food & Groceries',
-      spent: groceriesSpent,
+      spent: bucketTotals.groceries,
       cap: Math.round(totalBudgetCap * 0.45),
       color: 'bg-primary',
     },
     {
       category: 'Power, Gas & Wi-Fi',
-      spent: utilitiesSpent,
+      spent: bucketTotals.utilities,
       cap: Math.round(totalBudgetCap * 0.25),
       color: 'bg-secondary',
     },
     {
       category: 'Communal Cleaning & Supplies',
-      spent: suppliesSpent,
+      spent: bucketTotals.supplies,
       cap: Math.round(totalBudgetCap * 0.15),
       color: 'bg-amber-600',
     },
     {
       category: 'Takeout & Social Dining',
-      spent: takeoutSpent,
+      spent: bucketTotals.takeout,
       cap: Math.round(totalBudgetCap * 0.15),
       color: 'bg-emerald-600',
     },
+    ...(bucketTotals.other > 0
+      ? [
+          {
+            category: 'Other / Uncategorized',
+            spent: bucketTotals.other,
+            cap: 0,
+            color: 'bg-muted-foreground',
+          },
+        ]
+      : []),
   ];
 
   const hasBudgetCap = totalBudgetCap > 0;
@@ -116,7 +139,7 @@ export function SpendCapsBudgetsTab({
             Monthly Shared Outlay
           </span>
           <div className="font-display font-extrabold text-2xl text-foreground font-mono tabular-nums">
-            ${totalSpent.toFixed(2)}
+            {formatCurrency(totalSpent)}
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums">
             Combined spend across {memberCount} {memberCount === 1 ? 'flatmate' : 'flatmates'}
@@ -128,7 +151,7 @@ export function SpendCapsBudgetsTab({
             Fair Share Target
           </span>
           <div className="font-display font-extrabold text-2xl text-primary font-mono tabular-nums">
-            ${perTenantShare.toFixed(2)}
+            {formatCurrency(perTenantShare)}
           </div>
           <span className="text-[11px] text-muted-foreground">
             Per-tenant equalized domestic quota
@@ -152,7 +175,7 @@ export function SpendCapsBudgetsTab({
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums">
             {hasBudgetCap
-              ? `$${bufferRemaining.toFixed(2)} buffer remaining in cycle`
+              ? `${formatCurrency(bufferRemaining)} buffer remaining in cycle`
               : 'Configure a monthly cap in Household Settings'}
           </span>
         </Card>
@@ -173,7 +196,7 @@ export function SpendCapsBudgetsTab({
             variant="outline"
             className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-surface-container border-border/50 text-foreground tabular-nums self-start sm:self-auto"
           >
-            Cycle Cap: {hasBudgetCap ? `$${totalBudgetCap.toFixed(2)}` : 'Not set'}
+            Cycle Cap: {hasBudgetCap ? formatCurrency(totalBudgetCap) : 'Not set'}
           </Badge>
         </CardHeader>
 
@@ -200,10 +223,10 @@ export function SpendCapsBudgetsTab({
                     )}
                   </div>
                   <div className="font-mono tabular-nums text-foreground font-bold">
-                    ${cat.spent.toFixed(2)}{' '}
+                    {formatCurrency(cat.spent)}{' '}
                     <span className="text-muted-foreground font-normal">
                       {cat.cap > 0
-                        ? `/ $${cat.cap.toFixed(2)} (${percentage}%)`
+                        ? `/ ${formatCurrency(cat.cap)} (${percentage}%)`
                         : `(${shareOfTotal}% of spend)`}
                     </span>
                   </div>

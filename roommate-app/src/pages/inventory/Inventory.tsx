@@ -3,6 +3,7 @@ import { Plus, Home } from 'lucide-react';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
 import { getInitials } from '@/utils/utils';
+import { computeStockMetrics } from '@/utils/inventoryStock';
 import { useInventoryQuery, useUpdateInventoryMutation } from '@/hooks/queries/useInventoryQueries';
 import {
   useShoppingCartQuery,
@@ -55,7 +56,9 @@ export default function Inventory() {
 
   // Low stock items memo
   const lowStockItems = useMemo(() => {
-    return inventoryItems.filter((item) => item.quantity <= item.lowThreshold);
+    return inventoryItems.filter(
+      (item) => computeStockMetrics(item.quantity, item.lowThreshold).status !== 'ok'
+    );
   }, [inventoryItems]);
 
   // Stepper quantity update handler with optimistic update

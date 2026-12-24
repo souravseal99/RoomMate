@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import type { ExpenseResponse } from '@/types/expenseTypes';
 import type { HouseholdMember } from '@/types/householdTypes';
+import { formatCurrency } from '@/utils/utils';
 
 interface StoredReceipt {
   id: string;
@@ -49,7 +50,7 @@ export function ReceiptVaultTab({ expenses = [], householdMembers = [] }: Receip
         uploadedBy: e.paidBy?.name || 'Roommate',
         date: dateStr,
         tag: e.category || 'Shared',
-        splitInfo: `Split ${splitCount}-ways ($${perPerson} ea)`,
+        splitInfo: `Split ${splitCount}-ways (${formatCurrency(Number(perPerson))} ea)`,
       };
     });
   }, [expenses, householdMembers]);
@@ -67,7 +68,7 @@ DATE: ${receipt.date}
 BILLED BY: ${receipt.uploadedBy}
 CATEGORY: ${receipt.tag}
 ALLOCATION: ${receipt.splitInfo}
-TOTAL: $${receipt.amount.toFixed(2)}
+TOTAL: ${formatCurrency(receipt.amount)}
 ==============================
 RoomMate Domestic Ledger
 `;

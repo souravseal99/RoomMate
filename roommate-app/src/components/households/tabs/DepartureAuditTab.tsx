@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { getCurrencySymbol } from '@/utils/utils';
 
 interface DepartureAuditTabProps {
   onOpenLeaveModal?: () => void;
@@ -97,7 +98,7 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
     }
   };
 
-  const currencySymbol = activeHousehold?.settings?.currency === 'EUR' ? '€' : '$';
+  const currencySymbol = getCurrencySymbol(activeHousehold?.settings?.currency);
 
   return (
     <Card className="@container bg-card rounded-2xl shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200 overflow-hidden p-5 sm:p-6">

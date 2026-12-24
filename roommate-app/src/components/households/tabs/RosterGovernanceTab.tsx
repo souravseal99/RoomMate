@@ -164,7 +164,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
             })}
 
             {/* Open Capacity Slots */}
-            {Array.from({ length: Math.min(emptySlots, 2) }).map((_, idx) => (
+            {Array.from({ length: emptySlots }).map((_, idx) => (
               <Card
                 key={`empty-slot-${idx}`}
                 className="bg-surface-container/30 border-2 border-dashed border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-none hover:border-primary/50 transition-colors"

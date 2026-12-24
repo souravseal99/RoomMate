@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/utils/utils';
 import { toast } from 'sonner';
 
 interface FlatmateStandingsCardProps {
@@ -77,8 +78,7 @@ export function FlatmateStandingsCard({
   }, [householdMembers, balances, currentUserId]);
 
   const handleNudge = (name: string, amount: number) => {
-    const absAmount = Math.abs(amount).toFixed(2);
-    toast.success(`Payment nudge sent to ${name} ($${absAmount})!`, {
+    toast.success(`Payment nudge sent to ${name} (${formatCurrency(Math.abs(amount))})!`, {
       icon: <Bell className="w-4 h-4 text-primary" />,
     });
   };
@@ -113,6 +113,18 @@ export function FlatmateStandingsCard({
             <p className="text-xs font-bold text-foreground">No flatmate balances yet</p>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               Log a shared bill above to calculate domestic tabs.
+            </p>
+          </div>
+        ) : memberStandings.length === 1 && memberStandings[0].isCurrentUser ? (
+          <div className="py-6 px-4 text-center rounded-xl bg-surface-container/60 border border-dashed border-border/60">
+            <Users
+              className="w-5 h-5 mx-auto text-muted-foreground mb-1.5 opacity-60"
+              aria-hidden="true"
+            />
+            <p className="text-xs font-bold text-foreground">No other flatmates yet</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              You are the only member in this household. Invite a flatmate to split bills and track
+              shared balances.
             </p>
           </div>
         ) : (
@@ -211,10 +223,10 @@ export function FlatmateStandingsCard({
                     }`}
                   >
                     {isPositive
-                      ? `+$${m.balance.toFixed(2)}`
+                      ? `+${formatCurrency(m.balance)}`
                       : isNegative
-                        ? `-$${Math.abs(m.balance).toFixed(2)}`
-                        : '$0.00'}
+                        ? `-${formatCurrency(Math.abs(m.balance))}`
+                        : formatCurrency(0)}
                   </Badge>
                 </div>
               </div>

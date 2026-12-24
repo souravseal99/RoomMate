@@ -1,6 +1,7 @@
 import { SunMedium } from 'lucide-react';
 import type { ExpenseResponse } from '@/types/expenseTypes';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { formatCurrency } from '@/utils/utils';
 
 interface MonthlySharedCeilingCardProps {
   expenses: ExpenseResponse[];
@@ -85,10 +86,12 @@ export function MonthlySharedCeilingCard({
         <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
           <div className="flex items-baseline gap-1.5">
             <span className="font-display font-extrabold text-2xl text-foreground font-mono tabular-nums">
-              ${displayTotal.toFixed(2)}
+              {formatCurrency(displayTotal)}
             </span>
             <span className="text-xs text-muted-foreground font-mono tabular-nums">
-              {budgetCap > 0 ? `/ $${budgetCap.toFixed(0)} cap (${percentage}%)` : 'total tracked'}
+              {budgetCap > 0
+                ? `/ ${formatCurrency(budgetCap, undefined, 0)} cap (${percentage}%)`
+                : 'total tracked'}
             </span>
           </div>
           <span
@@ -96,7 +99,7 @@ export function MonthlySharedCeilingCard({
               budgetCap > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
             }`}
           >
-            {budgetCap > 0 ? `$${remaining.toFixed(0)} left` : 'No cap set'}
+            {budgetCap > 0 ? `${formatCurrency(remaining, undefined, 0)} left` : 'No cap set'}
           </span>
         </div>
 
@@ -112,17 +115,17 @@ export function MonthlySharedCeilingCard({
           <div
             className="bg-primary h-full rounded-l-full motion-safe:transition-all"
             style={{ width: `${grocWidth}%` }}
-            title={`Groceries: $${groceriesTotal.toFixed(2)}`}
+            title={`Groceries: ${formatCurrency(groceriesTotal)}`}
           />
           <div
             className="bg-secondary h-full motion-safe:transition-all"
             style={{ width: `${utilWidth}%` }}
-            title={`Utilities: $${utilitiesTotal.toFixed(2)}`}
+            title={`Utilities: ${formatCurrency(utilitiesTotal)}`}
           />
           <div
             className="bg-amber-600 h-full rounded-r-full motion-safe:transition-all"
             style={{ width: `${suppWidth}%` }}
-            title={`Supplies: $${suppliesTotal.toFixed(2)}`}
+            title={`Supplies: ${formatCurrency(suppliesTotal)}`}
           />
         </div>
 
@@ -130,15 +133,15 @@ export function MonthlySharedCeilingCard({
         <div className="grid grid-cols-1 @sm:grid-cols-3 gap-2 pt-1 text-[11px] text-muted-foreground font-medium font-mono tabular-nums">
           <div className="flex items-center gap-1.5 truncate">
             <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
-            <span className="truncate">Food ${groceriesTotal.toFixed(2)}</span>
+            <span className="truncate">Food {formatCurrency(groceriesTotal)}</span>
           </div>
           <div className="flex items-center gap-1.5 truncate">
             <span className="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" aria-hidden="true" />
-            <span className="truncate">Power ${utilitiesTotal.toFixed(2)}</span>
+            <span className="truncate">Power {formatCurrency(utilitiesTotal)}</span>
           </div>
           <div className="flex items-center gap-1.5 truncate">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0" aria-hidden="true" />
-            <span className="truncate">Supply ${suppliesTotal.toFixed(2)}</span>
+            <span className="truncate">Supply {formatCurrency(suppliesTotal)}</span>
           </div>
         </div>
 

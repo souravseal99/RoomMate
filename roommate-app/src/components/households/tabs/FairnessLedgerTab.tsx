@@ -17,6 +17,7 @@ import { useExpensesQuery } from '@/hooks/queries/useExpenseQueries';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { getCurrencySymbol, getPreferredCurrency } from '@/utils/utils';
 import { toast } from 'sonner';
 
 interface FairnessLedgerTabProps {
@@ -41,7 +42,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
   }, [householdMembers, email, name]);
 
   const currentUserId = currentMember?.userId;
-  const currencySymbol = activeHousehold?.settings?.currency === 'EUR' ? '€' : '$';
+  const currencySymbol = getCurrencySymbol(activeHousehold?.settings?.currency);
 
   // Sort expenses newest first
   const sortedExpenses = useMemo(() => {
@@ -145,7 +146,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
       const cat = `"${(e.category || 'General').replace(/"/g, '""')}"`;
       const paidBy = `"${(e.paidBy?.name || 'Roommate').replace(/"/g, '""')}"`;
       const amt = (e.amount || 0).toFixed(2);
-      const curr = activeHousehold?.settings?.currency || 'USD';
+      const curr = activeHousehold?.settings?.currency || getPreferredCurrency();
       return [dateStr, desc, cat, paidBy, amt, curr].join(',');
     });
 
