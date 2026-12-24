@@ -271,7 +271,7 @@ export function QuickSplitDock({
               value={customDescription}
               onChange={(e) => setCustomDescription(e.target.value)}
               placeholder={`Note (${CATEGORIES.find((c) => c.id === selectedCategory)?.label || 'Bill'})`}
-              className="w-full bg-card px-3 py-2.5 min-h-[48px] rounded-lg border border-border text-base sm:text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full bg-surface-container-low px-3 py-2.5 min-h-[48px] rounded-lg border border-border text-base sm:text-xs font-medium text-foreground placeholder:text-muted-foreground/70 caret-primary focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35"
             />
           </div>
 

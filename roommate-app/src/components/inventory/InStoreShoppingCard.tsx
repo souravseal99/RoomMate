@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Dialog,
@@ -220,12 +221,10 @@ export function InStoreShoppingCard({
                     htmlFor={`cart-item-${item.shoppingCartId}`}
                     className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] py-1 cursor-pointer select-none"
                   >
-                    <input
+                    <Checkbox
                       id={`cart-item-${item.shoppingCartId}`}
-                      type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleCheck(item.shoppingCartId)}
-                      className="w-4 h-4 rounded text-primary focus:ring-primary border-border cursor-pointer shrink-0 accent-primary"
                     />
                     <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
                       <span
@@ -455,9 +454,7 @@ export function InStoreShoppingCard({
                       key={member.userId}
                       className="flex items-center gap-3 text-sm min-h-[44px] px-2.5 rounded-lg hover:bg-muted/50 cursor-pointer"
                     >
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 accent-primary cursor-pointer shrink-0"
+                      <Checkbox
                         checked={selectedSplitMemberIds.includes(member.userId)}
                         onChange={(event) => {
                           const nextIds = event.target.checked

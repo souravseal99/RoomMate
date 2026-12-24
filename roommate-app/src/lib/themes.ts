@@ -7,6 +7,7 @@ export const themes: ThemeConfig[] = [
     className: '',
     swatch: '#D04A1B',
     fontLabel: 'Plus Jakarta Sans',
+    colorScheme: 'light',
   },
   {
     name: 'bento-teal',
@@ -14,6 +15,7 @@ export const themes: ThemeConfig[] = [
     className: 'theme-bento-teal',
     swatch: '#0F766E',
     fontLabel: 'Plus Jakarta Sans',
+    colorScheme: 'light',
   },
   {
     name: 'bento-obsidian',
@@ -21,6 +23,7 @@ export const themes: ThemeConfig[] = [
     className: 'theme-bento-obsidian',
     swatch: '#E2622F',
     fontLabel: 'Plus Jakarta Sans',
+    colorScheme: 'dark',
   },
 ];
 
