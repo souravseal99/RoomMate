@@ -22,6 +22,7 @@ import {
   AddChoreDialog,
 } from '@/components/chores';
 import { Button } from '@/components/ui/button';
+import FridgePosterPrintView from '@/components/chores/FridgePosterPrintView';
 import type { ChoreItem, ChoreFrequency, ChorePriority } from '@/types/choreTypes';
 
 export function Chores() {
@@ -49,7 +50,7 @@ export function Chores() {
   const cycleRange = useMemo(() => {
     const now = new Date();
     const start = new Date(now);
-    start.setDate(now.getDate() - now.getDay() + 1); // Monday
+    start.setDate(now.getDate() - ((now.getDay() + 6) % 7)); // Monday
     const end = new Date(start);
     end.setDate(start.getDate() + 6); // Sunday
 
@@ -295,6 +296,14 @@ export function Chores() {
         onOpenDutyCharter={() => setIsDutyCharterOpen(true)}
         onOpenAddChore={() => setIsAddDialogOpen(true)}
       />
+
+      {activeHousehold && (
+        <FridgePosterPrintView
+          key={activeHouseholdId}
+          household={activeHousehold}
+          chores={chores}
+        />
+      )}
 
       {/* 2. Zero-Guilt Filter Bar & Harmony Health Meter */}
       <HarmonyHealthMeter
