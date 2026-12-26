@@ -90,7 +90,8 @@ export function QuickSettleModal({
   const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
     (entry) => entry.member.userId === toUserId && entry.confirmed
   );
-  const upiPaymentUrl = confirmedPayeeHandle
+  const isInrCurrency = typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
+  const upiPaymentUrl = confirmedPayeeHandle && isInrCurrency
     ? `upi://pay?${new URLSearchParams({ pa: confirmedPayeeHandle.upiId, pn: payeeName, am: amount.toFixed(2), cu: 'INR', tn: 'RoomMate settlement' }).toString()}`
     : null;
 
@@ -181,6 +182,9 @@ export function QuickSettleModal({
               </a>
               <p className="text-[11px] text-muted-foreground">Verify the recipient and amount in your UPI app. Recording a settlement below updates the RoomMate ledger only after you have completed the external transfer.</p>
             </div>
+          )}
+          {toUserId && confirmedPayeeHandle && !isInrCurrency && (
+            <p className="text-[11px] text-muted-foreground">UPI payment links are shown only when your display currency is set to INR, to avoid sending an incorrect currency amount.</p>
           )}
           {toUserId && !paymentDirectoryQuery.isLoading && !paymentDirectoryQuery.isError && !confirmedPayeeHandle && (
             <p className="text-[11px] text-muted-foreground">No confirmed UPI ID is available for this roommate. You can still record the settlement manually.</p>
