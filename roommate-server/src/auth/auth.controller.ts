@@ -27,12 +27,17 @@ export class AuthController {
 
     const authData = data as {
       refreshToken?: string;
+      rememberMe?: boolean;
       [key: string]: any;
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(response, authData.refreshToken);
-      const { refreshToken: _rt, ...clientData } = authData;
+      refreshTokenSetter(
+        response,
+        authData.refreshToken,
+        authData.rememberMe === true,
+      );
+      const { refreshToken: _rt, rememberMe: _rm, ...clientData } = authData;
       return response.status(status).json({
         message,
         data: clientData,
@@ -46,7 +51,7 @@ export class AuthController {
   }
 
   static async login(request: Request, response: Response) {
-    const { email, password } = request.body;
+    const { email, password, rememberMe } = request.body;
     const sessionId = request.headers["x-session-id"] as string;
 
     if (!sessionId) {
@@ -59,16 +64,22 @@ export class AuthController {
       email,
       password,
       sessionId,
+      rememberMe === true,
     );
 
     const authData = data as {
       refreshToken?: string;
+      rememberMe?: boolean;
       [key: string]: any;
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(response, authData.refreshToken);
-      const { refreshToken: _rt, ...clientData } = authData;
+      refreshTokenSetter(
+        response,
+        authData.refreshToken,
+        authData.rememberMe === true,
+      );
+      const { refreshToken: _rt, rememberMe: _rm, ...clientData } = authData;
       return response.status(status).json({
         message,
         data: clientData,
@@ -102,14 +113,31 @@ export class AuthController {
       sessionId,
     );
 
+    if (status === StatusCodes.UNAUTHORIZED) {
+      clearRefreshTokenCookie(response);
+    }
+
     const authData = data as {
       refreshToken?: string;
+      rememberMe?: boolean;
       [key: string]: any;
     } | null;
 
     if (authData?.refreshToken) {
-      refreshTokenSetter(response, authData.refreshToken);
-      const { refreshToken: _rt, ...clientData } = authData;
+      refreshTokenSetter(
+        response,
+        authData.refreshToken,
+        authData.rememberMe === true,
+      );
+      const { refreshToken: _rt, rememberMe: _rm, ...clientData } = authData;
+      return response.status(status).json({
+        message,
+        data: clientData,
+      });
+    }
+
+    if (authData && "rememberMe" in authData) {
+      const { rememberMe: _rm, ...clientData } = authData;
       return response.status(status).json({
         message,
         data: clientData,
@@ -135,6 +163,8 @@ export class AuthController {
 
   static async changePassword(request: Request, response: Response) {
     const userId = request.user?.userId;
+    const currentSessionId = request.headers["x-session-id"] as
+      string | undefined;
     const { currentPassword, newPassword } = request.body;
 
     if (!userId) {
@@ -147,6 +177,7 @@ export class AuthController {
       userId,
       currentPassword,
       newPassword,
+      currentSessionId,
     );
 
     return response.status(status).json({

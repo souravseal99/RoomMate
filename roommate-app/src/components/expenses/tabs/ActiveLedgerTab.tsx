@@ -9,6 +9,7 @@ import type { HouseholdMember } from '@/types/householdTypes';
 interface ActiveLedgerTabProps {
   householdId: string;
   householdMembers: HouseholdMember[];
+  monthlyCommunalBudget?: number;
   currentUserId: string;
   expenses: ExpenseResponse[];
   balances: BalanceEntry[];
@@ -23,6 +24,7 @@ interface ActiveLedgerTabProps {
 export function ActiveLedgerTab({
   householdId,
   householdMembers,
+  monthlyCommunalBudget,
   currentUserId,
   expenses,
   balances,
@@ -61,7 +63,10 @@ export function ActiveLedgerTab({
         </div>
 
         <div className="lg:col-span-6">
-          <MonthlySharedCeilingCard expenses={expenses} />
+          <MonthlySharedCeilingCard
+            expenses={expenses}
+            monthlyCommunalBudget={monthlyCommunalBudget}
+          />
         </div>
       </div>
 

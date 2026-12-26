@@ -198,6 +198,7 @@ export default function Expenses() {
               onQuickSettle={handleBannerSettle}
               onDeleteExpense={handleDeleteExpense}
               deletingExpenseId={deleteExpenseMutation.isPending ? 'deleting' : null}
+              monthlyCommunalBudget={activeHousehold?.settings?.monthlyCommunalBudget ?? undefined}
               onOpenSettleModal={handleOpenSettle}
             />
           )}

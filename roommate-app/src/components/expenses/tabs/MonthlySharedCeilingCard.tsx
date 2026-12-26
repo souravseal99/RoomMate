@@ -14,10 +14,10 @@ export function MonthlySharedCeilingCard({
   // Derive category totals dynamically from live expenses
   const totalSpent = expenses.reduce((acc, curr) => acc + curr.amount, 0);
   const displayTotal = totalSpent;
-  const budgetCap =
-    monthlyCommunalBudget && monthlyCommunalBudget > 0 ? monthlyCommunalBudget : 1800;
+  const budgetCap = monthlyCommunalBudget && monthlyCommunalBudget > 0 ? monthlyCommunalBudget : 0;
   const remaining = Math.max(0, budgetCap - displayTotal);
-  const percentage = Math.min(100, Math.round((displayTotal / budgetCap) * 100));
+  const percentage =
+    budgetCap > 0 ? Math.min(100, Math.round((displayTotal / budgetCap) * 100)) : 0;
 
   // Compute breakdown proportions
   const groceriesTotal = expenses

@@ -1,18 +1,23 @@
 import { ReceiptText, PlusCircle, ShoppingBag, Banknote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
+import { splitLabel, settleLabel } from '@/components/dashboard/quickActionsLabels';
 
 interface QuickActionsBarProps {
   lowStockCount?: number;
   debtAmount?: number;
+  memberCount?: number;
+  isUserDebtor?: boolean;
   onOpenSettleModal?: () => void;
   onOpenAddExpense?: () => void;
   onOpenAddChore?: () => void;
 }
 
 export function QuickActionsBar({
-  lowStockCount = 2,
-  debtAmount = 15.0,
+  lowStockCount = 0,
+  debtAmount = 0,
+  memberCount = 1,
+  isUserDebtor = true,
   onOpenSettleModal,
   onOpenAddExpense,
   onOpenAddChore,
@@ -36,7 +41,7 @@ export function QuickActionsBar({
                 Log Expense
               </p>
               <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                Split 4 ways
+                {splitLabel(memberCount)}
               </p>
             </div>
           </CardContent>
@@ -96,7 +101,7 @@ export function QuickActionsBar({
                 Settle Balance
               </p>
               <p className="text-[11px] text-muted-foreground font-mono leading-tight mt-0.5 truncate">
-                ${debtAmount.toFixed(2)} owed
+                {settleLabel(debtAmount, isUserDebtor)}
               </p>
             </div>
           </CardContent>

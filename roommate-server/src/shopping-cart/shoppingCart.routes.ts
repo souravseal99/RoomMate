@@ -26,6 +26,13 @@ shoppingCartRouter.post(
   ShoppingCartController.addLowStockItems,
 );
 
+shoppingCartRouter.post(
+  "/checkout/:householdId",
+  ensureAuthenticated,
+  authorizeHousehold(),
+  ShoppingCartController.checkout,
+);
+
 shoppingCartRouter.patch(
   "/:cartItemId",
   ensureAuthenticated,

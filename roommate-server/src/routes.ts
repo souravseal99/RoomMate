@@ -8,6 +8,7 @@ import inventoryRouter from "@src/inventory/inventory.routes";
 import shoppingCartRouter from "@src/shopping-cart/shoppingCart.routes";
 import hosueholdMemberRouter from "@src/household-members/householdMember.routes";
 import dashboardRouter from "@src/dashboard/dashboard.routes";
+import householdEventRouter from "@src/events/householdEvent.routes";
 import prisma from "@common/utils/prisma";
 import { devSeedLimiter } from "@common/middlewares/rateLimiter";
 
@@ -105,5 +106,7 @@ routes.use("/inventory", inventoryRouter);
 routes.use("/shopping-cart", shoppingCartRouter);
 
 routes.use("/dashboard", dashboardRouter);
+
+routes.use("/events", householdEventRouter);
 
 export default routes;

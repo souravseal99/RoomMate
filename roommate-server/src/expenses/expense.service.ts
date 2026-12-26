@@ -14,6 +14,7 @@ import calculateBalance, {
 import { HouseholdRepository } from "@src/households/household.repo";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 export class ExpenseService {
   static async create(expense: ExpenseDto, sharedWith?: string[]) {
@@ -84,7 +85,20 @@ export class ExpenseService {
         },
       });
 
+      const publishExpenseCreated = () => {
+        householdEventHub.publish({
+          householdId: expense.householdId,
+          action: "EXPENSE_CREATED",
+          payload: {
+            actorId: expense.paidById,
+            expenseId: createdExpense.expenseId,
+            description: createdExpense.description,
+          },
+        });
+      };
+
       if (!resolvedSharedWith || !resolvedSharedWith?.length) {
+        publishExpenseCreated();
         return ApiResponse.success(
           createdExpense,
           "Expense added",
@@ -100,6 +114,8 @@ export class ExpenseService {
         }));
 
         const createdSplits = await ExpenseSplitService.bulkCreate(splits);
+
+        publishExpenseCreated();
 
         return ApiResponse.success(
           { createdExpense: createdExpense, createdSplits: createdSplits },
@@ -199,11 +215,13 @@ export class ExpenseService {
     });
 
     const settings = (household?.settings as Record<string, any>) || {};
-    const monthlyBudget = Number(settings.monthlyCommunalBudget) || 1800;
-    const budgetPercent = Math.min(
-      Math.round(((monthlySpend || 0) / (monthlyBudget || 1)) * 100),
-      100,
-    );
+    const parsedBudget = Number(settings.monthlyCommunalBudget);
+    const monthlyBudget =
+      Number.isFinite(parsedBudget) && parsedBudget > 0 ? parsedBudget : 0;
+    const budgetPercent =
+      monthlyBudget > 0
+        ? Math.min(Math.round(((monthlySpend || 0) / monthlyBudget) * 100), 100)
+        : 0;
     const budget = {
       spent: Math.round((monthlySpend || 0) * 100) / 100,
       total: monthlyBudget,

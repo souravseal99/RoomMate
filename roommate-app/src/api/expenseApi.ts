@@ -36,14 +36,19 @@ const expenseApi = () => {
   const fetchBalances = async (
     householdId: string | undefined
   ): Promise<BalancesData | undefined> => {
-    if (!householdId) return { balances: [], settlements: [] };
+    if (!householdId)
+      return {
+        balances: [],
+        settlements: [],
+        budget: { spent: 0, total: 0, percent: 0 },
+      };
     const res = await api.get(`/expense/for/${householdId}/balances`);
     const payload = res?.data?.data || res?.data || res;
     return {
       balances: Array.isArray(payload?.balances) ? payload.balances : [],
       settlements: Array.isArray(payload?.settlements) ? payload.settlements : [],
       recentBills: Array.isArray(payload?.recentBills) ? payload.recentBills : [],
-      budget: payload?.budget || { spent: 0, total: 1800, percent: 0 },
+      budget: payload?.budget || { spent: 0, total: 0, percent: 0 },
     };
   };
 

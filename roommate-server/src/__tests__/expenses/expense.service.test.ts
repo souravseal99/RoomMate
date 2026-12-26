@@ -496,5 +496,94 @@ describe("ExpenseService", () => {
         },
       });
     });
+
+    const setupBalancesMocks = (
+      settings: Record<string, unknown> | undefined,
+      monthlySpend: number,
+    ) => {
+      vi.mocked(ExpenseRepo.getExpensesWithSplits).mockResolvedValue([] as any);
+      vi.mocked(calculateBalance).mockReturnValue([] as any);
+      vi.mocked(calculateSettlements).mockReturnValue([] as any);
+      vi.mocked(HouseholdMemberRepo.getByHouseholdId).mockResolvedValue([
+        { userId: "user-1", user: { name: "Alice" } },
+        { userId: "user-2", user: { name: "Bob" } },
+      ] as any);
+      vi.mocked(SettlementRepo.getByHouseholdId).mockResolvedValue([]);
+      vi.mocked(HouseholdRepository.getHouseholdById).mockResolvedValue(
+        settings === undefined
+          ? ({ householdId: "household-123" } as any)
+          : ({ householdId: "household-123", settings } as any),
+      );
+      vi.mocked(ExpenseRepo.getMonthlyHouseholdSpend).mockResolvedValue(
+        monthlySpend,
+      );
+      vi.mocked(ExpenseRepo.getRecentSharedBills).mockResolvedValue([]);
+    };
+
+    it("returns zero budget when no budget is configured and nothing was spent", async () => {
+      setupBalancesMocks({}, 0);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 0, total: 0, percent: 0 } },
+      });
+    });
+
+    it("keeps the real month-to-date spend when no budget is configured", async () => {
+      setupBalancesMocks({}, 250);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 250, total: 0, percent: 0 } },
+      });
+    });
+
+    it("returns zero budget when the configured budget is 0", async () => {
+      setupBalancesMocks({ monthlyCommunalBudget: 0 }, 250);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 250, total: 0, percent: 0 } },
+      });
+    });
+
+    it("derives the budget from settings when a budget is configured", async () => {
+      setupBalancesMocks({ monthlyCommunalBudget: 1800 }, 250);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 250, total: 1800, percent: 14 } },
+      });
+    });
+
+    it("caps the budget percent at 100 when spend exceeds the budget", async () => {
+      setupBalancesMocks({ monthlyCommunalBudget: 1800 }, 2000);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 2000, total: 1800, percent: 100 } },
+      });
+    });
+
+    it("returns zero budget when the household has no settings", async () => {
+      setupBalancesMocks(undefined, 250);
+
+      const result = await ExpenseService.getBalances("household-123");
+
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        data: { budget: { spent: 250, total: 0, percent: 0 } },
+      });
+    });
   });
 });

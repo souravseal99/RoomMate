@@ -28,7 +28,15 @@ vi.mock("@src/common/utils/prisma", () => ({
     inventoryItem: {
       deleteMany: vi.fn(),
     },
-    $transaction: vi.fn(),
+    shoppingCart: {
+      deleteMany: vi.fn(),
+    },
+    settlement: {
+      deleteMany: vi.fn(),
+    },
+    $transaction: vi.fn((operations: Promise<unknown>[]) =>
+      Promise.all(operations),
+    ),
   },
 }));
 
@@ -301,28 +309,31 @@ describe("HouseholdRepository", () => {
   describe("delete", () => {
     it("should delete household with cascade in transaction", async () => {
       const householdId = "household-123";
-      const mockTransactionResult = [
-        { count: 2 }, // householdMember.deleteMany
-        { count: 5 }, // expenseSplit.deleteMany
-        { count: 3 }, // expense.deleteMany
-        { count: 1 }, // chore.deleteMany
-        { count: 4 }, // inventoryItem.deleteMany
-        {
-          householdId,
-          name: "Deleted Household",
-          inviteCode: "DEL12345",
-          createdAt: new Date(),
-        }, // household.delete
-      ];
-
-      vi.mocked(prisma.$transaction).mockResolvedValue(mockTransactionResult);
+      const household = {
+        householdId,
+        name: "Deleted Household",
+        inviteCode: "DEL12345",
+        settings: null,
+        createdAt: new Date(),
+      };
+      vi.mocked(prisma.shoppingCart.deleteMany).mockResolvedValue({ count: 2 });
+      vi.mocked(prisma.settlement.deleteMany).mockResolvedValue({ count: 1 });
+      vi.mocked(prisma.household.delete).mockResolvedValue(household);
 
       const result = await HouseholdRepository.delete(householdId);
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      const transactionCalls = vi.mocked(prisma.$transaction).mock.calls[0][0];
-      expect(transactionCalls).toHaveLength(6);
-      expect(result).toEqual(mockTransactionResult);
+      expect(prisma.shoppingCart.deleteMany).toHaveBeenCalledWith({
+        where: { householdId },
+      });
+      expect(prisma.settlement.deleteMany).toHaveBeenCalledWith({
+        where: { householdId },
+      });
+      expect(prisma.household.delete).toHaveBeenCalledWith({
+        where: { householdId },
+      });
+      expect(result).toHaveLength(8);
+      expect(result.slice(-3)).toEqual([{ count: 2 }, { count: 1 }, household]);
     });
 
     it("should rollback transaction if any deletion fails", async () => {

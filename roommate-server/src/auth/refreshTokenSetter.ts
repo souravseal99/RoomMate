@@ -1,31 +1,48 @@
 import { CookieOptions, Response } from "express";
+import { SessionPolicy, getSessionPolicy } from "./sessionPolicy";
 
 const isProduction = process.env.NODE_ENV === "production";
 const useSecureCookie = process.env.USE_SECURE_COOKIE === "true";
 
 export const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
 
-export const getRefreshTokenCookieOptions = (): CookieOptions => ({
-  httpOnly: true,
-  secure: isProduction || useSecureCookie,
-  sameSite: isProduction || useSecureCookie ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  path: "/",
-});
+export const getRefreshTokenCookieOptions = (
+  rememberMeOrPolicy: boolean | SessionPolicy = false,
+): CookieOptions => {
+  const policy =
+    typeof rememberMeOrPolicy === "boolean"
+      ? getSessionPolicy(rememberMeOrPolicy)
+      : rememberMeOrPolicy;
+
+  const options: CookieOptions = {
+    httpOnly: true,
+    secure: isProduction || useSecureCookie,
+    sameSite: isProduction || useSecureCookie ? "none" : "lax",
+    path: "/",
+  };
+
+  if (policy.cookieMaxAgeMs !== undefined) {
+    options.maxAge = policy.cookieMaxAgeMs;
+  }
+
+  return options;
+};
 
 export const refreshTokenSetter = (
   response: Response,
   refreshToken: string,
+  rememberMeOrPolicy: boolean | SessionPolicy = false,
 ) => {
   response.cookie(
     REFRESH_TOKEN_COOKIE_NAME,
     refreshToken,
-    getRefreshTokenCookieOptions(),
+    getRefreshTokenCookieOptions(rememberMeOrPolicy),
   );
 };
 
 export const clearRefreshTokenCookie = (response: Response) => {
-  const { maxAge: _maxAge, ...clearOptions } = getRefreshTokenCookieOptions();
+  const { maxAge: _maxAge, ...clearOptions } =
+    getRefreshTokenCookieOptions(false);
   response.clearCookie(REFRESH_TOKEN_COOKIE_NAME, clearOptions);
 };
 
