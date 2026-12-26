@@ -55,7 +55,11 @@ export function QuickSettleModal({
     enabled: open && Boolean(householdId),
     queryFn: async () => {
       const response = await api.get(`/payment-directory/${householdId}`);
-      return (response.data?.entries ?? response.data?.data?.entries ?? []) as Array<{ upiId: string; confirmed: boolean; member: { userId: string } }>;
+      return (response.data?.entries ?? response.data?.data?.entries ?? []) as Array<{
+        upiId: string;
+        confirmed: boolean;
+        member: { userId: string };
+      }>;
     },
     staleTime: 15_000,
   });
@@ -91,9 +95,16 @@ export function QuickSettleModal({
     (entry) => entry.member.userId === toUserId && entry.confirmed
   );
   const isInrCurrency = typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
-  const upiPaymentUrl = confirmedPayeeHandle && isInrCurrency
-    ? `upi://pay?${new URLSearchParams({ pa: confirmedPayeeHandle.upiId, pn: payeeName, am: amount.toFixed(2), cu: 'INR', tn: 'RoomMate settlement' }).toString()}`
-    : null;
+  const upiPaymentUrl =
+    confirmedPayeeHandle && isInrCurrency
+      ? `upi://pay?${new URLSearchParams({
+          pa: confirmedPayeeHandle.upiId,
+          pn: payeeName,
+          am: amount.toFixed(2),
+          cu: 'INR',
+          tn: 'RoomMate settlement',
+        }).toString()}`
+      : null;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,14 +188,23 @@ export function QuickSettleModal({
                 <p className="text-xs font-semibold text-foreground">Confirmed UPI ID</p>
                 <p className="text-xs text-muted-foreground break-all">{confirmedPayeeHandle?.upiId}</p>
               </div>
-              <a href={upiPaymentUrl} className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90">
+              <a
+                href={upiPaymentUrl}
+                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+              >
                 Pay {payeeName} via UPI
               </a>
-              <p className="text-[11px] text-muted-foreground">Verify the recipient and amount in your UPI app. Recording a settlement below updates the RoomMate ledger only after you have completed the external transfer.</p>
+              <p className="text-[11px] text-muted-foreground">
+                Verify the recipient and amount in your UPI app. Recording a settlement below
+                updates the RoomMate ledger only after you have completed the external transfer.
+              </p>
             </div>
           )}
           {toUserId && confirmedPayeeHandle && !isInrCurrency && (
-            <p className="text-[11px] text-muted-foreground">UPI payment links are shown only when your display currency is set to INR, to avoid sending an incorrect currency amount.</p>
+            <p className="text-[11px] text-muted-foreground">
+              UPI payment links are shown only when your display currency is set to INR, to avoid
+              sending an incorrect currency amount.
+            </p>
           )}
           {toUserId && !paymentDirectoryQuery.isLoading && !paymentDirectoryQuery.isError && !confirmedPayeeHandle && (
             <p className="text-[11px] text-muted-foreground">No confirmed UPI ID is available for this roommate. You can still record the settlement manually.</p>
