@@ -78,7 +78,9 @@ export default function HouseholdPaymentDirectory() {
   const removeMutation = useMutation({
     mutationFn: async () => {
       if (!ownEntry) return;
-      await api.delete(`/payment-directory/${householdId}/me`, { data: { version: ownEntry.version } });
+      await api.delete(`/payment-directory/${householdId}/me`, {
+        data: { version: ownEntry.version },
+      });
     },
     onSuccess: async () => {
       await refreshDirectory();
@@ -101,8 +103,12 @@ export default function HouseholdPaymentDirectory() {
           <Wallet className="w-4 h-4" />
         </span>
         <div>
-          <h2 className="font-display font-bold text-base text-foreground">Household UPI directory</h2>
-          <p className="text-xs text-muted-foreground">Save your UPI ID once and let roommates reuse it for settlements.</p>
+          <h2 className="font-display font-bold text-base text-foreground">
+          Household UPI directory
+        </h2>
+          <p className="text-xs text-muted-foreground">
+          Save your UPI ID once and let roommates reuse it for settlements.
+        </p>
         </div>
       </div>
       {!householdId ? (
@@ -110,7 +116,9 @@ export default function HouseholdPaymentDirectory() {
       ) : (
         <>
           <div className="space-y-2">
-            <Label htmlFor="household-upi-id" className="text-xs font-bold">Your UPI ID</Label>
+            <Label htmlFor="household-upi-id" className="text-xs font-bold">
+              Your UPI ID
+            </Label>
             <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 id="household-upi-id"
@@ -120,7 +128,11 @@ export default function HouseholdPaymentDirectory() {
                 autoComplete="off"
                 maxLength={100}
               />
-              <Button type="button" onClick={() => saveMutation.mutate()} disabled={!upiId.trim() || saveMutation.isPending}>
+              <Button
+                type="button"
+                onClick={() => saveMutation.mutate()}
+                disabled={!upiId.trim() || saveMutation.isPending}
+              >
                 {saveMutation.isPending ? 'Saving…' : ownEntry ? 'Update ID' : 'Save ID'}
               </Button>
             </div>
@@ -173,7 +185,9 @@ export default function HouseholdPaymentDirectory() {
                 </Button>
               </div>
             ) : entries.filter((entry) => entry.confirmed && entry.member.userId !== userId).length === 0 ? (
-              <p className="text-xs text-muted-foreground">No other roommates have confirmed a UPI ID yet.</p>
+              <p className="text-xs text-muted-foreground">
+                No other roommates have confirmed a UPI ID yet.
+              </p>
             ) : (
               <ul className="space-y-2">
                 {entries
