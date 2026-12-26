@@ -94,7 +94,8 @@ export function QuickSettleModal({
   const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
     (entry) => entry.member.userId === toUserId && entry.confirmed
   );
-  const isInrCurrency = typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
+  const isInrCurrency =
+    typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
   const upiPaymentUrl =
     confirmedPayeeHandle && isInrCurrency
       ? `upi://pay?${new URLSearchParams({
@@ -206,9 +207,15 @@ export function QuickSettleModal({
               sending an incorrect currency amount.
             </p>
           )}
-          {toUserId && !paymentDirectoryQuery.isLoading && !paymentDirectoryQuery.isError && !confirmedPayeeHandle && (
-            <p className="text-[11px] text-muted-foreground">No confirmed UPI ID is available for this roommate. You can still record the settlement manually.</p>
-          )}
+          {toUserId &&
+            !paymentDirectoryQuery.isLoading &&
+            !paymentDirectoryQuery.isError &&
+            !confirmedPayeeHandle && (
+              <p className="text-[11px] text-muted-foreground">
+                No confirmed UPI ID is available for this roommate. You can still record the
+                settlement manually.
+              </p>
+            )}
 
           {/* Amount Field */}
           <div className="space-y-1.5">
