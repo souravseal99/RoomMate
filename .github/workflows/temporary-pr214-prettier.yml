@@ -1,0 +1,37 @@
+name: Temporary PR 214 Prettier Fix
+
+on:
+  push:
+    branches:
+      - poc/176-household-payment-directory
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.event.head_commit.message != 'chore: apply Prettier formatting to PR 214'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: poc/176-household-payment-directory
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format the two failing files with the repository Prettier version
+        run: npx prettier --write "roommate-app/src/components/expenses/QuickSettleModal.tsx" "roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx"
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roommate-app/src/components/expenses/QuickSettleModal.tsx roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx
+          if git diff --cached --quiet; then
+            echo "No formatting changes were necessary."
+            exit 0
+          fi
+          git commit -m "chore: apply Prettier formatting to PR 214"
+          git push origin HEAD:poc/176-household-payment-directory
