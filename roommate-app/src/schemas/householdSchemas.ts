@@ -25,6 +25,8 @@ export const householdSettingsSchema = z.object({
   monthlyCommunalBudget: z.coerce.number().positive().optional().nullable().or(z.literal('')),
   wifiSsid: z.string().trim().max(50).optional().or(z.literal('')),
   wifiPassword: z.string().trim().max(50).optional().or(z.literal('')),
+  landlordContact: z.string().trim().max(100).optional(),
+  plumberContact: z.string().trim().max(100).optional(),
   trashDay: z
     .enum(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
     .default('Wednesday'),
