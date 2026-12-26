@@ -1,86 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { getWeeklyRota, formatPosterDate as format } from './FridgePosterPrintViewHelper';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QRCodeSVG } from '@/components/ui/qrcode';
 import type { ChoreItem } from '@/types/choreTypes';
 import type { HouseholdResponse } from '@/types/householdTypes';
-import './fridge-poster.css';
 
 import { HOUSE_CHARTER } from '@/utils/houseCharter';
 
-interface Props {
+interface FridgePosterPrintViewProps {
   household: HouseholdResponse;
   chores: ChoreItem[];
 }
 
-export default function FridgePosterPrintView({ household, chores }: Props) {
+export default function FridgePosterPrintView({ household, chores }: FridgePosterPrintViewProps) {
   const [open, setOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const closePreview = () => {
-    dialogRef.current?.close();
-    setOpen(false);
-    setIncludeWifi(false);
-    setIncludeInvite(false);
-    setLandlord('');
-    setPlumber('');
-    triggerRef.current?.focus();
-  };
-  useEffect(() => {
-    if (open && !dialogRef.current?.open) dialogRef.current?.showModal();
-  }, [open]);
   const [includeWifi, setIncludeWifi] = useState(false);
   const [includeInvite, setIncludeInvite] = useState(false);
-  const joinUrl = `${window.location.origin}/join?code=${encodeURIComponent(household.inviteCode)}`;
   const [landlord, setLandlord] = useState('');
   const [plumber, setPlumber] = useState('');
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const end = new Date(start);
-  end.setDate(start.getDate() + 7);
-  const last = new Date(end);
-  last.setDate(end.getDate() - 1);
-  const format = (date: Date) =>
-    date.toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
-  const rota = chores
-    .filter((chore) => {
-      const due = new Date(chore.nextDue);
-      return chore.householdId === household.householdId && due >= start && due < end;
-    })
-    .sort((a, b) => new Date(a.nextDue).getTime() - new Date(b.nextDue).getTime());
+
+  useEffect(() => {
+    if (!open) return;
+    const classes = [
+      'print:!overflow-visible',
+      'print:[&>*:not([data-slot=dialog-content])]:!hidden',
+    ];
+    document.body.classList.add(...classes);
+    return () => document.body.classList.remove(...classes);
+  }, [open]);
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    setIncludeWifi(false);
+    setIncludeInvite(false);
+    setLandlord(next ? household.settings?.landlordContact || '' : '');
+    setPlumber(next ? household.settings?.plumberContact || '' : '');
+  };
+
+  const joinUrl = `${window.location.origin}/join?code=${encodeURIComponent(household.inviteCode)}`;
+  const { start, last, rota } = getWeeklyRota(chores, household.householdId);
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        ref={triggerRef}
-        onClick={() => {
-          setLandlord(household.settings?.landlordContact || '');
-          setPlumber(household.settings?.plumberContact || '');
-          setOpen(true);
-        }}
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline">
+          <Printer className="size-4" /> Print for Fridge
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl print:!static print:!block print:!max-h-none print:!w-auto print:!max-w-none print:!translate-x-0 print:!translate-y-0 print:!overflow-visible print:!border-0 print:!p-0 print:!shadow-none print:!bg-white"
       >
-        <Printer className="w-4 h-4" /> Print for Fridge
-      </Button>
-      {open &&
-        createPortal(
-          <dialog
-            ref={dialogRef}
-            className="fridge-poster-overlay"
-            aria-label="Fridge poster preview"
-            onCancel={(event) => {
-              event.preventDefault();
-              closePreview();
-            }}
-          >
-            <div className="fridge-poster-controls">
+        <DialogTitle className="print:hidden">Fridge poster preview</DialogTitle>
+        <DialogDescription className="print:hidden">
+          Choose the details to include on your printed copy.
+        </DialogDescription>
+            <div className="grid gap-3 print:hidden [&_label]:flex [&_label]:flex-wrap [&_label]:items-center [&_label]:gap-2">
               <label>
                 <input
                   type="checkbox"
@@ -102,22 +80,22 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
               )}
               <label>
                 Landlord contact (optional)
-                <input value={landlord} onChange={(event) => setLandlord(event.target.value)} />
+                <Input value={landlord} onChange={(event) => setLandlord(event.target.value)} />
               </label>
               <label>
                 Plumber contact (optional)
-                <input value={plumber} onChange={(event) => setPlumber(event.target.value)} />
+                <Input value={plumber} onChange={(event) => setPlumber(event.target.value)} />
               </label>
               <Button type="button" onClick={() => window.print()}>
                 Print / Save as PDF
               </Button>
-              <Button type="button" variant="outline" onClick={closePreview}>
+              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Close preview
               </Button>
             </div>
-            <article className="fridge-poster-sheet">
-              <header>
-                <h1>{household.name}</h1>
+            <article className="mx-auto w-full max-w-3xl bg-white p-4 font-sans text-[11pt] leading-[1.4] text-black [overflow-wrap:anywhere] print:max-w-none print:p-0 [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-[14pt] [&_h2]:font-bold print:[&_h2]:break-after-avoid [&_th]:border [&_td]:border [&_th]:border-neutral-600 [&_td]:border-neutral-600 [&_th]:p-1.5 [&_td]:p-1.5 [&_th]:text-left print:[&_tr]:break-inside-avoid print:[&_thead]:table-header-group">
+              <header className="border-b-2 border-black pb-2 text-center">
+                <h1 className="text-[22pt] font-bold">{household.name}</h1>
                 <p>House Charter &amp; Weekly Chore Rota</p>
                 <p>
                   {format(start)} – {format(last)}, {last.getFullYear()}
@@ -147,7 +125,7 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
               </section>
               <section>
                 <h2>House Charter</h2>
-                <ol>
+                <ol className="list-decimal pl-6">
                   {HOUSE_CHARTER.map((rule) => (
                     <li key={rule.title}>
                       <strong>{rule.title}:</strong> {rule.description}
@@ -160,7 +138,7 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
                 {rota.length === 0 ? (
                   <p>No chores scheduled this week.</p>
                 ) : (
-                  <table>
+                  <table className="w-full table-fixed border-collapse">
                     <thead>
                       <tr>
                         <th>Day</th>
@@ -183,9 +161,7 @@ export default function FridgePosterPrintView({ household, chores }: Props) {
                 )}
               </section>
             </article>
-          </dialog>,
-          document.body
-        )}
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
