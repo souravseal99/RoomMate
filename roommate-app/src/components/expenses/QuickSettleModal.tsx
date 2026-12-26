@@ -61,7 +61,7 @@ export function QuickSettleModal({
         member: { userId: string };
       }>;
     },
-    staleTime: 15_000,
+    staleTime: 15000,
   });
 
   const [toUserId, setToUserId] = useState<string>('');
@@ -94,6 +94,7 @@ export function QuickSettleModal({
   const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
     (entry) => entry.member.userId === toUserId && entry.confirmed
   );
+  // TODO: Fall back to the browser's regional currency when no user preference is set.
   const isInrCurrency =
     typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
   const upiPaymentUrl =
