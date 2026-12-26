@@ -154,7 +154,6 @@ export class ActivityService {
     const activity = await ActivityRepo.findVisibleActivity(
       householdId,
       activityId,
-      userId,
     );
     if (!activity) {
       return ApiResponse.error("Activity not found", StatusCodes.NOT_FOUND);

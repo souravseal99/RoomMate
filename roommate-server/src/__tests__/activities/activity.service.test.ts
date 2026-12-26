@@ -150,7 +150,6 @@ describe("ActivityService", () => {
       expect(ActivityRepo.findVisibleActivity).toHaveBeenCalledWith(
         "h-1",
         "act-2",
-        "u-1",
       );
       expect(ActivityRepo.findUserReaction).not.toHaveBeenCalled();
       expect(ActivityRepo.createReaction).not.toHaveBeenCalled();

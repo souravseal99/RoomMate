@@ -11,14 +11,13 @@ vi.mock("@common/utils/prisma", () => ({
 }));
 
 describe("ActivityRepo.findVisibleActivity", () => {
-  it("limits the lookup to the household and the intended recipient", async () => {
-    await ActivityRepo.findVisibleActivity("h-1", "act-1", "u-1");
+  it("limits the lookup to the household", async () => {
+    await ActivityRepo.findVisibleActivity("h-1", "act-1");
 
     expect(prisma.activity.findFirst).toHaveBeenCalledWith({
       where: {
         activityId: "act-1",
         householdId: "h-1",
-        OR: [{ targetUserId: null }, { targetUserId: "u-1" }],
       },
       select: { activityId: true },
     });
