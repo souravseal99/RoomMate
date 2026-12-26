@@ -1,3 +1,4 @@
+// TODO: This charter is a UI-only demo; implement persistent household-managed rules.
 export const HOUSE_CHARTER = [
   {
     title: 'Quiet Hours Schedule',
