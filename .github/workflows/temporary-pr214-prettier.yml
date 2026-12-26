@@ -9,29 +9,29 @@ permissions:
   contents: write
 
 jobs:
-  format:
-    if: github.event.head_commit.message != 'chore: apply Prettier formatting to PR 214'
+  format-and-cleanup:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: poc/176-household-payment-directory
-          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
       - run: npm ci
-      - name: Format the two failing files with the repository Prettier version
-        run: npx prettier --write "roommate-app/src/components/expenses/QuickSettleModal.tsx" "roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx"
-      - name: Commit formatted files
+      - name: Format and verify both failing files
+        run: |
+          npx prettier --write roommate-app/src/components/expenses/QuickSettleModal.tsx roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx
+          npx prettier --check roommate-app/src/components/expenses/QuickSettleModal.tsx roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx
+      - name: Commit formatted files and remove temporary workflow
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add roommate-app/src/components/expenses/QuickSettleModal.tsx roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx
-          if git diff --cached --quiet; then
-            echo "No formatting changes were necessary."
-            exit 0
+          rm .github/workflows/temporary-pr214-prettier.yml
+          git add roommate-app/src/components/expenses/QuickSettleModal.tsx roommate-app/src/components/settings/HouseholdPaymentDirectory.tsx .github/workflows/temporary-pr214-prettier.yml
+          if ! git diff --cached --quiet; then
+            git commit -m "style(frontend): apply Prettier formatting to payment directory"
+            git push origin HEAD:poc/176-household-payment-directory
           fi
-          git commit -m "chore: apply Prettier formatting to PR 214"
-          git push origin HEAD:poc/176-household-payment-directory
