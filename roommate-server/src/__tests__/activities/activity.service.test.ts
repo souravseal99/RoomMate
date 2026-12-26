@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityRepo } from "@src/activities/activity.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
-import { ActivityType } from "@generated/prisma";
+import { ActivityReaction, ActivityType, Role } from "@generated/prisma";
 import { StatusCodes } from "http-status-codes";
 
 vi.mock("@src/activities/activity.repo");
@@ -34,7 +34,7 @@ describe("ActivityService", () => {
         householdMemberId: "hm-1",
         householdId: "h-1",
         userId: "u-1",
-        role: "MEMBER" as any,
+        role: Role.MEMBER,
       });
       vi.mocked(ActivityRepo.countByHousehold).mockResolvedValue(2);
 
@@ -81,7 +81,7 @@ describe("ActivityService", () => {
       ];
 
       vi.mocked(ActivityRepo.findFeed).mockResolvedValue(
-        mockRawActivities as any,
+        mockRawActivities as Awaited<ReturnType<typeof ActivityRepo.findFeed>>,
       );
 
       const result = await ActivityService.getFeed("h-1", "u-1");
@@ -159,7 +159,9 @@ describe("ActivityService", () => {
 
     it("should add a new reaction when user had none", async () => {
       vi.mocked(ActivityRepo.findUserReaction).mockResolvedValue(null);
-      vi.mocked(ActivityRepo.createReaction).mockResolvedValue({} as any);
+      vi.mocked(ActivityRepo.createReaction).mockResolvedValue(
+        {} as ActivityReaction,
+      );
       vi.mocked(ActivityRepo.getReactionsByActivity).mockResolvedValue([
         {
           reactionId: "r-1",
@@ -195,7 +197,9 @@ describe("ActivityService", () => {
         emoji: "❤️",
         createdAt: new Date(),
       });
-      vi.mocked(ActivityRepo.updateReaction).mockResolvedValue({} as any);
+      vi.mocked(ActivityRepo.updateReaction).mockResolvedValue(
+        {} as ActivityReaction,
+      );
       vi.mocked(ActivityRepo.getReactionsByActivity).mockResolvedValue([
         {
           reactionId: "r-1",
@@ -229,7 +233,9 @@ describe("ActivityService", () => {
         emoji: "❤️",
         createdAt: new Date(),
       });
-      vi.mocked(ActivityRepo.deleteReaction).mockResolvedValue({} as any);
+      vi.mocked(ActivityRepo.deleteReaction).mockResolvedValue(
+        {} as ActivityReaction,
+      );
       vi.mocked(ActivityRepo.getReactionsByActivity).mockResolvedValue([]);
 
       const result = await ActivityService.toggleReaction(
