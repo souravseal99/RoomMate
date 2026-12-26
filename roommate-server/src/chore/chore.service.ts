@@ -9,6 +9,7 @@ import {
   getStartAndEndOfWeek,
   WeekDayMetric,
 } from "@src/chore/utils";
+import { computeCompletionTransition } from "@src/chore/rolloverPolicy";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType, Role } from "@generated/prisma";
 import { householdEventHub } from "@src/events/householdEventHub";
@@ -102,7 +103,32 @@ export class ChoreService {
       updateChoreRequest.nextDue = new Date(updateChoreRequest.nextDue);
     }
 
-    const updatedChore = await ChoreRepo.update(updateChoreRequest);
+    const now = new Date();
+    const effectiveFrequency = updateChoreRequest.frequency ?? chore.frequency;
+    const isCompleting = updateChoreRequest.completed === true;
+    const isReopening = updateChoreRequest.completed === false;
+
+    const transition =
+      isCompleting || isReopening
+        ? computeCompletionTransition(
+            { frequency: effectiveFrequency, nextDue: chore.nextDue },
+            isCompleting,
+            now,
+          )
+        : null;
+
+    const payloadToPersist: UpdateChoreType = transition
+      ? {
+          ...updateChoreRequest,
+          completed: transition.completed,
+          completedAt: transition.completedAt,
+          ...(transition.kind === "rollover"
+            ? { nextDue: updateChoreRequest.nextDue ?? transition.nextDue }
+            : {}),
+        }
+      : updateChoreRequest;
+
+    const updatedChore = await ChoreRepo.update(payloadToPersist);
     const karmaEarned = calculateChoreKarma(
       updatedChore.priority,
       updatedChore.frequency,
@@ -110,12 +136,27 @@ export class ChoreService {
 
     const targetHouseholdId = updatedChore.householdId || chore.householdId;
     const targetDescription = updatedChore.description || chore.description;
+    const assignedUserId = updatedChore.assignedToId || chore.assignedToId;
 
-    if (
-      updateChoreRequest.completed &&
-      (updatedChore.assignedToId || chore.assignedToId)
-    ) {
-      // Remove any prior completion activity for this chore to prevent duplicates
+    if (transition?.kind === "rollover" && (assignedUserId || userId)) {
+      // Append immutable cycle completion record without deleting prior history
+      void ActivityService.logActivity({
+        householdId: targetHouseholdId,
+        userId: assignedUserId || userId,
+        type: ActivityType.CHORE_COMPLETED,
+        title: `stamped ${targetDescription}`,
+        description: `+${karmaEarned} House Karma awarded · Next cycle scheduled`,
+        metadata: {
+          karma: karmaEarned,
+          choreId: updatedChore.choreId,
+          choreDescription: targetDescription,
+          cycleDueDate: transition.previousDue.toISOString(),
+          nextDue: updatedChore.nextDue.toISOString(),
+          rolledOver: true,
+        },
+      });
+    } else if (transition?.kind === "complete-once" && assignedUserId) {
+      // Remove any prior completion activity for this one-off chore to prevent duplicates
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
         updatedChore.choreId,
@@ -124,7 +165,7 @@ export class ChoreService {
 
       void ActivityService.logActivity({
         householdId: targetHouseholdId,
-        userId: (updatedChore.assignedToId || chore.assignedToId)!,
+        userId: assignedUserId,
         type: ActivityType.CHORE_COMPLETED,
         title: `stamped ${targetDescription}`,
         description: `+${karmaEarned} House Karma awarded`,
@@ -132,9 +173,10 @@ export class ChoreService {
           karma: karmaEarned,
           choreId: updatedChore.choreId,
           choreDescription: targetDescription,
+          rolledOver: false,
         },
       });
-    } else if (updateChoreRequest.completed === false) {
+    } else if (transition?.kind === "reopen") {
       // Remove completion activities when chore is unstamped
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
@@ -156,8 +198,17 @@ export class ChoreService {
     });
 
     return ApiResponse.success(
-      { ...updatedChore, karmaEarned },
-      "Chore Updated",
+      {
+        ...updatedChore,
+        karmaEarned,
+        rolledOver: transition?.rolledOver ?? false,
+        ...(transition?.kind === "rollover"
+          ? { previousDueDate: transition.previousDue.toISOString() }
+          : {}),
+      },
+      transition?.kind === "rollover"
+        ? "Chore completed and rolled over to next cycle"
+        : "Chore Updated",
       StatusCodes.ACCEPTED,
     );
   }
@@ -201,6 +252,8 @@ export class ChoreService {
     );
 
     // 1. Incomplete & Completed partition
+    // Treat chores with a preserved `completedAt` timestamp (e.g. rolled-over recurring chores)
+    // as completed history for streaks, rhythm, and the Verified punchcard slot.
     const incompleteChores = chores
       .filter((c) => !c.completed)
       .sort((a, b) => {
@@ -210,7 +263,7 @@ export class ChoreService {
       });
 
     const completedChores = chores
-      .filter((c) => c.completed)
+      .filter((c) => c.completed || Boolean(c.completedAt))
       .sort((a, b) => {
         const timeB = new Date(b.completedAt || b.nextDue).getTime();
         const timeA = new Date(a.completedAt || a.nextDue).getTime();

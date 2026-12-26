@@ -165,6 +165,15 @@ export function WhiteboardTimelineBoard({
                           ROTA DUTY
                         </Badge>
                       )}
+
+                      {chore.frequency && chore.frequency !== 'once' && (
+                        <Badge
+                          variant="outline"
+                          className="px-2 py-0.5 rounded-full bg-surface-container text-muted-foreground text-[10px] font-semibold uppercase tracking-wide border-border/40"
+                        >
+                          {chore.frequency.replace('-', ' ')}
+                        </Badge>
+                      )}
                     </div>
 
                     <h3

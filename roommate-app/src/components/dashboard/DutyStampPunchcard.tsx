@@ -31,7 +31,7 @@ import {
   useDutyPunchcardQuery,
   useToggleChoreMutation,
 } from '@/hooks/queries/useChoreQueries';
-import type { ChoreItem, WeekDayDutyMetric } from '@/types/choreTypes';
+import type { ChoreItem, ChoreToggleResponse, WeekDayDutyMetric } from '@/types/choreTypes';
 import { cn } from '@/utils/utils';
 
 interface DutyStampPunchcardProps {
@@ -153,7 +153,24 @@ export function DutyStampPunchcard({ urgentChore }: DutyStampPunchcardProps) {
           updates: { completed: true },
         },
         {
-          onSuccess: () => {
+          onSuccess: (response: ChoreToggleResponse | undefined) => {
+            const payload = response;
+            if (payload?.rolledOver && payload?.nextDue) {
+              const nextDueFormatted = formatChoreDue(payload.nextDue);
+              const karmaSuffix = payload.karmaEarned ? ` (+${payload.karmaEarned} karma)` : '';
+              toast.success(`Duty completed! Next cycle: ${nextDueFormatted}${karmaSuffix}`, {
+                icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
+              });
+              // Briefly show green stamp feedback, then release so the card reflects the next cycle
+              window.setTimeout(() => {
+                setStampedIds((prev) => {
+                  const next = new Set(prev);
+                  next.delete(target.choreId);
+                  return next;
+                });
+              }, 1200);
+              return;
+            }
             toast.success(`Duty completed and verified!`, {
               icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
             });

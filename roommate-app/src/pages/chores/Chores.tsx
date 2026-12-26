@@ -160,12 +160,20 @@ export function Chores() {
     if (!activeHouseholdId) return;
     const nextCompleted = !chore.completed;
     try {
-      await toggleMutation.mutateAsync({
+      const response = await toggleMutation.mutateAsync({
         choreId: chore.choreId,
         householdId: activeHouseholdId,
         updates: { completed: nextCompleted },
       });
-      if (nextCompleted) {
+      if (response?.rolledOver && response?.nextDue) {
+        const nextDate = new Date(response.nextDue).toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        });
+        const karmaText = response.karmaEarned ? ` (+${response.karmaEarned} karma)` : '';
+        toast.success(`"${chore.description}" completed! Next cycle: ${nextDate}${karmaText}`);
+      } else if (nextCompleted) {
         toast.success(`Chore completed!`);
       } else {
         toast.info(`Chore reopened`);
