@@ -3,7 +3,7 @@ import { ApiResponse } from "@common/utils/ApiResponse";
 import { ActivityRepo, CreateActivityDto } from "@src/activities/activity.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import prisma from "@common/utils/prisma";
-import { ActivityType } from "@generated/prisma";
+import { ActivityType, Prisma } from "@generated/prisma";
 import { householdEventHub } from "@src/events/householdEventHub";
 
 export interface FormattedReactionSummary {
@@ -16,7 +16,7 @@ export interface FormattedActivityItem {
   type: ActivityType;
   title: string;
   description: string | null;
-  metadata: any;
+  metadata: Prisma.JsonValue;
   createdAt: string;
   user: {
     userId: string;
@@ -154,7 +154,6 @@ export class ActivityService {
     const activity = await ActivityRepo.findVisibleActivity(
       householdId,
       activityId,
-      userId,
     );
     if (!activity) {
       return ApiResponse.error("Activity not found", StatusCodes.NOT_FOUND);
