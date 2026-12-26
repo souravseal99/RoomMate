@@ -23,6 +23,16 @@ import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
 import { toast } from 'sonner';
 import type { HouseholdMember } from '@/types/householdTypes';
 import type { OptimizedSettlement } from '@/types/expenseTypes';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  INR: '₹',
+  EUR: '€',
+  GBP: '£',
+  CAD: 'C$',
+  AUD: 'A$',
+};
 
 interface QuickSettleModalProps {
   open: boolean;
@@ -95,18 +105,9 @@ export function QuickSettleModal({
     (entry) => entry.member.userId === toUserId && entry.confirmed
   );
   // TODO: Fall back to the browser's regional currency when no user preference is set.
-  const isInrCurrency =
-    typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
-  const upiPaymentUrl =
-    confirmedPayeeHandle && isInrCurrency
-      ? `upi://pay?${new URLSearchParams({
-          pa: confirmedPayeeHandle.upiId,
-          pn: payeeName,
-          am: amount.toFixed(2),
-          cu: 'INR',
-          tn: 'RoomMate settlement',
-        }).toString()}`
-      : null;
+  const currency =
+    typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
+  const currencySymbol = CURRENCY_SYMBOLS[currency] || currency;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,45 +182,6 @@ export function QuickSettleModal({
             </Select>
           </div>
 
-          {paymentDirectoryQuery.isLoading && toUserId && (
-            <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
-          )}
-          {upiPaymentUrl && (
-            <div className="rounded-xl border border-border/60 bg-surface-container-low p-3 space-y-2">
-              <div>
-                <p className="text-xs font-semibold text-foreground">Confirmed UPI ID</p>
-                <p className="text-xs text-muted-foreground break-all">
-                  {confirmedPayeeHandle?.upiId}
-                </p>
-              </div>
-              <a
-                href={upiPaymentUrl}
-                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-              >
-                Pay {payeeName} via UPI
-              </a>
-              <p className="text-[11px] text-muted-foreground">
-                Verify the recipient and amount in your UPI app. Recording a settlement below
-                updates the RoomMate ledger only after you have completed the external transfer.
-              </p>
-            </div>
-          )}
-          {toUserId && confirmedPayeeHandle && !isInrCurrency && (
-            <p className="text-[11px] text-muted-foreground">
-              UPI payment links are shown only when your display currency is set to INR, to avoid
-              sending an incorrect currency amount.
-            </p>
-          )}
-          {toUserId &&
-            !paymentDirectoryQuery.isLoading &&
-            !paymentDirectoryQuery.isError &&
-            !confirmedPayeeHandle && (
-              <p className="text-[11px] text-muted-foreground">
-                No confirmed UPI ID is available for this roommate. You can still record the
-                settlement manually.
-              </p>
-            )}
-
           {/* Amount Field */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -227,7 +189,7 @@ export function QuickSettleModal({
             </Label>
             <div className="relative">
               <span className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono">
-                $
+                {currencySymbol}
               </span>
               <Input
                 type="number"
@@ -240,6 +202,29 @@ export function QuickSettleModal({
               />
             </div>
           </div>
+
+          {paymentDirectoryQuery.isLoading && toUserId && (
+            <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
+          )}
+          {toUserId && confirmedPayeeHandle && currency !== 'INR' && (
+            <p className="text-[11px] text-muted-foreground">
+              UPI payment links are available only when the display currency is INR.
+            </p>
+          )}
+          {toUserId && !paymentDirectoryQuery.isLoading && !confirmedPayeeHandle && (
+            <p className="text-[11px] text-muted-foreground">
+              No confirmed UPI ID is available. You can still record the settlement manually.
+            </p>
+          )}
+          <PaymentLinkActions
+            handles={{
+              upiId: paymentDirectoryQuery.isError ? undefined : confirmedPayeeHandle?.upiId,
+              paypalUsername: targetMember?.user?.paymentHandles?.paypalUsername,
+            }}
+            amount={amount}
+            currency={currency}
+            recipientName={payeeName}
+          />
 
           <DialogFooter className="pt-3 border-t border-border/40 flex-row gap-2 justify-end">
             <Button
@@ -255,7 +240,9 @@ export function QuickSettleModal({
               disabled={createSettlementMutation.isPending || amount <= 0 || !toUserId}
               className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs active:scale-95 min-h-[44px]"
             >
-              {createSettlementMutation.isPending ? 'Recording Settlement...' : 'Record Payment'}
+              {createSettlementMutation.isPending
+                ? 'Recording Settlement...'
+                : 'Confirm & Record in Ledger'}
             </Button>
           </DialogFooter>
         </form>

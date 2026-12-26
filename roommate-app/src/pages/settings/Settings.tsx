@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -62,6 +63,28 @@ export default function Settings() {
     null
   );
   const [isCheckingPing, setIsCheckingPing] = useState(false);
+
+  const handlePaymentHandleChange = (
+    key: keyof NonNullable<UserPreferences['paymentHandles']>,
+    value: string
+  ) => {
+    setPreferences((prev) => ({
+      ...prev,
+      paymentHandles: { ...prev.paymentHandles, [key]: value },
+    }));
+  };
+
+  const handleSavePaymentHandles = () => {
+    const paymentHandles = Object.fromEntries(
+      Object.entries(preferences.paymentHandles || {})
+        .map(([key, value]) => [key, value?.trim()])
+        .filter(([, value]) => Boolean(value))
+    ) as UserPreferences['paymentHandles'];
+    const updated = { ...preferences, paymentHandles };
+    setPreferences(updated);
+    savePreferencesLocally(updated);
+    toast.success('Payment handles saved locally on this device');
+  };
 
   // Sync theme changes with preferences state
   useEffect(() => {
@@ -416,6 +439,47 @@ export default function Settings() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </Card>
+
+          {/* Payment handles used by roommates when settling balances */}
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+            <div className="space-y-1 border-b border-border/50 pb-3">
+              <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
+              <p className="text-xs text-muted-foreground">
+                Save your UPI ID or PayPal.Me username on this device for quick payment links.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(
+                [
+                  ['upiId', 'UPI ID', 'name@bank'],
+                  ['paypalUsername', 'PayPal.Me username', 'username'],
+                ] as const
+              ).map(([key, label, placeholder]) => (
+                <div className="space-y-1.5" key={key}>
+                  <Label htmlFor={key} className="text-xs font-semibold">
+                    {label}
+                  </Label>
+                  <Input
+                    id={key}
+                    value={preferences.paymentHandles?.[key] || ''}
+                    placeholder={placeholder}
+                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
+                    className="bg-surface-container-low border-input"
+                    maxLength={100}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={handleSavePaymentHandles}
+                disabled={isSavingPaymentHandles}
+              >
+                Save Payment Handles
+              </Button>
             </div>
           </Card>
 
