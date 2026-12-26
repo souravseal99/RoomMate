@@ -25,12 +25,6 @@ flowchart TD
       K --> L["Settlement mutation updates ledger"]
     end
 
-    subgraph FollowUp["PR #213 — shared directory (separate follow-up)"]
-      M["Recipient submits UPI ID"] --> N["Server stores as unconfirmed"]
-      N --> O["Recipient confirms their own entry"]
-      O --> P["Authorized household members can read confirmed entry"]
-      P -. "Recipient handle supplied to payment UI" .-> C
-    end
 ```
 
 ## 2. Current PR #202 components and data flow
@@ -53,16 +47,7 @@ flowchart TD
 
 ## 3. Shared directory boundary — PR #213
 
-The shared directory is a separate server-backed follow-up. Its intended trust boundary is recipient confirmation:
-
-- A household member may submit or update their own payment handle.
-- A newly submitted or changed handle remains unconfirmed and must not be used to initiate a payment.
-- Only the intended recipient can confirm, replace, or clear their own entry.
-- Other authorized household members can read confirmed entries; a member may also see their own pending entry.
-- Mutations use version checks to reject stale concurrent updates.
-- Household membership authorization is required for directory access.
-
-PR #214 was closed because its frontend branch duplicated the schema and migration introduced by #213 and had a pre-confirmation replacement authorization gap. The shared-directory implementation should therefore be consolidated around #213 rather than maintaining two competing models or migrations.
+The separately reviewed [household payment directory LLD](https://github.com/souravseal99/RoomMate/pull/213/files) is the authoritative source for its data model, API, authorization, and confirmation lifecycle. PR #202 does not introduce a directory schema or migration. Future integration must consume only confirmed recipient handles. PR #214 is not intended for merge, per maintainer direction.
 
 ## 4. Safety and product constraints
 
