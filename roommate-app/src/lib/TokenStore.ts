@@ -12,7 +12,7 @@ type TokenListener = (authInfo: AuthInfo) => void;
 export default class TokenStore {
   private static accessToken: string | null = null;
   private static csrfToken: string | null = null;
-  private static readonly SESSION_KEY = 'roommate_session_id';
+  static readonly SESSION_KEY = 'roommate_session_id';
   private static listeners: Set<TokenListener> = new Set();
 
   static getToken() {
@@ -62,6 +62,10 @@ export default class TokenStore {
     const newSessionId = nanoid();
     sessionStorage.setItem(this.SESSION_KEY, newSessionId);
     return newSessionId;
+  }
+
+  static setSessionId(id: string) {
+    sessionStorage.setItem(this.SESSION_KEY, id);
   }
 
   static hasSession(): boolean {

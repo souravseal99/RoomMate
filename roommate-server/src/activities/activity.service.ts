@@ -4,6 +4,7 @@ import { ActivityRepo, CreateActivityDto } from "@src/activities/activity.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import prisma from "@common/utils/prisma";
 import { ActivityType } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 export interface FormattedReactionSummary {
   emoji: string;
@@ -202,6 +203,12 @@ export class ActivityService {
         dominant = em;
       }
     }
+
+    householdEventHub.publish({
+      householdId,
+      action: "REACTION_TOGGLED",
+      payload: { actorId: userId, activityId, emoji: cleanEmoji },
+    });
 
     return ApiResponse.success(
       {

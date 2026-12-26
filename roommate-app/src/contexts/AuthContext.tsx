@@ -1,3 +1,4 @@
+import RememberMeStore from '@/lib/RememberMeStore';
 import TokenStore from '@/lib/TokenStore';
 import { logoutUser, refreshSession } from '@/api/authApi';
 import { broadcastAuthEvent } from '@/api/axios';
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       try {
         setReady(false);
 
+        RememberMeStore.restore();
         // Only try refresh if session exists
         if (!TokenStore.hasSession()) {
           setReady(true);
@@ -146,6 +148,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         if (email) setEmail(email);
         if (name) setName(name);
       } else if (event.data?.type === 'SESSION_LOGOUT') {
+        RememberMeStore.clear();
         TokenStore.clearSession();
         setAccessToken(null);
         setIsAuthenticated(false);
@@ -181,6 +184,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       console.error('Logout API call failed:', error);
     } finally {
       broadcastAuthEvent({ type: 'SESSION_LOGOUT' });
+      RememberMeStore.clear();
       TokenStore.clearSession();
       if (typeof window !== 'undefined') {
         localStorage.removeItem('roommate_active_household_id');
