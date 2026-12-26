@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/api/axios';
 import { CreditCard, ArrowRight } from 'lucide-react';
 import {
   Dialog,
@@ -58,6 +60,19 @@ export function QuickSettleModal({
   pendingSettlements = [],
 }: QuickSettleModalProps) {
   const createSettlementMutation = useCreateSettlementMutation();
+  const paymentDirectoryQuery = useQuery({
+    queryKey: ['payment-directory', householdId],
+    enabled: open && Boolean(householdId),
+    queryFn: async () => {
+      const response = await api.get(`/payment-directory/${householdId}`);
+      return (response.data?.entries ?? response.data?.data?.entries ?? []) as Array<{
+        upiId: string;
+        confirmed: boolean;
+        member: { userId: string };
+      }>;
+    },
+    staleTime: 15000,
+  });
 
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
@@ -86,6 +101,10 @@ export function QuickSettleModal({
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
+  const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
+    (entry) => entry.member.userId === toUserId && entry.confirmed
+  );
+  // TODO: Fall back to the browser's regional currency when no user preference is set.
   const currency =
     typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
   const currencySymbol = CURRENCY_SYMBOLS[currency] || currency;
@@ -184,8 +203,24 @@ export function QuickSettleModal({
             </div>
           </div>
 
+          {paymentDirectoryQuery.isLoading && toUserId && (
+            <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
+          )}
+          {toUserId && confirmedPayeeHandle && currency !== 'INR' && (
+            <p className="text-[11px] text-muted-foreground">
+              UPI payment links are available only when the display currency is INR.
+            </p>
+          )}
+          {toUserId && !paymentDirectoryQuery.isLoading && !confirmedPayeeHandle && (
+            <p className="text-[11px] text-muted-foreground">
+              No confirmed UPI ID is available. You can still record the settlement manually.
+            </p>
+          )}
           <PaymentLinkActions
-            handles={targetMember?.user?.paymentHandles}
+            handles={{
+              upiId: paymentDirectoryQuery.isError ? undefined : confirmedPayeeHandle?.upiId,
+              paypalUsername: targetMember?.user?.paymentHandles?.paypalUsername,
+            }}
             amount={amount}
             currency={currency}
             recipientName={payeeName}
