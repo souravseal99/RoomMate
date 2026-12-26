@@ -85,7 +85,7 @@ export class ExpenseService {
         },
       });
 
-      if (!resolvedSharedWith || !resolvedSharedWith?.length) {
+      const publishExpenseCreated = () => {
         householdEventHub.publish({
           householdId: expense.householdId,
           action: "EXPENSE_CREATED",
@@ -95,6 +95,10 @@ export class ExpenseService {
             description: createdExpense.description,
           },
         });
+      };
+
+      if (!resolvedSharedWith || !resolvedSharedWith?.length) {
+        publishExpenseCreated();
         return ApiResponse.success(
           createdExpense,
           "Expense added",
@@ -111,15 +115,7 @@ export class ExpenseService {
 
         const createdSplits = await ExpenseSplitService.bulkCreate(splits);
 
-        householdEventHub.publish({
-          householdId: expense.householdId,
-          action: "EXPENSE_CREATED",
-          payload: {
-            actorId: expense.paidById,
-            expenseId: createdExpense.expenseId,
-            description: createdExpense.description,
-          },
-        });
+        publishExpenseCreated();
 
         return ApiResponse.success(
           { createdExpense: createdExpense, createdSplits: createdSplits },

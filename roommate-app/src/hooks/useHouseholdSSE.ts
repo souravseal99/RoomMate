@@ -39,7 +39,6 @@ export function invalidateForHouseholdEvent(
   event: HouseholdSseEvent
 ): void {
   const { householdId } = event;
-  queryClient.invalidateQueries({ queryKey: ['dashboard', householdId] });
   queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   queryClient.invalidateQueries({ queryKey: ['activities', householdId] });
 
@@ -154,7 +153,11 @@ export function useHouseholdSSE(activeHouseholdId?: string | null): void {
           source = null;
           scheduleReconnect();
         };
-      } catch {
+      } catch (error) {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        if (status === 401 || status === 403) {
+          return;
+        }
         scheduleReconnect();
       }
     };
