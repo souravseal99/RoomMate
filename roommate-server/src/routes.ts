@@ -15,7 +15,10 @@ import { devSeedLimiter } from "@common/middlewares/rateLimiter";
 //NOTE - common syntex for routes
 // routes.use('/path', middleware, specificActionsOnThePath);
 
+import paymentDirectoryRouter from "@src/payments/payment.routes";
+
 const routes = Router();
+routes.use("/payment-directory", paymentDirectoryRouter);
 
 // 1. Liveness Probe (Zero I/O, ultra-fast for platform orchestrators & pingers)
 routes.get("/health", (_request, response) => {
