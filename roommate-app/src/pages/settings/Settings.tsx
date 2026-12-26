@@ -35,6 +35,7 @@ import {
   type UserPreferences,
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
+import HouseholdPaymentDirectory from '@/components/settings/HouseholdPaymentDirectory';
 
 const CURRENCY_OPTIONS = [
   { code: 'USD', label: 'USD ($) — US Dollar' },
@@ -171,6 +172,7 @@ export default function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Appearance, Notifications & House Charter (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-6">
+          <HouseholdPaymentDirectory />
           {/* Section 1: Appearance & Theme Engine */}
           <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
