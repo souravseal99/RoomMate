@@ -31,6 +31,8 @@ export interface HouseholdSettings {
   monthlyCommunalBudget?: number | null;
   wifiSsid?: string;
   wifiPassword?: string;
+  landlordContact?: string;
+  plumberContact?: string;
   trashDay?: string;
   currency?: string;
 }
