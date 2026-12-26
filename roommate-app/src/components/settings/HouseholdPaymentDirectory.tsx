@@ -112,25 +112,49 @@ export default function HouseholdPaymentDirectory() {
           <div className="space-y-2">
             <Label htmlFor="household-upi-id" className="text-xs font-bold">Your UPI ID</Label>
             <div className="flex flex-col sm:flex-row gap-2">
-              <Input id="household-upi-id" value={upiId} onChange={(event) => setUpiId(event.target.value)} placeholder={ownEntry?.upiId || 'name@bank'} autoComplete="off" maxLength={100} />
+              <Input
+                id="household-upi-id"
+                value={upiId}
+                onChange={(event) => setUpiId(event.target.value)}
+                placeholder={ownEntry?.upiId || 'name@bank'}
+                autoComplete="off"
+                maxLength={100}
+              />
               <Button type="button" onClick={() => saveMutation.mutate()} disabled={!upiId.trim() || saveMutation.isPending}>
                 {saveMutation.isPending ? 'Saving…' : ownEntry ? 'Update ID' : 'Save ID'}
               </Button>
             </div>
             {ownEntry && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Badge variant={ownEntry.confirmed ? 'default' : 'secondary'}>{ownEntry.confirmed ? 'Confirmed' : 'Awaiting your confirmation'}</Badge>
+                <Badge variant={ownEntry.confirmed ? 'default' : 'secondary'}>
+                {ownEntry.confirmed ? 'Confirmed' : 'Awaiting your confirmation'}
+              </Badge>
                 {!ownEntry.confirmed && (
-                  <Button type="button" size="sm" variant="outline" onClick={() => confirmMutation.mutate()} disabled={confirmMutation.isPending}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => confirmMutation.mutate()}
+                    disabled={confirmMutation.isPending}
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Confirm my ID
                   </Button>
                 )}
-                <Button type="button" size="sm" variant="ghost" onClick={() => removeMutation.mutate()} disabled={removeMutation.isPending}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => removeMutation.mutate()}
+                  disabled={removeMutation.isPending}
+                >
                   <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove
                 </Button>
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">Only you can edit, confirm, or remove your entry. Other members see it only after confirmation. Confirmation is self-attestation, not bank verification.</p>
+            <p className="text-[11px] text-muted-foreground">
+              Only you can edit, confirm, or remove your entry. Other members see it only after
+              confirmation. Confirmation is self-attestation, not bank verification.
+            </p>
           </div>
           <div className="border-t border-border/50 pt-3 space-y-3">
             <h3 className="text-sm font-semibold text-foreground">Confirmed household payment IDs</h3>
@@ -139,24 +163,42 @@ export default function HouseholdPaymentDirectory() {
             ) : directoryQuery.isError ? (
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">Could not load payment details.</p>
-                <Button type="button" size="sm" variant="outline" onClick={() => void directoryQuery.refetch()}>Retry</Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void directoryQuery.refetch()}
+                >
+                  Retry
+                </Button>
               </div>
             ) : entries.filter((entry) => entry.confirmed && entry.member.userId !== userId).length === 0 ? (
               <p className="text-xs text-muted-foreground">No other roommates have confirmed a UPI ID yet.</p>
             ) : (
               <ul className="space-y-2">
-                {entries.filter((entry) => entry.confirmed && entry.member.userId !== userId).map((entry) => (
-                  <li key={entry.member.userId} className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low p-3">
+                {entries
+                  .filter((entry) => entry.confirmed && entry.member.userId !== userId)
+                  .map((entry) => (
+                    <li
+                      key={entry.member.userId}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low p-3"
+                    >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{memberName(entry.member.userId)}</p>
                       <p className="text-xs text-muted-foreground break-all">{entry.upiId}</p>
                     </div>
-                    <Button type="button" size="icon" variant="ghost" aria-label={`Copy ${memberName(entry.member.userId)} UPI ID`} onClick={() => {
-                      void navigator.clipboard.writeText(entry.upiId).then(
-                        () => toast.success('UPI ID copied'),
-                        () => toast.error('Could not copy UPI ID')
-                      );
-                    }}>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Copy ${memberName(entry.member.userId)} UPI ID`}
+                      onClick={() => {
+                        void navigator.clipboard.writeText(entry.upiId).then(
+                          () => toast.success('UPI ID copied'),
+                          () => toast.error('Could not copy UPI ID')
+                        );
+                      }}
+                    >
                       <Copy className="w-4 h-4" />
                     </Button>
                   </li>
