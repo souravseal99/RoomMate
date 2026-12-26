@@ -150,6 +150,16 @@ export class ActivityService {
     }
 
     const cleanEmoji = emoji.trim();
+
+    const activity = await ActivityRepo.findVisibleActivity(
+      householdId,
+      activityId,
+      userId,
+    );
+    if (!activity) {
+      return ApiResponse.error("Activity not found", StatusCodes.NOT_FOUND);
+    }
+
     const existing = await ActivityRepo.findUserReaction(activityId, userId);
 
     if (existing) {
