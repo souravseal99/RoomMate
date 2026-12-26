@@ -82,6 +82,8 @@ model HouseholdMember {
   user      User      @relation(fields: [userId], references: [userId])
   household Household @relation(fields: [householdId], references: [householdId])
 
+  paymentHandle HouseholdPaymentHandle?
+
   @@unique([userId, householdId])
 }
 
@@ -226,3 +228,12 @@ model ActivityReaction {
   @@index([activityId])
 }
 
+
+model HouseholdPaymentHandle {
+  householdMemberId String @id @map("household_member_id")
+  upiId String
+  confirmed Boolean @default(false)
+  version String @default(uuid())
+  updatedAt DateTime @updatedAt
+  member HouseholdMember @relation(fields: [householdMemberId], references: [householdMemberId], onDelete: Cascade)
+}
