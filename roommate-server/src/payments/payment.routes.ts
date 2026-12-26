@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from "express";
+import { Router } from "express";
 import { randomUUID } from "crypto";
 import prisma from "@common/utils/prisma";
 import ensureAuthenticated from "@src/auth/middlewares/ensureAuthenticated";
@@ -15,18 +15,14 @@ export function normalizeUpiId(value: unknown): string | null {
     : null;
 }
 
-const guard = [ensureAuthenticated, authorizeHousehold()];
-const wrap =
-  (fn: (req: Request, res: Response) => Promise<unknown>) =>
-  (req: Request, res: Response, next: NextFunction) => {
-    res.setHeader("Cache-Control", "no-store");
-    void fn(req, res).catch(next);
-  };
+router.use(path, (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}, ensureAuthenticated, authorizeHousehold());
 
 router.get(
   path,
-  ...guard,
-  wrap(async (req, res) => {
+  async (req, res) => {
     const householdId = String(req.params.householdId);
     const userId = req.user!.userId;
     const entries = await prisma.householdPaymentHandle.findMany({
@@ -42,13 +38,12 @@ router.get(
       },
     });
     return res.json({ entries });
-  }),
+  },
 );
 
 router.put(
   path + "/me",
-  ...guard,
-  wrap(async (req, res) => {
+  async (req, res) => {
     const upiId = normalizeUpiId(req.body?.upiId);
     const expected = req.body?.version;
     if (!upiId || (expected !== null && typeof expected !== "string"))
@@ -81,13 +76,12 @@ router.put(
         .status(409)
         .json({ message: "Payment entry changed; refresh and retry" });
     return res.json({ upiId, confirmed: false, version });
-  }),
+  },
 );
 
 router.post(
   path + "/me/confirm",
-  ...guard,
-  wrap(async (req, res) => {
+  async (req, res) => {
     if (typeof req.body?.version !== "string") return res.sendStatus(400);
     const version = randomUUID();
     const result = await prisma.householdPaymentHandle.updateMany({
@@ -102,13 +96,12 @@ router.post(
     });
     if (!result.count) return res.sendStatus(409);
     return res.json({ confirmed: true, version });
-  }),
+  },
 );
 
 router.delete(
   path + "/me",
-  ...guard,
-  wrap(async (req, res) => {
+  async (req, res) => {
     if (typeof req.body?.version !== "string") return res.sendStatus(400);
     const result = await prisma.householdPaymentHandle.deleteMany({
       where: {
@@ -121,7 +114,7 @@ router.delete(
     });
     if (!result.count) return res.sendStatus(409);
     return res.sendStatus(204);
-  }),
+  },
 );
 
 export default router;
