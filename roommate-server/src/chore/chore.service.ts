@@ -12,6 +12,7 @@ import {
 import { computeCompletionTransition } from "@src/chore/rolloverPolicy";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType, Role } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 function canManageChore(
   assignedToId: string | null,
@@ -183,6 +184,18 @@ export class ChoreService {
         targetDescription,
       );
     }
+
+    householdEventHub.publish({
+      householdId: targetHouseholdId,
+      action: updateChoreRequest.completed
+        ? "CHORE_COMPLETED"
+        : "CHORE_UPDATED",
+      payload: {
+        actorId: userId,
+        choreId: updatedChore.choreId,
+        description: targetDescription,
+      },
+    });
 
     return ApiResponse.success(
       {

@@ -3,7 +3,8 @@ import { ApiResponse } from "@common/utils/ApiResponse";
 import { ActivityRepo, CreateActivityDto } from "@src/activities/activity.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import prisma from "@common/utils/prisma";
-import { ActivityType } from "@generated/prisma";
+import { ActivityType, Prisma } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 export interface FormattedReactionSummary {
   emoji: string;
@@ -15,7 +16,7 @@ export interface FormattedActivityItem {
   type: ActivityType;
   title: string;
   description: string | null;
-  metadata: any;
+  metadata: Prisma.JsonValue;
   createdAt: string;
   user: {
     userId: string;
@@ -149,6 +150,15 @@ export class ActivityService {
     }
 
     const cleanEmoji = emoji.trim();
+
+    const activity = await ActivityRepo.findVisibleActivity(
+      householdId,
+      activityId,
+    );
+    if (!activity) {
+      return ApiResponse.error("Activity not found", StatusCodes.NOT_FOUND);
+    }
+
     const existing = await ActivityRepo.findUserReaction(activityId, userId);
 
     if (existing) {
@@ -192,6 +202,12 @@ export class ActivityService {
         dominant = em;
       }
     }
+
+    householdEventHub.publish({
+      householdId,
+      action: "REACTION_TOGGLED",
+      payload: { actorId: userId, activityId, emoji: cleanEmoji },
+    });
 
     return ApiResponse.success(
       {
