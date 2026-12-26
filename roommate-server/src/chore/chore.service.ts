@@ -2,6 +2,7 @@ import { StatusCodes } from "http-status-codes";
 import { ApiResponse } from "@src/common/utils/ApiResponse";
 import { ChoreRepo } from "@src/chore/chore.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
+import { authorizeHouseholdMember } from "@src/common/utils/householdAuth";
 import ChoreDto from "@src/common/dtos/ChoreDto";
 import UpdateChoreType from "@src/chore/types/UpdateChoreType";
 import {
@@ -23,7 +24,13 @@ function canManageChore(
 }
 
 export class ChoreService {
-  static async add(addChoreRequest: ChoreDto) {
+  static async add(addChoreRequest: ChoreDto, userId: string) {
+    const auth = await authorizeHouseholdMember(
+      userId,
+      addChoreRequest.householdId,
+    );
+    if (!auth.authorized) return auth.error;
+
     if (addChoreRequest.assignedToId) {
       const isMember = await HouseholdMemberRepo.isExistingUser(
         addChoreRequest.assignedToId,
@@ -213,7 +220,10 @@ export class ChoreService {
     );
   }
 
-  static async getByHousehold(householdId: string) {
+  static async getByHousehold(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     const chores = await ChoreRepo.getByHousehold(householdId);
 
     return ApiResponse.success(chores, "Chores Retrieved", StatusCodes.OK);

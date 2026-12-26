@@ -7,6 +7,10 @@ import { ExpenseSplitService } from "@src/expense-split/expenseSplit.service";
 import { ExpenseRepo } from "@src/expenses/expense.repo";
 import { SettlementRepo } from "@src/expenses/settlement.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
+import {
+  AUTHZ_ERRORS,
+  authorizeHouseholdMember,
+} from "@src/common/utils/householdAuth";
 import calculateBalance, {
   calculateSettlements,
   BalanceEntry,
@@ -129,20 +133,30 @@ export class ExpenseService {
     }
   }
 
-  static async getExpensesByHousehold(householdId: string) {
+  static async getExpensesByHousehold(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     const expenses: Expense[] =
       await ExpenseRepo.getExpensesByHouseholdId(householdId);
 
     return ApiResponse.success(expenses);
   }
 
-  static async delete(expenseId: string, userId?: string) {
+  static async delete(expenseId: string, userId: string) {
+    if (!userId || !userId.trim()) {
+      return ApiResponse.error(
+        AUTHZ_ERRORS.MISSING_USER,
+        StatusCodes.UNAUTHORIZED,
+      );
+    }
+
     const expense = await ExpenseRepo.getExpenseByExpenseId(expenseId);
 
     if (!expense)
       return ApiResponse.error("Expense Not found", StatusCodes.NOT_FOUND);
 
-    if (userId && expense.paidById !== userId) {
+    if (expense.paidById !== userId) {
       return ApiResponse.error(
         "You can only modify or delete your own expenses",
         StatusCodes.FORBIDDEN,
@@ -158,13 +172,14 @@ export class ExpenseService {
     );
   }
 
-  static async getBalances(householdId: string) {
+  static async getBalances(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     const expenses = await ExpenseRepo.getExpensesWithSplits(householdId);
 
     if (!expenses)
-      return ApiResponse.error(
-        `Unable to fetch expenses for the household: ${householdId}`,
-      );
+      return ApiResponse.error("Unable to fetch expenses for the household");
 
     const balances = calculateBalance(expenses as unknown as ExpenseDto[]);
 

@@ -4,10 +4,19 @@ import CreateItemRequest from "@src/inventory/types/CreateItemRequest";
 import { InventoryRepo } from "@src/inventory/inventory.repo";
 import UpdateItemRequest from "@src/inventory/types/UpdateItemRequest";
 import { HouseholdRepository } from "@src/households/household.repo";
-import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
+import { authorizeHouseholdMember } from "@src/common/utils/householdAuth";
 
 export class InventoryService {
-  static async createItem(createItemRequest: CreateItemRequest) {
+  static async createItem(
+    createItemRequest: CreateItemRequest,
+    userId: string,
+  ) {
+    const auth = await authorizeHouseholdMember(
+      userId,
+      createItemRequest.householdId,
+    );
+    if (!auth.authorized) return auth.error;
+
     const createdItem = await InventoryRepo.create(createItemRequest);
     return ApiResponse.success(
       createdItem,
@@ -16,7 +25,10 @@ export class InventoryService {
     );
   }
 
-  static async getItems(householdId: string) {
+  static async getItems(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     const household = await HouseholdRepository.getHouseholdById(householdId);
     if (!household)
       return ApiResponse.error("Household not found", StatusCodes.NOT_FOUND);
@@ -29,24 +41,14 @@ export class InventoryService {
   static async update(
     itemId: string,
     updateItemRequest: UpdateItemRequest,
-    userId?: string,
+    userId: string,
   ) {
     const item = await InventoryRepo.getByItemId(itemId);
     if (!item)
       return ApiResponse.error("Item not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
-        item.householdId,
-      );
-      if (!isMember) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
-    }
+    const auth = await authorizeHouseholdMember(userId, item.householdId);
+    if (!auth.authorized) return auth.error;
 
     const updatedItem = await InventoryRepo.update(itemId, updateItemRequest);
 
@@ -57,24 +59,14 @@ export class InventoryService {
     );
   }
 
-  static async delete(itemId: string, userId?: string) {
+  static async delete(itemId: string, userId: string) {
     const item = await InventoryRepo.getByItemId(itemId);
 
     if (!item)
       return ApiResponse.error("Item not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
-        item.householdId,
-      );
-      if (!isMember) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
-    }
+    const auth = await authorizeHouseholdMember(userId, item.householdId);
+    if (!auth.authorized) return auth.error;
 
     const deletedItem = await InventoryRepo.delete(itemId);
 

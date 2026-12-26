@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { StatusCodes } from "http-status-codes";
 import prisma from "@common/utils/prisma";
@@ -20,6 +21,13 @@ import {
   getSessionPolicy,
 } from "./sessionPolicy";
 import { hashRefreshToken, hashesMatch } from "./tokenCrypto";
+
+// Precomputed once at module load with the active bcrypt cost factor to keep
+// non-existent account logins constant-time (CWE-204).
+const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
+  crypto.randomBytes(32).toString("hex"),
+  BCRYPT_SALT_ROUNDS,
+);
 
 export class AuthService {
   private static prisma = prisma;
@@ -91,12 +99,9 @@ export class AuthService {
     rememberMe = false,
   ): Promise<UserLoginResponse | ApiResponse> {
     try {
-      // Dummy hash used for constant-time comparison when user is not found to prevent timing-based user enumeration (CWE-204)
-      const DUMMY_HASH =
-        "$2b$10$abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJK";
       const user: User | null = await UserRepo.getUserByEmail(email);
 
-      const passwordHash = user ? user.password : DUMMY_HASH;
+      const passwordHash = user ? user.password : DUMMY_BCRYPT_HASH;
       const isPasswordMatched = await bcrypt.compare(password, passwordHash);
 
       if (!user || !isPasswordMatched) {

@@ -9,6 +9,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { doubleCsrfProtection } from "@common/middlewares/csrf";
 import { globalLimiter } from "@common/middlewares/rateLimiter";
+import { BODY_SIZE_LIMIT, getAllowedOrigins } from "@src/common/config";
 
 class App {
   app: Express;
@@ -25,12 +26,7 @@ class App {
      * Must be initialized before routes to ensure preflight requests are handled correctly.
      * Restricts API access to authorized client origins for local development and production.
      */
-    const allowedOrigins = [
-      "http://localhost:5173", // Local Development
-      "https://roommate-app-phi.vercel.app", // Production Client
-      "https://roommate-app-beta.vercel.app", // Production Client Beta
-      "https://roommate-app-nightly.vercel.app", // Nightly builds
-    ];
+    const allowedOrigins = getAllowedOrigins();
 
     this.app.use(
       cors({
@@ -92,9 +88,11 @@ class App {
     //NOTE - Global Rate Limiter (Token Bucket, skips /health)
     this.app.use(globalLimiter);
 
-    //NOTE - req body parsers
-    this.app.use(express.json());
-    this.app.use(express.urlencoded({ extended: true }));
+    //NOTE - req body parsers with explicit size caps
+    this.app.use(express.json({ limit: BODY_SIZE_LIMIT }));
+    this.app.use(
+      express.urlencoded({ extended: true, limit: BODY_SIZE_LIMIT }),
+    );
 
     //NOTE - cookie parser
     this.app.use(cookieParser());

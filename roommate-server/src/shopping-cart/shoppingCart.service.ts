@@ -1,5 +1,6 @@
 import { ShoppingCartRepo } from "@src/shopping-cart/shoppingCart.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
+import { authorizeHouseholdMember } from "@src/common/utils/householdAuth";
 import CreateCartItemRequest from "@src/shopping-cart/types/CreateCartItemRequest";
 import UpdateCartItemRequest from "@src/shopping-cart/types/UpdateCartItemRequest";
 import { ApiResponse } from "@src/common/utils/ApiResponse";
@@ -7,7 +8,16 @@ import { StatusCodes } from "http-status-codes";
 import { householdEventHub } from "@src/events/householdEventHub";
 
 export class ShoppingCartService {
-  static async create(createCartItemRequest: CreateCartItemRequest) {
+  static async create(
+    createCartItemRequest: CreateCartItemRequest,
+    userId: string,
+  ) {
+    const auth = await authorizeHouseholdMember(
+      userId,
+      createCartItemRequest.householdId,
+    );
+    if (!auth.authorized) return auth.error;
+
     try {
       const cartItem = await ShoppingCartRepo.create(createCartItemRequest);
       return ApiResponse.success(
@@ -23,7 +33,10 @@ export class ShoppingCartService {
     }
   }
 
-  static async getCartItemsByHouseholdId(householdId: string) {
+  static async getCartItemsByHouseholdId(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     try {
       const cartItems =
         await ShoppingCartRepo.getCartItemsByHouseholdId(householdId);
@@ -34,7 +47,7 @@ export class ShoppingCartService {
       );
     } catch {
       return ApiResponse.error(
-        `Failed to get cart items by household id - ${householdId}`,
+        "Failed to get cart items",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
@@ -43,24 +56,15 @@ export class ShoppingCartService {
   static async update(
     cartItemId: string,
     updateCartItemRequest: UpdateCartItemRequest,
-    userId?: string,
+    userId: string,
   ) {
     try {
       const cartItem = await ShoppingCartRepo.getById(cartItemId);
       if (!cartItem)
         return ApiResponse.error("Cart item not found", StatusCodes.NOT_FOUND);
-      if (
-        userId &&
-        !(await HouseholdMemberRepo.isExistingUser(
-          userId,
-          cartItem.householdId,
-        ))
-      ) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
+      const auth = await authorizeHouseholdMember(userId, cartItem.householdId);
+      if (!auth.authorized) return auth.error;
+
       const updatedCartItem = await ShoppingCartRepo.update(
         cartItemId,
         updateCartItemRequest,
@@ -78,23 +82,14 @@ export class ShoppingCartService {
     }
   }
 
-  static async delete(cartItemId: string, userId?: string) {
+  static async delete(cartItemId: string, userId: string) {
     try {
       const cartItem = await ShoppingCartRepo.getById(cartItemId);
       if (!cartItem)
         return ApiResponse.error("Cart item not found", StatusCodes.NOT_FOUND);
-      if (
-        userId &&
-        !(await HouseholdMemberRepo.isExistingUser(
-          userId,
-          cartItem.householdId,
-        ))
-      ) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
+      const auth = await authorizeHouseholdMember(userId, cartItem.householdId);
+      if (!auth.authorized) return auth.error;
+
       await ShoppingCartRepo.delete(cartItemId);
       return ApiResponse.success(
         null,
@@ -199,14 +194,17 @@ export class ShoppingCartService {
     }
   }
 
-  static async addLowStockItems(householdId: string, actorId?: string) {
+  static async addLowStockItems(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     try {
       const result = await ShoppingCartRepo.addLowStockItems(householdId);
       if (result.count > 0) {
         householdEventHub.publish({
           householdId,
           action: "LOW_STOCK_ITEMS_ADDED",
-          payload: { actorId, count: result.count },
+          payload: { actorId: userId, count: result.count },
         });
       }
       return ApiResponse.success(

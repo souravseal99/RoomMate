@@ -44,16 +44,16 @@ flowchart TD
 
 ### Main modules
 
-| Module | Responsibility |
-| --- | --- |
-| Settings / preference utilities | Capture and persist browser-local payment handles |
-| `PaymentLinkActions.tsx` | Reusable payment actions and user-facing safety notice |
-| `paymentLinkService.ts` | Handle validation and UPI / PayPal.Me URL construction |
+| Module                                         | Responsibility                                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Settings / preference utilities                | Capture and persist browser-local payment handles                                                  |
+| `PaymentLinkActions.tsx`                       | Reusable payment actions and user-facing safety notice                                             |
+| `paymentLinkService.ts`                        | Handle validation and UPI / PayPal.Me URL construction                                             |
 | `SettlementModal.tsx` / `QuickSettleModal.tsx` | Supply recipient, amount, and currency to the payment actions; retain explicit ledger confirmation |
 
 ## 3. Household payment directory (PR #213)
 
-The directory is the **server-backed source for recipient-owned UPI IDs**. A household member controls their own entry and explicitly confirms it before other members can use it. Confirming an entry means *self-attestation*, not independent bank-account verification.
+The directory is the **server-backed source for recipient-owned UPI IDs**. A household member controls their own entry and explicitly confirms it before other members can use it. Confirming an entry means _self-attestation_, not independent bank-account verification.
 
 ```mermaid
 flowchart TD
@@ -69,13 +69,13 @@ flowchart TD
 
 `HouseholdPaymentHandle` is keyed by `household_member_id`, so each household membership has at most one UPI entry.
 
-| Field | Purpose |
-| --- | --- |
+| Field               | Purpose                                                                           |
+| ------------------- | --------------------------------------------------------------------------------- |
 | `householdMemberId` | Primary key and foreign key to `HouseholdMember`; cascades on membership deletion |
-| `upiId` | Normalized UPI ID |
-| `confirmed` | Recipient self-confirmation state; defaults to false |
-| `version` | Opaque UUID used for optimistic concurrency |
-| `updatedAt` | Last successful mutation timestamp |
+| `upiId`             | Normalized UPI ID                                                                 |
+| `confirmed`         | Recipient self-confirmation state; defaults to false                              |
+| `version`           | Opaque UUID used for optimistic concurrency                                       |
+| `updatedAt`         | Last successful mutation timestamp                                                |
 
 The database schema and its one migration are owned exclusively by PR #213.
 
@@ -97,12 +97,12 @@ erDiagram
 
 All routes are mounted under `/payment-directory` and require a bearer token plus active household membership.
 
-| Method and route | Behavior |
-| --- | --- |
-| `GET /:householdId` | Returns confirmed household entries and the caller's own pending entry |
-| `PUT /:householdId/me` | Creates an entry with `version: null`, or updates the caller's entry using its expected version; updates clear confirmation |
-| `POST /:householdId/me/confirm` | Recipient confirms their own entry using the expected version |
-| `DELETE /:householdId/me` | Recipient removes their own entry using the expected version |
+| Method and route                | Behavior                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /:householdId`             | Returns confirmed household entries and the caller's own pending entry                                                      |
+| `PUT /:householdId/me`          | Creates an entry with `version: null`, or updates the caller's entry using its expected version; updates clear confirmation |
+| `POST /:householdId/me/confirm` | Recipient confirms their own entry using the expected version                                                               |
+| `DELETE /:householdId/me`       | Recipient removes their own entry using the expected version                                                                |
 
 - UPI IDs are trimmed, normalized and validated before persistence.
 - Only confirmed entries are visible to other authorized household members.

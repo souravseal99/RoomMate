@@ -6,6 +6,7 @@ import { getUserFromRequestBody } from "@common/utils/utils";
 
 export class ShoppingCartController {
   static async create(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { itemName, quantity, householdId } = request.body;
     const createCartItemPayload: CreateCartItemRequest = {
       itemName,
@@ -14,14 +15,16 @@ export class ShoppingCartController {
     };
     const { status, message, data } = await ShoppingCartService.create(
       createCartItemPayload,
+      userId,
     );
     return response.status(status).json({ message, data });
   }
 
   static async getCartItemsByHouseholdId(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
     const { status, message, data } =
-      await ShoppingCartService.getCartItemsByHouseholdId(householdId);
+      await ShoppingCartService.getCartItemsByHouseholdId(householdId, userId);
     return response.status(status).json({ message, data });
   }
 
@@ -49,12 +52,10 @@ export class ShoppingCartController {
   }
 
   static async addLowStockItems(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
     const { status, message, data } =
-      await ShoppingCartService.addLowStockItems(
-        householdId,
-        request.user?.userId,
-      );
+      await ShoppingCartService.addLowStockItems(householdId, userId);
     return response.status(status).json({ message, data });
   }
 

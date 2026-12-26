@@ -22,15 +22,24 @@ describe("ChoreService Authorization & Boundary", () => {
 
   describe("add", () => {
     it("should reject when assignedToId does not belong to the household", async () => {
-      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue(null);
+      vi.mocked(HouseholdMemberRepo.isExistingUser)
+        .mockResolvedValueOnce({ householdMemberId: "hm-caller" } as any)
+        .mockResolvedValueOnce(null);
 
-      const result = await ChoreService.add({
-        description: "Wash dishes",
-        householdId: "household-123",
-        assignedToId: "user-outsider",
-        frequency: "DAILY",
-      });
+      const result = await ChoreService.add(
+        {
+          description: "Wash dishes",
+          householdId: "household-123",
+          assignedToId: "user-outsider",
+          frequency: "DAILY",
+        },
+        "user-caller",
+      );
 
+      expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith(
+        "user-caller",
+        "household-123",
+      );
       expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith(
         "user-outsider",
         "household-123",
@@ -59,12 +68,15 @@ describe("ChoreService Authorization & Boundary", () => {
 
       vi.mocked(ChoreRepo.create).mockResolvedValue(mockChore as any);
 
-      const result = await ChoreService.add({
-        description: "Wash dishes",
-        householdId: "household-123",
-        assignedToId: "user-member",
-        frequency: "DAILY",
-      });
+      const result = await ChoreService.add(
+        {
+          description: "Wash dishes",
+          householdId: "household-123",
+          assignedToId: "user-member",
+          frequency: "DAILY",
+        },
+        "user-member",
+      );
 
       expect(ChoreRepo.create).toHaveBeenCalled();
       expect(result).toMatchObject({

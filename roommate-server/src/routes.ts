@@ -11,6 +11,7 @@ import dashboardRouter from "@src/dashboard/dashboard.routes";
 import householdEventRouter from "@src/events/householdEvent.routes";
 import prisma from "@common/utils/prisma";
 import { devSeedLimiter } from "@common/middlewares/rateLimiter";
+import { safeStringEqual } from "@common/utils/crypto";
 
 //NOTE - common syntex for routes
 // routes.use('/path', middleware, specificActionsOnThePath);
@@ -75,10 +76,13 @@ if (
 ) {
   routes.post("/dev/seed", devSeedLimiter, async (req, response) => {
     const secret = req.headers["x-dev-seed-secret"];
-    const expectedSecret =
-      process.env.DEV_SEED_SECRET || "dev-seed-local-only-token";
+    const expectedSecret = process.env.DEV_SEED_SECRET;
 
-    if (!secret || secret !== expectedSecret) {
+    if (
+      typeof secret !== "string" ||
+      !expectedSecret ||
+      !safeStringEqual(secret, expectedSecret)
+    ) {
       return response.status(403).json({
         message: "Forbidden: Invalid or missing dev seed secret",
       });

@@ -31,13 +31,15 @@ export const choreApi = {
     return (response as { data: ChoreItem }).data || (response as ChoreItem);
   },
 
-  updateChore: async (choreId: string, updates: Partial<ChoreItem>): Promise<ChoreToggleResponse> => {
-    const response = await axiosInstance.post<
-      { data?: ChoreToggleResponse } | ChoreToggleResponse
-    >(`/chore/update/${choreId}`, updates);
-    return (
-      (response as { data: ChoreToggleResponse }).data || (response as ChoreToggleResponse)
+  updateChore: async (
+    choreId: string,
+    updates: Partial<ChoreItem>
+  ): Promise<ChoreToggleResponse> => {
+    const response = await axiosInstance.post<{ data?: ChoreToggleResponse } | ChoreToggleResponse>(
+      `/chore/update/${choreId}`,
+      updates
     );
+    return (response as { data: ChoreToggleResponse }).data || (response as ChoreToggleResponse);
   },
 
   deleteChore: async (choreId: string) => {

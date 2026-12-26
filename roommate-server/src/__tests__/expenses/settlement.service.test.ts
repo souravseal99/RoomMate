@@ -180,12 +180,17 @@ describe("SettlementService", () => {
         },
       ];
 
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
       vi.mocked(SettlementRepo.getByHouseholdId).mockResolvedValue(
         mockSettlements as any,
       );
 
-      const result =
-        await SettlementService.getSettlementsByHousehold("household-123");
+      const result = await SettlementService.getSettlementsByHousehold(
+        "household-123",
+        "u-1",
+      );
 
       expect(SettlementRepo.getByHouseholdId).toHaveBeenCalledWith(
         "household-123",
@@ -197,12 +202,17 @@ describe("SettlementService", () => {
     });
 
     it("should return INTERNAL_SERVER_ERROR when repository throws an error", async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
       vi.mocked(SettlementRepo.getByHouseholdId).mockRejectedValue(
         new Error("Database failure"),
       );
 
-      const result =
-        await SettlementService.getSettlementsByHousehold("household-123");
+      const result = await SettlementService.getSettlementsByHousehold(
+        "household-123",
+        "u-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.INTERNAL_SERVER_ERROR,

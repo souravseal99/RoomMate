@@ -98,7 +98,7 @@ export default function OnboardingPage() {
     }
 
     try {
-      const response = await joinMutation.mutateAsync({ inviteCode: code });
+      const response = await joinMutation.mutateAsync(code);
       const joinedId = response?.data?.household?.householdId || response?.data?.householdId;
       if (joinedId) {
         switchActiveHousehold(joinedId);

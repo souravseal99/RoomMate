@@ -7,10 +7,11 @@ import { StatusCodes } from "http-status-codes";
 
 export class ExpenseController {
   static async getExpensesByHousehold(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
 
     const { status, message, data } =
-      await ExpenseService.getExpensesByHousehold(householdId);
+      await ExpenseService.getExpensesByHousehold(householdId, userId);
 
     return response.status(status).json({
       message: message,
@@ -34,10 +35,13 @@ export class ExpenseController {
   }
 
   static async getBalances(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
 
-    const { status, message, data } =
-      await ExpenseService.getBalances(householdId);
+    const { status, message, data } = await ExpenseService.getBalances(
+      householdId,
+      userId,
+    );
 
     return response.status(status).json({
       message: message,
@@ -142,10 +146,11 @@ export class ExpenseController {
   }
 
   static async getSettlements(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
 
     const { status, message, data } =
-      await SettlementService.getSettlementsByHousehold(householdId);
+      await SettlementService.getSettlementsByHousehold(householdId, userId);
 
     return response.status(status).json({
       message: message,

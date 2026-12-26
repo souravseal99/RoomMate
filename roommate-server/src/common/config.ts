@@ -33,3 +33,20 @@ export const CSRF_SECRET = isProduction
 
 export const USE_SECURE_COOKIE =
   process.env.USE_SECURE_COOKIE === "true" || isProduction;
+
+export const BODY_SIZE_LIMIT = "100kb";
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  "http://localhost:5173", // Local Development
+  "https://roommate-app-phi.vercel.app", // Production Client
+  "https://roommate-app-beta.vercel.app", // Production Client Beta
+  "https://roommate-app-nightly.vercel.app", // Nightly builds
+];
+
+export function getAllowedOrigins(): string[] {
+  const extraOrigins = (process.env.CORS_ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...extraOrigins]));
+}

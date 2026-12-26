@@ -2,6 +2,7 @@ import { StatusCodes } from "http-status-codes";
 import { SettlementRepo, SettlementDto } from "@src/expenses/settlement.repo";
 import { ApiResponse } from "@src/common/utils/ApiResponse";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
+import { authorizeHouseholdMember } from "@src/common/utils/householdAuth";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType } from "@generated/prisma";
 
@@ -72,7 +73,10 @@ export class SettlementService {
     }
   }
 
-  static async getSettlementsByHousehold(householdId: string) {
+  static async getSettlementsByHousehold(householdId: string, userId: string) {
+    const auth = await authorizeHouseholdMember(userId, householdId);
+    if (!auth.authorized) return auth.error;
+
     try {
       const settlements = await SettlementRepo.getByHouseholdId(householdId);
       return ApiResponse.success(settlements);

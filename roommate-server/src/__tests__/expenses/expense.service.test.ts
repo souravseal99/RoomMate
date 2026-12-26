@@ -317,12 +317,17 @@ describe("ExpenseService", () => {
         },
       ];
 
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
       vi.mocked(ExpenseRepo.getExpensesByHouseholdId).mockResolvedValue(
         mockExpenses as any,
       );
 
-      const result =
-        await ExpenseService.getExpensesByHousehold("household-123");
+      const result = await ExpenseService.getExpensesByHousehold(
+        "household-123",
+        "user-1",
+      );
 
       expect(ExpenseRepo.getExpensesByHouseholdId).toHaveBeenCalledWith(
         "household-123",
@@ -482,7 +487,13 @@ describe("ExpenseService", () => {
       vi.mocked(ExpenseRepo.getMonthlyHouseholdSpend).mockResolvedValue(250.0);
       vi.mocked(ExpenseRepo.getRecentSharedBills).mockResolvedValue([]);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(ExpenseRepo.getExpensesWithSplits).toHaveBeenCalledWith(
         "household-123",
@@ -501,6 +512,9 @@ describe("ExpenseService", () => {
       settings: Record<string, unknown> | undefined,
       monthlySpend: number,
     ) => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
       vi.mocked(ExpenseRepo.getExpensesWithSplits).mockResolvedValue([] as any);
       vi.mocked(calculateBalance).mockReturnValue([] as any);
       vi.mocked(calculateSettlements).mockReturnValue([] as any);
@@ -523,7 +537,13 @@ describe("ExpenseService", () => {
     it("returns zero budget when no budget is configured and nothing was spent", async () => {
       setupBalancesMocks({}, 0);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
@@ -534,7 +554,13 @@ describe("ExpenseService", () => {
     it("keeps the real month-to-date spend when no budget is configured", async () => {
       setupBalancesMocks({}, 250);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
@@ -545,7 +571,13 @@ describe("ExpenseService", () => {
     it("returns zero budget when the configured budget is 0", async () => {
       setupBalancesMocks({ monthlyCommunalBudget: 0 }, 250);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
@@ -556,7 +588,13 @@ describe("ExpenseService", () => {
     it("derives the budget from settings when a budget is configured", async () => {
       setupBalancesMocks({ monthlyCommunalBudget: 1800 }, 250);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
@@ -567,7 +605,13 @@ describe("ExpenseService", () => {
     it("caps the budget percent at 100 when spend exceeds the budget", async () => {
       setupBalancesMocks({ monthlyCommunalBudget: 1800 }, 2000);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
@@ -578,7 +622,13 @@ describe("ExpenseService", () => {
     it("returns zero budget when the household has no settings", async () => {
       setupBalancesMocks(undefined, 250);
 
-      const result = await ExpenseService.getBalances("household-123");
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: "hm-1",
+      } as any);
+      const result = await ExpenseService.getBalances(
+        "household-123",
+        "user-1",
+      );
 
       expect(result).toMatchObject({
         status: StatusCodes.OK,
