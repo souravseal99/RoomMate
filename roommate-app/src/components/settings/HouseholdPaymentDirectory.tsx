@@ -104,15 +104,17 @@ export default function HouseholdPaymentDirectory() {
         </span>
         <div>
           <h2 className="font-display font-bold text-base text-foreground">
-          Household UPI directory
-        </h2>
+            Household UPI directory
+          </h2>
           <p className="text-xs text-muted-foreground">
-          Save your UPI ID once and let roommates reuse it for settlements.
-        </p>
+            Save your UPI ID once and let roommates reuse it for settlements.
+          </p>
         </div>
       </div>
       {!householdId ? (
-        <p className="text-xs text-muted-foreground">Select a household to manage payment details.</p>
+        <p className="text-xs text-muted-foreground">
+          Select a household to manage payment details.
+        </p>
       ) : (
         <>
           <div className="space-y-2">
@@ -139,8 +141,8 @@ export default function HouseholdPaymentDirectory() {
             {ownEntry && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Badge variant={ownEntry.confirmed ? 'default' : 'secondary'}>
-                {ownEntry.confirmed ? 'Confirmed' : 'Awaiting your confirmation'}
-              </Badge>
+                  {ownEntry.confirmed ? 'Confirmed' : 'Awaiting your confirmation'}
+                </Badge>
                 {!ownEntry.confirmed && (
                   <Button
                     type="button"
@@ -169,7 +171,9 @@ export default function HouseholdPaymentDirectory() {
             </p>
           </div>
           <div className="border-t border-border/50 pt-3 space-y-3">
-            <h3 className="text-sm font-semibold text-foreground">Confirmed household payment IDs</h3>
+            <h3 className="text-sm font-semibold text-foreground">
+              Confirmed household payment IDs
+            </h3>
             {directoryQuery.isLoading ? (
               <p className="text-xs text-muted-foreground">Loading payment directory…</p>
             ) : directoryQuery.isError ? (
@@ -184,7 +188,8 @@ export default function HouseholdPaymentDirectory() {
                   Retry
                 </Button>
               </div>
-            ) : entries.filter((entry) => entry.confirmed && entry.member.userId !== userId).length === 0 ? (
+            ) : entries.filter((entry) => entry.confirmed && entry.member.userId !== userId)
+                .length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 No other roommates have confirmed a UPI ID yet.
               </p>
@@ -197,26 +202,28 @@ export default function HouseholdPaymentDirectory() {
                       key={entry.member.userId}
                       className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low p-3"
                     >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground">{memberName(entry.member.userId)}</p>
-                      <p className="text-xs text-muted-foreground break-all">{entry.upiId}</p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Copy ${memberName(entry.member.userId)} UPI ID`}
-                      onClick={() => {
-                        void navigator.clipboard.writeText(entry.upiId).then(
-                          () => toast.success('UPI ID copied'),
-                          () => toast.error('Could not copy UPI ID')
-                        );
-                      }}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </li>
-                ))}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground">
+                          {memberName(entry.member.userId)}
+                        </p>
+                        <p className="text-xs text-muted-foreground break-all">{entry.upiId}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Copy ${memberName(entry.member.userId)} UPI ID`}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(entry.upiId).then(
+                            () => toast.success('UPI ID copied'),
+                            () => toast.error('Could not copy UPI ID')
+                          );
+                        }}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </li>
+                  ))}
               </ul>
             )}
           </div>

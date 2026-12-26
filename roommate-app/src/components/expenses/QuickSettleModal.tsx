@@ -187,7 +187,9 @@ export function QuickSettleModal({
             <div className="rounded-xl border border-border/60 bg-surface-container-low p-3 space-y-2">
               <div>
                 <p className="text-xs font-semibold text-foreground">Confirmed UPI ID</p>
-                <p className="text-xs text-muted-foreground break-all">{confirmedPayeeHandle?.upiId}</p>
+                <p className="text-xs text-muted-foreground break-all">
+                  {confirmedPayeeHandle?.upiId}
+                </p>
               </div>
               <a
                 href={upiPaymentUrl}
