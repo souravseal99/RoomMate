@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/api/axios';
 import { CreditCard, ArrowRight } from 'lucide-react';
 import {
   Dialog,
@@ -48,6 +50,19 @@ export function QuickSettleModal({
   pendingSettlements = [],
 }: QuickSettleModalProps) {
   const createSettlementMutation = useCreateSettlementMutation();
+  const paymentDirectoryQuery = useQuery({
+    queryKey: ['payment-directory', householdId],
+    enabled: open && Boolean(householdId),
+    queryFn: async () => {
+      const response = await api.get(`/payment-directory/${householdId}`);
+      return (response.data?.entries ?? response.data?.data?.entries ?? []) as Array<{
+        upiId: string;
+        confirmed: boolean;
+        member: { userId: string };
+      }>;
+    },
+    staleTime: 15000,
+  });
 
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
@@ -76,6 +91,22 @@ export function QuickSettleModal({
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
+  const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
+    (entry) => entry.member.userId === toUserId && entry.confirmed
+  );
+  // TODO: Fall back to the browser's regional currency when no user preference is set.
+  const isInrCurrency =
+    typeof window !== 'undefined' && localStorage.getItem('roommate_currency') === 'INR';
+  const upiPaymentUrl =
+    confirmedPayeeHandle && isInrCurrency
+      ? `upi://pay?${new URLSearchParams({
+          pa: confirmedPayeeHandle.upiId,
+          pn: payeeName,
+          am: amount.toFixed(2),
+          cu: 'INR',
+          tn: 'RoomMate settlement',
+        }).toString()}`
+      : null;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,6 +180,45 @@ export function QuickSettleModal({
               </SelectContent>
             </Select>
           </div>
+
+          {paymentDirectoryQuery.isLoading && toUserId && (
+            <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
+          )}
+          {upiPaymentUrl && (
+            <div className="rounded-xl border border-border/60 bg-surface-container-low p-3 space-y-2">
+              <div>
+                <p className="text-xs font-semibold text-foreground">Confirmed UPI ID</p>
+                <p className="text-xs text-muted-foreground break-all">
+                  {confirmedPayeeHandle?.upiId}
+                </p>
+              </div>
+              <a
+                href={upiPaymentUrl}
+                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                Pay {payeeName} via UPI
+              </a>
+              <p className="text-[11px] text-muted-foreground">
+                Verify the recipient and amount in your UPI app. Recording a settlement below
+                updates the RoomMate ledger only after you have completed the external transfer.
+              </p>
+            </div>
+          )}
+          {toUserId && confirmedPayeeHandle && !isInrCurrency && (
+            <p className="text-[11px] text-muted-foreground">
+              UPI payment links are shown only when your display currency is set to INR, to avoid
+              sending an incorrect currency amount.
+            </p>
+          )}
+          {toUserId &&
+            !paymentDirectoryQuery.isLoading &&
+            !paymentDirectoryQuery.isError &&
+            !confirmedPayeeHandle && (
+              <p className="text-[11px] text-muted-foreground">
+                No confirmed UPI ID is available for this roommate. You can still record the
+                settlement manually.
+              </p>
+            )}
 
           {/* Amount Field */}
           <div className="space-y-1.5">
