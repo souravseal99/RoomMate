@@ -1,19 +1,12 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
 import prisma from "@common/utils/prisma";
+import { normalizeUpiId } from "@common/utils/upi";
 import ensureAuthenticated from "@src/auth/middlewares/ensureAuthenticated";
 import authorizeHousehold from "@src/auth/middlewares/authorizeHousehold";
 
 const router = Router();
 const path = "/:householdId";
-export function normalizeUpiId(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const id = value.trim().toLowerCase();
-  return id.length <= 100 &&
-    /^[a-z0-9][a-z0-9._-]{1,63}@[a-z0-9][a-z0-9.-]{1,31}$/.test(id)
-    ? id
-    : null;
-}
 
 router.use(
   path,
