@@ -4,6 +4,7 @@ import CreateCartItemRequest from "@src/shopping-cart/types/CreateCartItemReques
 import UpdateCartItemRequest from "@src/shopping-cart/types/UpdateCartItemRequest";
 import { ApiResponse } from "@src/common/utils/ApiResponse";
 import { StatusCodes } from "http-status-codes";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 export class ShoppingCartService {
   static async create(createCartItemRequest: CreateCartItemRequest) {
@@ -198,9 +199,16 @@ export class ShoppingCartService {
     }
   }
 
-  static async addLowStockItems(householdId: string) {
+  static async addLowStockItems(householdId: string, actorId?: string) {
     try {
       const result = await ShoppingCartRepo.addLowStockItems(householdId);
+      if (result.count > 0) {
+        householdEventHub.publish({
+          householdId,
+          action: "LOW_STOCK_ITEMS_ADDED",
+          payload: { actorId, count: result.count },
+        });
+      }
       return ApiResponse.success(
         result,
         "Low stock items added to cart",
