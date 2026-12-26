@@ -1,10 +1,16 @@
 export type HouseholdRole = 'ADMIN' | 'MEMBER';
 
+export interface UserPaymentHandles {
+  upiId?: string;
+  paypalUsername?: string;
+}
+
 export interface UserSummary {
   userId: string;
   name: string;
   email: string;
   avatarUrl?: string;
+  paymentHandles?: UserPaymentHandles;
 }
 
 export interface HouseholdMember {
@@ -31,6 +37,8 @@ export interface HouseholdSettings {
   monthlyCommunalBudget?: number | null;
   wifiSsid?: string;
   wifiPassword?: string;
+  landlordContact?: string;
+  plumberContact?: string;
   trashDay?: string;
   currency?: string;
 }

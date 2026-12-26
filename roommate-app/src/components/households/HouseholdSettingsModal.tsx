@@ -46,6 +46,8 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
         trashDay: (household.settings?.trashDay as any) || 'Wednesday',
         wifiSsid: household.settings?.wifiSsid || '',
         wifiPassword: household.settings?.wifiPassword || '',
+        landlordContact: household.settings?.landlordContact || '',
+        plumberContact: household.settings?.plumberContact || '',
         currency: household.settings?.currency || 'USD',
       },
     },
@@ -62,6 +64,8 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
           trashDay: (household.settings?.trashDay as any) || 'Wednesday',
           wifiSsid: household.settings?.wifiSsid || '',
           wifiPassword: household.settings?.wifiPassword || '',
+          landlordContact: household.settings?.landlordContact || '',
+          plumberContact: household.settings?.plumberContact || '',
           currency: household.settings?.currency || 'USD',
         },
       });
@@ -243,6 +247,25 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
                   </FormItem>
                 )}
               />
+
+              {(['landlordContact', 'plumberContact'] as const).map((name) => (
+                <FormField
+                  key={name}
+                  control={form.control}
+                  name={`settings.${name}`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {name === 'landlordContact' ? 'Landlord contact' : 'Plumber contact'}
+                      </FormLabel>
+                      <FormControl>
+                        <Input {...field} value={field.value || ''} maxLength={100} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ))}
 
               {/* Wi-Fi SSID */}
               <FormField

@@ -9,8 +9,18 @@ import {
   getStartAndEndOfWeek,
   WeekDayMetric,
 } from "@src/chore/utils";
+import { computeCompletionTransition } from "@src/chore/rolloverPolicy";
 import { ActivityService } from "@src/activities/activity.service";
-import { ActivityType } from "@generated/prisma";
+import { ActivityType, Role } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
+
+function canManageChore(
+  assignedToId: string | null,
+  userId: string,
+  role: Role,
+) {
+  return role === Role.ADMIN || assignedToId === userId;
+}
 
 export class ChoreService {
   static async add(addChoreRequest: ChoreDto) {
@@ -45,7 +55,7 @@ export class ChoreService {
 
   static async completeChore(
     updateChoreRequest: UpdateChoreType,
-    userId?: string,
+    userId: string,
   ) {
     const chore = await ChoreRepo.getChoreWithUser(
       updateChoreRequest.choreId || "",
@@ -54,15 +64,36 @@ export class ChoreService {
     if (!chore)
       return ApiResponse.error("Chore not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
+    const membership = await HouseholdMemberRepo.isExistingUser(
+      userId,
+      chore.householdId,
+    );
+    if (!membership) {
+      return ApiResponse.error(
+        "You do not belong to this household",
+        StatusCodes.FORBIDDEN,
+      );
+    }
+
+    if (!canManageChore(chore.assignedToId, userId, membership.role)) {
+      return ApiResponse.error(
+        "Only the chore owner or a household admin can update this duty",
+        StatusCodes.FORBIDDEN,
+      );
+    }
+
+    if (
+      updateChoreRequest.assignedToId !== undefined &&
+      updateChoreRequest.assignedToId !== null
+    ) {
+      const assigneeMembership = await HouseholdMemberRepo.isExistingUser(
+        updateChoreRequest.assignedToId,
         chore.householdId,
       );
-      if (!isMember) {
+      if (!assigneeMembership) {
         return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
+          "Assigned user does not belong to this household",
+          StatusCodes.BAD_REQUEST,
         );
       }
     }
@@ -72,7 +103,32 @@ export class ChoreService {
       updateChoreRequest.nextDue = new Date(updateChoreRequest.nextDue);
     }
 
-    const updatedChore = await ChoreRepo.update(updateChoreRequest);
+    const now = new Date();
+    const effectiveFrequency = updateChoreRequest.frequency ?? chore.frequency;
+    const isCompleting = updateChoreRequest.completed === true;
+    const isReopening = updateChoreRequest.completed === false;
+
+    const transition =
+      isCompleting || isReopening
+        ? computeCompletionTransition(
+            { frequency: effectiveFrequency, nextDue: chore.nextDue },
+            isCompleting,
+            now,
+          )
+        : null;
+
+    const payloadToPersist: UpdateChoreType = transition
+      ? {
+          ...updateChoreRequest,
+          completed: transition.completed,
+          completedAt: transition.completedAt,
+          ...(transition.kind === "rollover"
+            ? { nextDue: updateChoreRequest.nextDue ?? transition.nextDue }
+            : {}),
+        }
+      : updateChoreRequest;
+
+    const updatedChore = await ChoreRepo.update(payloadToPersist);
     const karmaEarned = calculateChoreKarma(
       updatedChore.priority,
       updatedChore.frequency,
@@ -80,12 +136,27 @@ export class ChoreService {
 
     const targetHouseholdId = updatedChore.householdId || chore.householdId;
     const targetDescription = updatedChore.description || chore.description;
+    const assignedUserId = updatedChore.assignedToId || chore.assignedToId;
 
-    if (
-      updateChoreRequest.completed &&
-      (updatedChore.assignedToId || chore.assignedToId)
-    ) {
-      // Remove any prior completion activity for this chore to prevent duplicates
+    if (transition?.kind === "rollover" && (assignedUserId || userId)) {
+      // Append immutable cycle completion record without deleting prior history
+      void ActivityService.logActivity({
+        householdId: targetHouseholdId,
+        userId: assignedUserId || userId,
+        type: ActivityType.CHORE_COMPLETED,
+        title: `stamped ${targetDescription}`,
+        description: `+${karmaEarned} House Karma awarded · Next cycle scheduled`,
+        metadata: {
+          karma: karmaEarned,
+          choreId: updatedChore.choreId,
+          choreDescription: targetDescription,
+          cycleDueDate: transition.previousDue.toISOString(),
+          nextDue: updatedChore.nextDue.toISOString(),
+          rolledOver: true,
+        },
+      });
+    } else if (transition?.kind === "complete-once" && assignedUserId) {
+      // Remove any prior completion activity for this one-off chore to prevent duplicates
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
         updatedChore.choreId,
@@ -94,7 +165,7 @@ export class ChoreService {
 
       void ActivityService.logActivity({
         householdId: targetHouseholdId,
-        userId: (updatedChore.assignedToId || chore.assignedToId)!,
+        userId: assignedUserId,
         type: ActivityType.CHORE_COMPLETED,
         title: `stamped ${targetDescription}`,
         description: `+${karmaEarned} House Karma awarded`,
@@ -102,9 +173,10 @@ export class ChoreService {
           karma: karmaEarned,
           choreId: updatedChore.choreId,
           choreDescription: targetDescription,
+          rolledOver: false,
         },
       });
-    } else if (updateChoreRequest.completed === false) {
+    } else if (transition?.kind === "reopen") {
       // Remove completion activities when chore is unstamped
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
@@ -113,9 +185,30 @@ export class ChoreService {
       );
     }
 
+    householdEventHub.publish({
+      householdId: targetHouseholdId,
+      action: updateChoreRequest.completed
+        ? "CHORE_COMPLETED"
+        : "CHORE_UPDATED",
+      payload: {
+        actorId: userId,
+        choreId: updatedChore.choreId,
+        description: targetDescription,
+      },
+    });
+
     return ApiResponse.success(
-      { ...updatedChore, karmaEarned },
-      "Chore Updated",
+      {
+        ...updatedChore,
+        karmaEarned,
+        rolledOver: transition?.rolledOver ?? false,
+        ...(transition?.kind === "rollover"
+          ? { previousDueDate: transition.previousDue.toISOString() }
+          : {}),
+      },
+      transition?.kind === "rollover"
+        ? "Chore completed and rolled over to next cycle"
+        : "Chore Updated",
       StatusCodes.ACCEPTED,
     );
   }
@@ -159,6 +252,8 @@ export class ChoreService {
     );
 
     // 1. Incomplete & Completed partition
+    // Treat chores with a preserved `completedAt` timestamp (e.g. rolled-over recurring chores)
+    // as completed history for streaks, rhythm, and the Verified punchcard slot.
     const incompleteChores = chores
       .filter((c) => !c.completed)
       .sort((a, b) => {
@@ -168,7 +263,7 @@ export class ChoreService {
       });
 
     const completedChores = chores
-      .filter((c) => c.completed)
+      .filter((c) => c.completed || Boolean(c.completedAt))
       .sort((a, b) => {
         const timeB = new Date(b.completedAt || b.nextDue).getTime();
         const timeA = new Date(a.completedAt || a.nextDue).getTime();
@@ -446,23 +541,28 @@ export class ChoreService {
     );
   }
 
-  static async delete(choreId: string, userId?: string) {
+  static async delete(choreId: string, userId: string) {
     const chore = await ChoreRepo.getChoreWithUser(choreId);
 
     if (!chore)
       return ApiResponse.error("Chore not found", StatusCodes.NOT_FOUND);
 
-    if (userId) {
-      const isMember = await HouseholdMemberRepo.isExistingUser(
-        userId,
-        chore.householdId,
+    const membership = await HouseholdMemberRepo.isExistingUser(
+      userId,
+      chore.householdId,
+    );
+    if (!membership) {
+      return ApiResponse.error(
+        "You do not belong to this household",
+        StatusCodes.FORBIDDEN,
       );
-      if (!isMember) {
-        return ApiResponse.error(
-          "You do not belong to this household",
-          StatusCodes.FORBIDDEN,
-        );
-      }
+    }
+
+    if (!canManageChore(chore.assignedToId, userId, membership.role)) {
+      return ApiResponse.error(
+        "Only the chore owner or a household admin can delete this duty",
+        StatusCodes.FORBIDDEN,
+      );
     }
 
     await ActivityService.removeChoreActivity(

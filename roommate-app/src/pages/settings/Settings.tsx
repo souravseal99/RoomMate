@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -35,6 +36,8 @@ import {
   type UserPreferences,
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
+import { HOUSE_CHARTER } from '@/utils/houseCharter';
+import HouseholdPaymentDirectory from '@/components/settings/HouseholdPaymentDirectory';
 
 const CURRENCY_OPTIONS = [
   { code: 'USD', label: 'USD ($) — US Dollar' },
@@ -60,6 +63,28 @@ export default function Settings() {
     null
   );
   const [isCheckingPing, setIsCheckingPing] = useState(false);
+
+  const handlePaymentHandleChange = (
+    key: keyof NonNullable<UserPreferences['paymentHandles']>,
+    value: string
+  ) => {
+    setPreferences((prev) => ({
+      ...prev,
+      paymentHandles: { ...prev.paymentHandles, [key]: value },
+    }));
+  };
+
+  const handleSavePaymentHandles = () => {
+    const paymentHandles = Object.fromEntries(
+      Object.entries(preferences.paymentHandles || {})
+        .map(([key, value]) => [key, value?.trim()])
+        .filter(([, value]) => Boolean(value))
+    ) as UserPreferences['paymentHandles'];
+    const updated = { ...preferences, paymentHandles };
+    setPreferences(updated);
+    savePreferencesLocally(updated);
+    toast.success('Payment handles saved locally on this device');
+  };
 
   // Sync theme changes with preferences state
   useEffect(() => {
@@ -171,6 +196,7 @@ export default function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Appearance, Notifications & House Charter (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-6">
+          <HouseholdPaymentDirectory />
           {/* Section 1: Appearance & Theme Engine */}
           <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
             <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
@@ -333,25 +359,15 @@ export default function Settings() {
             </div>
 
             <div className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-1">
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">Quiet Hours Schedule</p>
-                <p>
-                  11:00 PM – 8:00 AM on weekdays. Keep shared spaces peaceful before morning hours.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">24-Hour Kitchen Sink Standard</p>
-                <p>Dishes unloaded into dishwasher or hand-washed within 24 hours of meal prep.</p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1">
-                <p className="font-bold text-foreground">Transparent Expense Logging</p>
-                <p>
-                  Log shared groceries or utilities within 48 hours with receipt details for easy
-                  settlement.
-                </p>
-              </div>
+              {HOUSE_CHARTER.map((rule) => (
+                <div
+                  key={rule.title}
+                  className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1"
+                >
+                  <p className="font-bold text-foreground">{rule.title}</p>
+                  <p>{rule.description}</p>
+                </div>
+              ))}
             </div>
           </Card>
         </div>
@@ -423,6 +439,47 @@ export default function Settings() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </Card>
+
+          {/* Payment handles used by roommates when settling balances */}
+          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+            <div className="space-y-1 border-b border-border/50 pb-3">
+              <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
+              <p className="text-xs text-muted-foreground">
+                Save your UPI ID or PayPal.Me username on this device for quick payment links.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(
+                [
+                  ['upiId', 'UPI ID', 'name@bank'],
+                  ['paypalUsername', 'PayPal.Me username', 'username'],
+                ] as const
+              ).map(([key, label, placeholder]) => (
+                <div className="space-y-1.5" key={key}>
+                  <Label htmlFor={key} className="text-xs font-semibold">
+                    {label}
+                  </Label>
+                  <Input
+                    id={key}
+                    value={preferences.paymentHandles?.[key] || ''}
+                    placeholder={placeholder}
+                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
+                    className="bg-surface-container-low border-input"
+                    maxLength={100}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={handleSavePaymentHandles}
+                disabled={isSavingPaymentHandles}
+              >
+                Save Payment Handles
+              </Button>
             </div>
           </Card>
 

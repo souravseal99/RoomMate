@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/api/axios';
 import { CreditCard, ArrowRight } from 'lucide-react';
 import {
   Dialog,
@@ -21,6 +23,16 @@ import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
 import { toast } from 'sonner';
 import type { HouseholdMember } from '@/types/householdTypes';
 import type { OptimizedSettlement } from '@/types/expenseTypes';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  INR: '₹',
+  EUR: '€',
+  GBP: '£',
+  CAD: 'C$',
+  AUD: 'A$',
+};
 
 interface QuickSettleModalProps {
   open: boolean;
@@ -48,6 +60,19 @@ export function QuickSettleModal({
   pendingSettlements = [],
 }: QuickSettleModalProps) {
   const createSettlementMutation = useCreateSettlementMutation();
+  const paymentDirectoryQuery = useQuery({
+    queryKey: ['payment-directory', householdId],
+    enabled: open && Boolean(householdId),
+    queryFn: async () => {
+      const response = await api.get(`/payment-directory/${householdId}`);
+      return (response.data?.entries ?? response.data?.data?.entries ?? []) as Array<{
+        upiId: string;
+        confirmed: boolean;
+        member: { userId: string };
+      }>;
+    },
+    staleTime: 15000,
+  });
 
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
@@ -76,6 +101,13 @@ export function QuickSettleModal({
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
+  const confirmedPayeeHandle = paymentDirectoryQuery.data?.find(
+    (entry) => entry.member.userId === toUserId && entry.confirmed
+  );
+  // TODO: Fall back to the browser's regional currency when no user preference is set.
+  const currency =
+    typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD';
+  const currencySymbol = CURRENCY_SYMBOLS[currency] || currency;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,7 +189,7 @@ export function QuickSettleModal({
             </Label>
             <div className="relative">
               <span className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono">
-                $
+                {currencySymbol}
               </span>
               <Input
                 type="number"
@@ -170,6 +202,29 @@ export function QuickSettleModal({
               />
             </div>
           </div>
+
+          {paymentDirectoryQuery.isLoading && toUserId && (
+            <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
+          )}
+          {toUserId && confirmedPayeeHandle && currency !== 'INR' && (
+            <p className="text-[11px] text-muted-foreground">
+              UPI payment links are available only when the display currency is INR.
+            </p>
+          )}
+          {toUserId && !paymentDirectoryQuery.isLoading && !confirmedPayeeHandle && (
+            <p className="text-[11px] text-muted-foreground">
+              No confirmed UPI ID is available. You can still record the settlement manually.
+            </p>
+          )}
+          <PaymentLinkActions
+            handles={{
+              upiId: paymentDirectoryQuery.isError ? undefined : confirmedPayeeHandle?.upiId,
+              paypalUsername: targetMember?.user?.paymentHandles?.paypalUsername,
+            }}
+            amount={amount}
+            currency={currency}
+            recipientName={payeeName}
+          />
 
           <DialogFooter className="pt-3 border-t border-border/40 flex-row gap-2 justify-end">
             <Button
@@ -185,7 +240,9 @@ export function QuickSettleModal({
               disabled={createSettlementMutation.isPending || amount <= 0 || !toUserId}
               className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs active:scale-95 min-h-[44px]"
             >
-              {createSettlementMutation.isPending ? 'Recording Settlement...' : 'Record Payment'}
+              {createSettlementMutation.isPending
+                ? 'Recording Settlement...'
+                : 'Confirm & Record in Ledger'}
             </Button>
           </DialogFooter>
         </form>

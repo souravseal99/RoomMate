@@ -8,13 +8,17 @@ import inventoryRouter from "@src/inventory/inventory.routes";
 import shoppingCartRouter from "@src/shopping-cart/shoppingCart.routes";
 import hosueholdMemberRouter from "@src/household-members/householdMember.routes";
 import dashboardRouter from "@src/dashboard/dashboard.routes";
+import householdEventRouter from "@src/events/householdEvent.routes";
 import prisma from "@common/utils/prisma";
 import { devSeedLimiter } from "@common/middlewares/rateLimiter";
 
 //NOTE - common syntex for routes
 // routes.use('/path', middleware, specificActionsOnThePath);
 
+import paymentDirectoryRouter from "@src/payments/payment.routes";
+
 const routes = Router();
+routes.use("/payment-directory", paymentDirectoryRouter);
 
 // 1. Liveness Probe (Zero I/O, ultra-fast for platform orchestrators & pingers)
 routes.get("/health", (_request, response) => {
@@ -105,5 +109,7 @@ routes.use("/inventory", inventoryRouter);
 routes.use("/shopping-cart", shoppingCartRouter);
 
 routes.use("/dashboard", dashboardRouter);
+
+routes.use("/events", householdEventRouter);
 
 export default routes;

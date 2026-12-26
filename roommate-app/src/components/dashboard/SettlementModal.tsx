@@ -13,6 +13,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import useHousehold from '@/hooks/useHousehold';
 import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
+import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+import type { UserPaymentHandles } from '@/types/householdTypes';
 
 interface SettlementModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ interface SettlementModalProps {
   paymentMethod?: string;
   fromUserId?: string;
   toUserId?: string;
+  recipientPaymentHandles?: UserPaymentHandles;
+  currency?: string;
 }
 
 export function SettlementModal({
@@ -34,39 +38,37 @@ export function SettlementModal({
   paymentMethod = 'Default House Checking',
   fromUserId,
   toUserId,
+  recipientPaymentHandles,
+  currency,
 }: SettlementModalProps) {
-  const { activeHouseholdId } = useHousehold();
+  const { activeHouseholdId, householdMembers } = useHousehold();
+  const resolvedCurrency =
+    currency ||
+    (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
+  const formattedAmount = `${resolvedCurrency} ${amount.toFixed(2)}`;
+  const resolvedPaymentHandles =
+    recipientPaymentHandles ||
+    householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
   const createSettlementMutation = useCreateSettlementMutation();
 
-  const handleConfirm = () => {
-    if (activeHouseholdId && fromUserId && toUserId) {
-      createSettlementMutation.mutate(
-        {
+  const handleConfirm = async () => {
+    if (activeHouseholdId && fromUserId && toUserId && Number.isFinite(amount) && amount > 0) {
+      try {
+        await createSettlementMutation.mutateAsync({
           householdId: activeHouseholdId,
           fromUserId,
           toUserId,
           amount,
-        },
-        {
-          onSuccess: () => {
-            onClose();
-            toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-            });
-          },
-          onError: () => {
-            onClose();
-            toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-            });
-          },
-        }
-      );
+        });
+        onClose();
+        toast.success(`Settled ${formattedAmount} with ${recipientName}! Ledger updated.`, {
+          icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
+        });
+      } catch (error: any) {
+        toast.error(error?.response?.data?.message || 'Failed to record settlement');
+      }
     } else {
-      onClose();
-      toast.success(`Settled $${amount.toFixed(2)} with ${recipientName}! Ledger updated.`, {
-        icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-      });
+      toast.error('Unable to record settlement. Check the recipient and amount.');
     }
   };
 
@@ -110,7 +112,7 @@ export function SettlementModal({
                 Outstanding Tab
               </span>
               <span className="font-mono font-bold text-primary text-lg tabular-nums">
-                ${amount.toFixed(2)}
+                ${formattedAmount}
               </span>
             </div>
 
@@ -128,6 +130,13 @@ export function SettlementModal({
           </CardContent>
         </Card>
 
+        <PaymentLinkActions
+          handles={resolvedPaymentHandles}
+          amount={amount}
+          currency={resolvedCurrency}
+          recipientName={recipientName}
+        />
+
         {/* Action Controls */}
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
           <Button
@@ -142,13 +151,20 @@ export function SettlementModal({
           <Button
             type="button"
             onClick={handleConfirm}
-            disabled={createSettlementMutation.isPending}
+            disabled={
+              createSettlementMutation.isPending ||
+              !activeHouseholdId ||
+              !fromUserId ||
+              !toUserId ||
+              !Number.isFinite(amount) ||
+              amount <= 0
+            }
             className="flex-1 min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {createSettlementMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : null}
-            <span>Confirm Transfer ${amount.toFixed(2)}</span>
+            <span>Confirm &amp; Record {formattedAmount}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

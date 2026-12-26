@@ -22,13 +22,17 @@ import {
   AddChoreDialog,
 } from '@/components/chores';
 import { Button } from '@/components/ui/button';
+import FridgePosterPrintView from '@/components/chores/FridgePosterPrintView';
 import type { ChoreItem, ChoreFrequency, ChorePriority } from '@/types/choreTypes';
 
 export function Chores() {
   const { name, userId } = useAuth();
-  const currentUserName = name || 'Sourav';
+  const currentUserName = name || '';
   const { activeHousehold, selectedHousehold, householdMembers = [] } = useHousehold();
   const activeHouseholdId = activeHousehold?.householdId || selectedHousehold?.key || '';
+  const isHouseholdAdmin = householdMembers.some(
+    (member) => member.userId === userId && member.role === 'ADMIN'
+  );
 
   // Filter & Dialog States
   const [filter, setFilter] = useState<ChoreFilterOption>('all');
@@ -46,7 +50,7 @@ export function Chores() {
   const cycleRange = useMemo(() => {
     const now = new Date();
     const start = new Date(now);
-    start.setDate(now.getDate() - now.getDay() + 1); // Monday
+    start.setDate(now.getDate() - ((now.getDay() + 6) % 7)); // Monday
     const end = new Date(start);
     end.setDate(start.getDate() + 6); // Sunday
 
@@ -157,12 +161,20 @@ export function Chores() {
     if (!activeHouseholdId) return;
     const nextCompleted = !chore.completed;
     try {
-      await toggleMutation.mutateAsync({
+      const response = await toggleMutation.mutateAsync({
         choreId: chore.choreId,
         householdId: activeHouseholdId,
         updates: { completed: nextCompleted },
       });
-      if (nextCompleted) {
+      if (response?.rolledOver && response?.nextDue) {
+        const nextDate = new Date(response.nextDue).toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        });
+        const karmaText = response.karmaEarned ? ` (+${response.karmaEarned} karma)` : '';
+        toast.success(`"${chore.description}" completed! Next cycle: ${nextDate}${karmaText}`);
+      } else if (nextCompleted) {
         toast.success(`Chore completed!`);
       } else {
         toast.info(`Chore reopened`);
@@ -285,6 +297,14 @@ export function Chores() {
         onOpenAddChore={() => setIsAddDialogOpen(true)}
       />
 
+      {activeHousehold && (
+        <FridgePosterPrintView
+          key={activeHouseholdId}
+          household={activeHousehold}
+          chores={chores}
+        />
+      )}
+
       {/* 2. Zero-Guilt Filter Bar & Harmony Health Meter */}
       <HarmonyHealthMeter
         activeFilter={filter}
@@ -308,8 +328,8 @@ export function Chores() {
             todayChores={filteredTodayChores}
             upcomingChores={filteredUpcomingChores}
             completedChores={filteredCompletedChores}
-            currentUserName={currentUserName}
             currentUserId={userId}
+            isAdmin={isHouseholdAdmin}
             onToggleChore={handleToggleChore}
             onDeleteChore={handleDeleteChore}
             onRequestSwap={(chore) => setSwapModalChore(chore)}

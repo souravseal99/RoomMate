@@ -14,6 +14,7 @@ import calculateBalance, {
 import { HouseholdRepository } from "@src/households/household.repo";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType } from "@generated/prisma";
+import { householdEventHub } from "@src/events/householdEventHub";
 
 export class ExpenseService {
   static async create(expense: ExpenseDto, sharedWith?: string[]) {
@@ -84,7 +85,20 @@ export class ExpenseService {
         },
       });
 
+      const publishExpenseCreated = () => {
+        householdEventHub.publish({
+          householdId: expense.householdId,
+          action: "EXPENSE_CREATED",
+          payload: {
+            actorId: expense.paidById,
+            expenseId: createdExpense.expenseId,
+            description: createdExpense.description,
+          },
+        });
+      };
+
       if (!resolvedSharedWith || !resolvedSharedWith?.length) {
+        publishExpenseCreated();
         return ApiResponse.success(
           createdExpense,
           "Expense added",
@@ -104,6 +118,8 @@ export class ExpenseService {
         );
 
         const createdSplits = await ExpenseSplitService.bulkCreate(splits);
+
+        publishExpenseCreated();
 
         return ApiResponse.success(
           { createdExpense: createdExpense, createdSplits: createdSplits },

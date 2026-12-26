@@ -41,11 +41,16 @@ model Session {
   refreshToken     String    @map("refresh_token")
   prevRefreshToken String?   @map("prev_refresh_token")
   rotatedAt        DateTime? @map("rotated_at")
+  rememberMe       Boolean   @default(false) @map("remember_me")
   createdAt        DateTime  @default(now())
   expiresAt        DateTime  @map("expires_at")
+  maxExpiresAt     DateTime  @default(now()) @map("max_expires_at")
 
   // Relations
   user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// Household (shared living group)
@@ -76,6 +81,8 @@ model HouseholdMember {
   // Relations
   user      User      @relation(fields: [userId], references: [userId])
   household Household @relation(fields: [householdId], references: [householdId])
+
+  paymentHandle HouseholdPaymentHandle?
 
   @@unique([userId, householdId])
 }
@@ -221,3 +228,12 @@ model ActivityReaction {
   @@index([activityId])
 }
 
+
+model HouseholdPaymentHandle {
+  householdMemberId String @id @map("household_member_id")
+  upiId String
+  confirmed Boolean @default(false)
+  version String @default(uuid())
+  updatedAt DateTime @updatedAt
+  member HouseholdMember @relation(fields: [householdMemberId], references: [householdMemberId], onDelete: Cascade)
+}

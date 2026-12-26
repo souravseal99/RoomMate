@@ -78,8 +78,16 @@ class App {
       }),
     );
 
-    //NOTE - Logger middleware
-    this.app.use(morgan("dev"));
+    //NOTE - Logger middleware (redact query-string stream tokens)
+    morgan.token("url-redacted", (req) => {
+      const url = (req as express.Request).originalUrl || req.url || "";
+      return url.replace(/([?&]token=)[^&]+/gi, "$1[REDACTED]");
+    });
+    this.app.use(
+      morgan(
+        ":method :url-redacted :status :response-time ms - :res[content-length]",
+      ),
+    );
 
     //NOTE - Global Rate Limiter (Token Bucket, skips /health)
     this.app.use(globalLimiter);

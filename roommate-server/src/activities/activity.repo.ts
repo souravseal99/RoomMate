@@ -11,6 +11,12 @@ export interface CreateActivityDto {
   metadata?: Prisma.InputJsonValue;
 }
 
+function visibleTo(householdId: string) {
+  return {
+    householdId,
+  };
+}
+
 export class ActivityRepo {
   /**
    * Log a new household activity event.
@@ -40,12 +46,11 @@ export class ActivityRepo {
   }
 
   /**
-   * Fetch household activity feed scoped to the household and recipient.
-   * Private events (e.g. nudges) are only returned if targetUserId is null or matches currentUserId.
+   * Fetch household activity feed scoped to the household.
    */
   static async findFeed(
     householdId: string,
-    currentUserId: string,
+    _currentUserId: string,
     filter?: string,
     limit = 20,
   ) {
@@ -56,8 +61,7 @@ export class ActivityRepo {
 
     return await prisma.activity.findMany({
       where: {
-        householdId,
-        OR: [{ targetUserId: null }, { targetUserId: currentUserId }],
+        ...visibleTo(householdId),
         ...(typeFilter ? { type: typeFilter } : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -80,6 +84,13 @@ export class ActivityRepo {
           },
         },
       },
+    });
+  }
+
+  static async findVisibleActivity(householdId: string, activityId: string) {
+    return prisma.activity.findFirst({
+      where: { activityId, ...visibleTo(householdId) },
+      select: { activityId: true },
     });
   }
 

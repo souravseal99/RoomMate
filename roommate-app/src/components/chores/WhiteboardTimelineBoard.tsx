@@ -19,8 +19,8 @@ interface WhiteboardTimelineBoardProps {
   todayChores: ChoreItem[];
   upcomingChores: ChoreItem[];
   completedChores: ChoreItem[];
-  currentUserName?: string;
   currentUserId?: string | null;
+  isAdmin?: boolean;
   onToggleChore: (chore: ChoreItem) => void;
   onDeleteChore: (choreId: string) => void;
   onRequestSwap: (chore: ChoreItem) => void;
@@ -44,22 +44,18 @@ export function WhiteboardTimelineBoard({
   todayChores,
   upcomingChores,
   completedChores,
-  currentUserName = 'You',
   currentUserId,
+  isAdmin = false,
   onToggleChore,
   onDeleteChore,
   onRequestSwap,
   onTakeOverChore,
   onOpenAddChore,
 }: WhiteboardTimelineBoardProps) {
-  const isAssignedToMe = (chore: ChoreItem) => {
-    if (currentUserId && chore.assignedToId === currentUserId) return true;
-    if (!chore.assignedToName) return false;
-    return (
-      chore.assignedToName.toLowerCase() === currentUserName.toLowerCase() ||
-      chore.assignedToName.toLowerCase().includes('you')
-    );
+  const isAssignedToSelf = (chore: ChoreItem) => {
+    return !!currentUserId && chore.assignedToId === currentUserId;
   };
+  const canManageChore = (chore: ChoreItem) => isAdmin || isAssignedToSelf(chore);
 
   const totalFiltered = todayChores.length + upcomingChores.length + completedChores.length;
 
@@ -101,7 +97,8 @@ export function WhiteboardTimelineBoard({
           </Card>
         ) : (
           todayChores.map((chore) => {
-            const isMe = isAssignedToMe(chore);
+            const isSelf = isAssignedToSelf(chore);
+            const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
 
             return (
@@ -116,11 +113,12 @@ export function WhiteboardTimelineBoard({
                     variant="ghost"
                     size="icon"
                     onClick={() => onToggleChore(chore)}
+                    disabled={!enableChoreManagement}
                     aria-label={`Mark ${chore.description} complete`}
                     className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-90 shadow-2xs border ${
                       chore.completed
                         ? 'bg-emerald-600 text-white border-emerald-600'
-                        : isMe
+                        : isSelf
                           ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary hover:text-primary-foreground'
                           : 'bg-surface-container text-muted-foreground border-border hover:bg-surface-container-high'
                     }`}
@@ -132,7 +130,7 @@ export function WhiteboardTimelineBoard({
 
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {isMe ? (
+                      {isSelf ? (
                         <Badge
                           variant="default"
                           className="px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-extrabold uppercase tracking-wide"
@@ -167,6 +165,15 @@ export function WhiteboardTimelineBoard({
                           ROTA DUTY
                         </Badge>
                       )}
+
+                      {chore.frequency && chore.frequency !== 'once' && (
+                        <Badge
+                          variant="outline"
+                          className="px-2 py-0.5 rounded-full bg-surface-container text-muted-foreground text-[10px] font-semibold uppercase tracking-wide border-border/40"
+                        >
+                          {chore.frequency.replace('-', ' ')}
+                        </Badge>
+                      )}
                     </div>
 
                     <h3
@@ -192,6 +199,7 @@ export function WhiteboardTimelineBoard({
                     type="button"
                     variant="outline"
                     onClick={() => onRequestSwap(chore)}
+                    disabled={!enableChoreManagement}
                     className="px-3.5 min-h-[44px] rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border/60 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -202,6 +210,7 @@ export function WhiteboardTimelineBoard({
                     type="button"
                     variant={chore.completed ? 'outline' : 'default'}
                     onClick={() => onToggleChore(chore)}
+                    disabled={!enableChoreManagement}
                     className={`px-4 min-h-[44px] rounded-full font-bold text-xs transition-all cursor-pointer active:scale-95 shadow-xs flex items-center gap-1.5 ${
                       chore.completed
                         ? 'bg-surface-container text-muted-foreground hover:bg-surface-container-high border-border/60'
@@ -217,6 +226,7 @@ export function WhiteboardTimelineBoard({
                     variant="ghost"
                     size="icon"
                     onClick={() => onDeleteChore(chore.choreId)}
+                    disabled={!enableChoreManagement}
                     title="Delete chore"
                     aria-label={`Delete ${chore.description}`}
                     className="min-h-[44px] min-w-[44px] rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center cursor-pointer"
@@ -253,7 +263,8 @@ export function WhiteboardTimelineBoard({
           </Card>
         ) : (
           upcomingChores.map((chore) => {
-            const isMe = isAssignedToMe(chore);
+            const isSelf = isAssignedToSelf(chore);
+            const enableChoreManagement = canManageChore(chore);
             const initials = getInitials(chore.assignedToName);
 
             return (
@@ -310,16 +321,18 @@ export function WhiteboardTimelineBoard({
                     type="button"
                     variant="outline"
                     onClick={() => onRequestSwap(chore)}
+                    disabled={!enableChoreManagement}
                     className="px-3.5 min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface-container text-foreground font-semibold text-xs border-border/50 transition-colors cursor-pointer active:scale-95"
                   >
                     Swap
                   </Button>
 
-                  {!isMe && (
+                  {!isSelf && (
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => onTakeOverChore(chore)}
+                      disabled={!enableChoreManagement}
                       className="px-3.5 min-h-[44px] rounded-full bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 font-bold text-xs transition-colors cursor-pointer active:scale-95"
                     >
                       Take Over
@@ -362,6 +375,7 @@ export function WhiteboardTimelineBoard({
                   variant="ghost"
                   size="icon"
                   onClick={() => onToggleChore(chore)}
+                  disabled={!canManageChore(chore)}
                   title="Uncheck chore"
                   className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 p-0"
                 >
