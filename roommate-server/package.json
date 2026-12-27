@@ -9,7 +9,7 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "lint": "eslint .",
+    "lint": "oxlint -c ../.oxlintrc.json .",
     "type-check": "tsc --noEmit -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.{ts,js,json}\"",
     "dev": "nodemon",

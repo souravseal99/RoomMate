@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smart Linter Runner for RoomMate.
- * Policy:
- *  - Default linter: OXLint (fast, Rust-based).
- *  - Fallback linter: ESLint (runs ONLY if OXLint binary is missing or cannot execute).
- *  - NEVER runs both linters simultaneously.
+ * Linter Runner for RoomMate (OXLint).
  *
  * Usage:
  *  node scripts/lint-smart.mjs [--fix] [paths...]
@@ -25,32 +21,14 @@ function resolveLocalBin(name) {
   return fs.existsSync(localPath) ? localPath : null;
 }
 
-function canRunOxlint(oxlintBin) {
-  const cmd = oxlintBin || 'oxlint';
-  const probe = spawnSync(cmd, ['--version'], { stdio: 'ignore' });
-  return !probe.error && probe.status === 0;
-}
+const cmd = resolveLocalBin('oxlint') || 'oxlint';
+const oxlintArgs = ['-c', '.oxlintrc.json'];
+if (isFix) oxlintArgs.push('--fix');
+oxlintArgs.push(...targetArgs);
 
-function runTool(cmd, args) {
-  const result = spawnSync(cmd, args, { stdio: 'inherit' });
-  if (result.error) {
-    console.error(`[lint-smart] Failed to execute ${cmd}:`, result.error.message);
-    process.exit(1);
-  }
-  process.exit(result.status ?? 1);
+const result = spawnSync(cmd, oxlintArgs, { stdio: 'inherit' });
+if (result.error) {
+  console.error(`[lint-smart] Failed to execute ${cmd}:`, result.error.message);
+  process.exit(1);
 }
-
-const oxlintBin = resolveLocalBin('oxlint');
-if (canRunOxlint(oxlintBin)) {
-  const cmd = oxlintBin || 'oxlint';
-  const oxlintArgs = ['-c', '.oxlintrc.json'];
-  if (isFix) oxlintArgs.push('--fix');
-  oxlintArgs.push(...targetArgs);
-  runTool(cmd, oxlintArgs);
-} else {
-  console.warn('[lint-smart] OXLint is not available on this system. Falling back to ESLint.');
-  const eslintBin = resolveLocalBin('eslint');
-  const cmd = eslintBin || 'eslint';
-  const eslintArgs = isFix ? ['--fix', ...targetArgs] : [...targetArgs];
-  runTool(cmd, eslintArgs);
-}
+process.exit(result.status ?? 1);
