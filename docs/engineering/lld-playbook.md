@@ -39,6 +39,17 @@ Names must tell the reader what something is or does without opening its definit
 | DTOs                             | `PascalCase` + `Dto.ts`               | `HouseholdDto.ts`, `UserDto.ts`                                                       | `types.ts` (for shared DTOs) |
 | Folders                          | `kebab-case`                          | `shopping-cart/`, `household-members/`                                                | `ShoppingCart/`              |
 
+> **Naming split:** Frontend modules use `camelCase` (`householdApi.ts`, `householdSchemas.ts`, `useHouseholdQueries.ts`) while backend modules use dot notation (`household.service.ts`, `household.types.ts`). Keep each workspace consistent with its own pattern.
+
+## 3.1 Frontend Architecture Rules (Merged from Frontend Guidelines)
+
+- **Component exports & props**: Use named functional exports (`export function HouseholdCard(...)`) and type children as `Readonly<{ children: ReactNode }>`.
+- **Singletons vs helpers**: Keep app singletons in `src/lib/` (`TokenStore.ts`, `eventBus.ts`, `queryClient.ts`, `themes.ts`) and pure helpers in `src/utils/` (`cn()`, `getInitials()`).
+- **State & real-time sync**: Use TanStack Query v5 hooks (`src/hooks/queries/`) with domain key factories (`householdKeys`), React Context for client workspace selection, and publish typed events via `src/lib/eventBus.ts` (`BroadcastChannel`) after shared mutations.
+- **Forms & server errors**: Define Zod schemas in `src/schemas/<domain>Schemas.ts` (`z.infer`), wire with `useForm` + `zodResolver` + shadcn `<Form>`, and map API errors with `form.setError('field', { message })`.
+- **Auth & layout shell**: Keep access tokens strictly in memory (`TokenStore.ts`), let the Axios interceptor handle silent `401` refresh + `X-Session-Id`, and preserve `pb-24 md:pb-6` mobile bottom-bar clearance in `AuthenticatedLayout.tsx`.
+- **UI decomposition**: Keep pages thin; split domain UI into Bento cards, drawers/sheets, modals, skeletons, and empty states under `src/components/<domain>/`. Never edit `src/components/ui/`.
+
 ## 4. Good vs Bad Examples
 
 ### Backend: Keep Controllers Thin & Pure Services
@@ -48,7 +59,7 @@ Names must tell the reader what something is or does without opening its definit
 ```ts
 export async function createExpense(req: Request, res: Response) {
   const { householdId, amount, paidById } = req.body;
-  if (amount <= 0) return res.status(400).json({ msg: "bad" });
+  if (amount <= 0) return res.status(400).json({ msg: 'bad' });
   const expense = await prisma.expense.create({
     data: { householdId, amount, paidById },
   });
@@ -68,7 +79,7 @@ export class ExpenseController {
       userId,
       householdId,
       amount,
-      description,
+      description
     );
     return res.status(status).json({ message, data });
   }
@@ -86,9 +97,7 @@ export class ExpenseController {
 **Good** (shadcn/ui primitive, Tailwind semantic theme tokens, `cn()` helper):
 
 ```tsx
-<Button className={cn("w-full bg-primary text-primary-foreground", className)}>
-  Save
-</Button>
+<Button className={cn('w-full bg-primary text-primary-foreground', className)}>Save</Button>
 ```
 
 ## 5. Self-Review Checklist Before Opening a PR
@@ -99,4 +108,4 @@ export class ExpenseController {
 - [ ] Are backend changes strictly separated into Route, Controller, Service, and Repository?
 - [ ] Are frontend styles written strictly with Tailwind semantic tokens (no custom CSS, no raw hex, no `index.html` edit)?
 - [ ] Are error cases, edge cases, and household authorization handled explicitly?
-- [ ] Did `npm run lint`, `npm run format:check`, `npm run type-check`, and `npm test` pass?
+- [ ] Did `pnpm run lint`, `pnpm run format:check`, `pnpm run type-check`, and `pnpm test` pass?

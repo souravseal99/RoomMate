@@ -4,9 +4,9 @@ export function AuthSidePanel() {
   return (
     <aside className="lg:col-span-5 flex flex-col gap-6">
       {/* Physical Domestic Sticky Note pinned with tape */}
-      <div className="relative bg-[#FEF9C3] dark:bg-amber-950/40 border border-[#FDE047] dark:border-amber-700/50 rounded-2xl p-6 shadow-lg rotate-[1deg] hover:rotate-0 transition-transform duration-300 text-amber-950 dark:text-amber-100">
+      <div className="relative bg-amber-100 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 rounded-2xl p-6 shadow-lg rotate-[1deg] hover:rotate-0 transition-transform duration-300 text-amber-950 dark:text-amber-100">
         <div
-          className="absolute -top-3 left-8 w-20 h-5 bg-[#FDE047]/80 dark:bg-amber-700/60 rounded-xs shadow-xs border border-amber-300/60 rotate-[-2deg] pointer-events-none"
+          className="absolute -top-3 left-8 w-20 h-5 bg-amber-300/80 dark:bg-amber-700/60 rounded-xs shadow-xs border border-amber-300/60 rotate-[-2deg] pointer-events-none"
           aria-hidden="true"
         />
         <div className="flex items-center justify-between mb-3">
