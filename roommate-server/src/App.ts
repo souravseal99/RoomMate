@@ -17,6 +17,8 @@ class App {
 
   constructor() {
     this.app = express();
+    // Trust first reverse proxy hop (Caddy) so req.ip & rate limiting see real client IP
+    this.app.set('trust proxy', 1);
     this.server = createServer(this.app);
   }
 

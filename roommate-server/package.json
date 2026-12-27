@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "npx prisma generate",
+    "build:prod": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --tsconfig=tsconfig.build.json --outfile=dist/server.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
@@ -62,6 +63,7 @@
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/ui": "^4.1.12",
+    "esbuild": "^0.28.2",
     "nodemon": "^3.1.10",
     "pino-pretty": "^13.2.0",
     "prisma": "^7.10.1",

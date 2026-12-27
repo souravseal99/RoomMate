@@ -17,14 +17,29 @@ COPY roommate-server ./
 EXPOSE 5000
 CMD ["sh", "-c", "pnpm exec prisma migrate deploy && if [ \"$SEED_ON_BOOT\" = \"true\" ]; then pnpm run db:seed:idempotent; fi && pnpm run dev:serve"]
 
-# --- Stage 3: Production (Non-root, no dev watchers, no DB mutations on boot) ---
-FROM base AS production
-ENV NODE_ENV=production
+# --- Stage 3: Builder (Compile TypeScript + Prisma client via esbuild) ---
+FROM base AS builder
 RUN pnpm install --frozen-lockfile --filter roommate-server...
 WORKDIR /app/roommate-server
 RUN DATABASE_URL="postgresql://dummy:dummy@dummy:5432/dummy" pnpm exec prisma generate
 COPY roommate-server ./
+RUN pnpm run build:prod
+
+# --- Stage 4: Migrator (One-shot Prisma CLI runner for CI/CD deploys) ---
+FROM base AS migrator
+RUN pnpm install --frozen-lockfile --filter roommate-server...
+WORKDIR /app/roommate-server
+RUN chown -R node:node /app
+USER node
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
+# --- Stage 5: Production (Slim, non-root, compiled JS only, no devDependencies) ---
+FROM base AS production
+ENV NODE_ENV=production
+RUN pnpm install --prod --frozen-lockfile --filter roommate-server...
+WORKDIR /app/roommate-server
+COPY --from=builder /app/roommate-server/dist ./dist
 RUN chown -R node:node /app
 USER node
 EXPOSE 5000
-CMD ["sh", "-c", "pnpm exec prisma migrate status || echo 'WARNING: Pending or unverified database migrations detected. Run pnpm run db:migrate:deploy explicitly.'; exec pnpm exec vite-node src/server.ts"]
+CMD ["node", "dist/server.js"]

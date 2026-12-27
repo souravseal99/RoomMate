@@ -1,0 +1,16 @@
+{$API_DOMAIN} {
+	encode gzip zstd
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy api:5000 {
+		health_uri /health
+		health_interval 15s
+		health_timeout 5s
+	}
+}
