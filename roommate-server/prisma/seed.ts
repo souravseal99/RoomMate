@@ -1,14 +1,14 @@
-import { PrismaClient, Role } from "@generated/prisma";
-import bcrypt from "bcrypt";
-import fs from "fs";
-import path from "path";
+import { PrismaClient, Role } from '@generated/prisma';
+import bcrypt from 'bcrypt';
+import fs from 'fs';
+import path from 'path';
 
 const prisma = new PrismaClient();
 
 // Helper function to read JSON seed files
 function loadSeedData<T>(fileName: string): T {
-  const filePath = path.join(__dirname, "seeds", fileName);
-  const rawData = fs.readFileSync(filePath, "utf-8");
+  const filePath = path.join(__dirname, 'seeds', fileName);
+  const rawData = fs.readFileSync(filePath, 'utf-8');
   return JSON.parse(rawData) as T;
 }
 
@@ -21,7 +21,7 @@ interface UserSeed {
 
 interface HouseholdMemberSeed {
   userId: string;
-  role: "ADMIN" | "MEMBER";
+  role: 'ADMIN' | 'MEMBER';
 }
 
 interface HouseholdSeed {
@@ -82,85 +82,73 @@ interface SettlementSeed {
 
 export interface SeedOptions {
   clean?: boolean;
-  force?: boolean;
+}
+
+const ALLOWED_LOCAL_DB_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  'db',
+  'postgres',
+  'roommate-db',
+  'host.docker.internal',
+]);
+
+/**
+ * Checks whether DATABASE_URL strictly points to a local development database host.
+ * Uses an allowlist (never a blocklist) so custom prod domains/IPs are always protected.
+ */
+function isLocalDevelopmentDatabase(dbUrl: string): boolean {
+  if (!dbUrl) return false;
+  try {
+    const parsed = new URL(dbUrl);
+    return ALLOWED_LOCAL_DB_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Validates that destructive wiping is safe to run against the current database.
+ * Validates that destructive wiping is strictly restricted to local dev databases.
+ * No flag (--force or otherwise) can bypass this guard on production or remote hosts.
  */
-function assertSafetyGuard(clean: boolean, force = false) {
-  const dbUrl = process.env.DATABASE_URL || "";
-  const isProdEnv = process.env.NODE_ENV === "production";
+function assertSafetyGuard(clean: boolean) {
+  if (!clean) return;
 
-  const dangerousHostMarkers = [
-    "render.com",
-    "supabase.co",
-    "aws.com",
-    "neon.tech",
-    "railway.app",
-    "elephantsql.com",
-    "planetscale.com",
-  ];
+  const dbUrl = process.env.DATABASE_URL || '';
+  const isProdEnv = process.env.NODE_ENV === 'production';
+  const isLocalDb = isLocalDevelopmentDatabase(dbUrl);
 
-  const pointsToRemoteProduction = dangerousHostMarkers.some((marker) =>
-    dbUrl.toLowerCase().includes(marker),
-  );
-
-  const isRemoteOrProd = isProdEnv || pointsToRemoteProduction;
-
-  if (isRemoteOrProd && clean && !force) {
+  if (isProdEnv || !isLocalDb) {
     console.error(
-      "\n❌ SAFETY ERROR: Refusing to perform destructive clean wipe on production/remote database!",
+      '\n❌ SAFETY ERROR: Destructive DB flush is strictly blocked outside local development!'
     );
     console.error(
-      "--------------------------------------------------------------------------------",
+      '--------------------------------------------------------------------------------'
     );
+    console.error(`NODE_ENV: "${process.env.NODE_ENV || '(unset)'}"`);
     console.error(
-      `Target DATABASE_URL appears to be a remote or production database.`,
+      `Allowed hosts for db:flush:dev: ${Array.from(ALLOWED_LOCAL_DB_HOSTS).join(', ')}`
     );
-    console.error(`NODE_ENV: "${process.env.NODE_ENV}"`);
-    console.error(`Destructive table truncation (deleteMany) is blocked.`);
-    console.error(
-      `To add seed data safely on top of existing data without wiping, run:`,
-    );
-    console.error(`  npm run db:seed:idempotent`);
-    console.error(
-      `To bypass this guard and wipe all data, pass --force-destructive-wipe explicitly.\n`,
-    );
-    throw new Error("Destructive wipe aborted by Production Safety Guard");
+    console.error(`Safe non-destructive seeding is always available via:`);
+    console.error(`  npm run db:seed\n`);
+    throw new Error('Destructive wipe aborted by Local-Only Safety Guard');
   }
 }
 
 export async function seedDatabase(options: SeedOptions = {}) {
-  const isProdEnv =
-    process.env.NODE_ENV === "production" ||
-    [
-      "render.com",
-      "supabase.co",
-      "aws.com",
-      "neon.tech",
-      "railway.app",
-      "elephantsql.com",
-      "planetscale.com",
-    ].some((marker) =>
-      (process.env.DATABASE_URL || "").toLowerCase().includes(marker),
-    );
+  // Always default to safe idempotent upserts. Wiping requires explicit opt-in via db:flush:dev.
+  const clean = options.clean === true;
 
-  // In production, default clean to false (idempotent) unless explicitly forced
-  const force = options.force ?? false;
-  const clean = isProdEnv
-    ? force && options.clean === true
-    : (options.clean ?? true);
-
-  assertSafetyGuard(clean, force);
+  assertSafetyGuard(clean);
 
   console.log(
-    `\n🌱 Starting Database Seeding [Mode: ${clean ? "Clean Wipe & Re-seed" : "Idempotent Upsert (Preserves Existing Data)"}]...`,
+    `\n🌱 Starting Database Seeding [Mode: ${clean ? 'Clean Wipe & Re-seed' : 'Idempotent Upsert (Preserves Existing Data)'}]...`
   );
 
   // 1. Clean existing records if requested
   if (clean) {
-    console.log("🧹 Cleaning existing database records...");
+    console.log('🧹 Cleaning existing database records...');
     await prisma.settlement.deleteMany({});
     await prisma.shoppingCart.deleteMany({});
     await prisma.inventoryItem.deleteMany({});
@@ -174,13 +162,13 @@ export async function seedDatabase(options: SeedOptions = {}) {
   }
 
   // 2. Load JSON files from prisma/seeds/
-  const users = loadSeedData<UserSeed[]>("users.json");
-  const households = loadSeedData<HouseholdSeed[]>("households.json");
-  const expenses = loadSeedData<ExpenseSeed[]>("expenses.json");
-  const chores = loadSeedData<ChoreSeed[]>("chores.json");
-  const inventoryItems = loadSeedData<InventoryItemSeed[]>("inventory.json");
-  const shoppingCarts = loadSeedData<ShoppingCartSeed[]>("shoppingCarts.json");
-  const settlements = loadSeedData<SettlementSeed[]>("settlements.json");
+  const users = loadSeedData<UserSeed[]>('users.json');
+  const households = loadSeedData<HouseholdSeed[]>('households.json');
+  const expenses = loadSeedData<ExpenseSeed[]>('expenses.json');
+  const chores = loadSeedData<ChoreSeed[]>('chores.json');
+  const inventoryItems = loadSeedData<InventoryItemSeed[]>('inventory.json');
+  const shoppingCarts = loadSeedData<ShoppingCartSeed[]>('shoppingCarts.json');
+  const settlements = loadSeedData<SettlementSeed[]>('settlements.json');
 
   // 3. Seed Users
   console.log(`👤 Processing ${users.length} users from users.json...`);
@@ -203,9 +191,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
   }
 
   // 4. Seed Households & Memberships
-  console.log(
-    `🏡 Processing ${households.length} households from households.json...`,
-  );
+  console.log(`🏡 Processing ${households.length} households from households.json...`);
   for (const household of households) {
     await prisma.household.upsert({
       where: { householdId: household.householdId },
@@ -241,9 +227,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
   }
 
   // 5. Seed Expenses & Splits
-  console.log(
-    `💰 Processing ${expenses.length} expenses from expenses.json...`,
-  );
+  console.log(`💰 Processing ${expenses.length} expenses from expenses.json...`);
   for (const expense of expenses) {
     await prisma.expense.upsert({
       where: { expenseId: expense.expenseId },
@@ -273,9 +257,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
   console.log(`🧹 Processing ${chores.length} chores from chores.json...`);
   const now = new Date();
   for (const chore of chores) {
-    const nextDue = new Date(
-      now.getTime() + chore.daysFromNow * 24 * 60 * 60 * 1000,
-    );
+    const nextDue = new Date(now.getTime() + chore.daysFromNow * 24 * 60 * 60 * 1000);
     await prisma.chore.upsert({
       where: { choreId: chore.choreId },
       update: {
@@ -303,9 +285,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
   }
 
   // 7. Seed Inventory Items
-  console.log(
-    `📦 Processing ${inventoryItems.length} inventory items from inventory.json...`,
-  );
+  console.log(`📦 Processing ${inventoryItems.length} inventory items from inventory.json...`);
   for (const item of inventoryItems) {
     await prisma.inventoryItem.upsert({
       where: { inventoryItemId: item.inventoryItemId },
@@ -327,7 +307,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
 
   // 8. Seed Shopping Cart Items
   console.log(
-    `🛒 Processing ${shoppingCarts.length} shopping cart items from shoppingCarts.json...`,
+    `🛒 Processing ${shoppingCarts.length} shopping cart items from shoppingCarts.json...`
   );
   for (const cartItem of shoppingCarts) {
     await prisma.shoppingCart.upsert({
@@ -347,9 +327,7 @@ export async function seedDatabase(options: SeedOptions = {}) {
   }
 
   // 9. Seed Settlements
-  console.log(
-    `💳 Processing ${settlements.length} settlements from settlements.json...`,
-  );
+  console.log(`💳 Processing ${settlements.length} settlements from settlements.json...`);
   for (const settlement of settlements) {
     await prisma.settlement.upsert({
       where: { settlementId: settlement.settlementId },
@@ -369,72 +347,39 @@ export async function seedDatabase(options: SeedOptions = {}) {
     });
   }
 
+  console.log('\n================================================================================');
+  console.log('🏡 ROOMMATE DEV DATABASE SEEDED SUCCESSFULLY');
+  console.log('================================================================================');
+  console.log('Role    | Name            | Email                 | Password      | Household');
   console.log(
-    "\n================================================================================",
-  );
-  console.log("🏡 ROOMMATE DEV DATABASE SEEDED SUCCESSFULLY");
-  console.log(
-    "================================================================================",
-  );
-  console.log(
-    "Role    | Name            | Email                 | Password      | Household",
-  );
-  console.log(
-    "--------+-----------------+-----------------------+---------------+-----------------",
+    '--------+-----------------+-----------------------+---------------+-----------------'
   );
   for (const user of users) {
-    const memberHousehold = households.find((h) =>
-      h.members.some((m) => m.userId === user.userId),
-    );
-    const membership = memberHousehold?.members.find(
-      (m) => m.userId === user.userId,
-    );
-    const roleStr = membership?.role || "MEMBER";
-    const houseName = memberHousehold?.name || "None";
+    const memberHousehold = households.find((h) => h.members.some((m) => m.userId === user.userId));
+    const membership = memberHousehold?.members.find((m) => m.userId === user.userId);
+    const roleStr = membership?.role || 'MEMBER';
+    const houseName = memberHousehold?.name || 'None';
     console.log(
-      `${roleStr.padEnd(7)} | ${user.name.padEnd(15)} | ${user.email.padEnd(21)} | ${houseName}`,
+      `${roleStr.padEnd(7)} | ${user.name.padEnd(15)} | ${user.email.padEnd(21)} | ${houseName}`
     );
   }
-  console.log(
-    "--------------------------------------------------------------------------------",
-  );
-  console.log("Household Invite Codes:");
+  console.log('--------------------------------------------------------------------------------');
+  console.log('Household Invite Codes:');
   for (const h of households) {
     console.log(` • ${h.name.padEnd(20)} : ${h.inviteCode}`);
   }
-  console.log(
-    "================================================================================\n",
-  );
+  console.log('================================================================================\n');
 }
 
-const isProductionEnv =
-  process.env.NODE_ENV === "production" ||
-  [
-    "render.com",
-    "supabase.co",
-    "aws.com",
-    "neon.tech",
-    "railway.app",
-    "elephantsql.com",
-    "planetscale.com",
-  ].some((marker) =>
-    (process.env.DATABASE_URL || "").toLowerCase().includes(marker),
-  );
-
-const hasIdempotentArg = process.argv.includes("--idempotent");
-const hasDestructiveWipeArg =
-  process.argv.includes("--force-destructive-wipe") ||
-  process.argv.includes("--force");
-
-// In production, always default to idempotent mode (clean: false) unless explicitly wiping
-const shouldClean = isProductionEnv ? hasDestructiveWipeArg : !hasIdempotentArg;
+// Always default to safe idempotent upsert. Wiping ONLY happens via explicit `--flush-dev`
+// on a verified local development database (allowlist-enforced, no --force bypass).
+const hasFlushDevArg = process.argv.includes('--flush-dev');
 
 seedDatabase({
-  clean: shouldClean,
-  force: hasDestructiveWipeArg,
+  clean: hasFlushDevArg,
 })
   .catch((e) => {
-    console.error("❌ Seeding execution failed:", e.message);
+    console.error('❌ Seeding execution failed:', e.message);
     process.exit(1);
   })
   .finally(async () => {

@@ -12,17 +12,15 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.{ts,js,json}\"",
-    "start": "ts-node src/server.ts",
     "dev": "nodemon",
     "dev:serve": "nodemon --legacy-watch --watch /app/src --ext ts,js,json --exec \"vite-node src/server.ts\"",
-    "prod:serve": "npx prisma db push && vite-node src/server.ts",
     "db:migrate": "npx prisma migrate dev",
     "db:studio": "docker compose exec server npx prisma studio",
     "prisma:format": "npx prisma format",
     "prisma:generate": "npx prisma generate",
-    "db:seed": "vite-node prisma/seed.ts",
+    "db:seed": "vite-node prisma/seed.ts --idempotent",
     "db:seed:idempotent": "vite-node prisma/seed.ts --idempotent",
-    "docker:up": "docker-compose up --build"
+    "db:flush:dev": "vite-node prisma/seed.ts --flush-dev"
   },
   "prisma": {
     "seed": "vite-node prisma/seed.ts"

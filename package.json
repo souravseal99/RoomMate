@@ -30,6 +30,7 @@
     "dev:server": "npm run dev --workspace=roommate-server",
     "db:seed": "npm run db:seed --workspace=roommate-server",
     "db:seed:idempotent": "npm run db:seed:idempotent --workspace=roommate-server",
+    "db:flush:dev": "npm run db:flush:dev --workspace=roommate-server",
     "db:studio": "npm run db:studio --workspace=roommate-server",
     "lint": "node scripts/lint-smart.mjs .",
     "lint:app": "node scripts/lint-smart.mjs roommate-app",
