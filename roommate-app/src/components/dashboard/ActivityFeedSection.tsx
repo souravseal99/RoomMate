@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { Rss, SmilePlus, Bell } from 'lucide-react';
-import EmojiPicker, { Theme } from 'emoji-picker-react';
+import type { Theme } from 'emoji-picker-react';
+
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
@@ -289,15 +291,25 @@ export function ActivityFeedSection() {
                         align="end"
                         side="top"
                       >
-                        <EmojiPicker
-                          theme={isDark ? Theme.DARK : Theme.LIGHT}
-                          onEmojiClick={(emojiData) => handleSelectEmoji(item.id, emojiData.emoji)}
-                          lazyLoadEmojis
-                          previewConfig={{ showPreview: false }}
-                          searchPlaceholder="Search emoji..."
-                          width={300}
-                          height={350}
-                        />
+                        <Suspense
+                          fallback={
+                            <div className="flex h-[350px] w-[300px] items-center justify-center rounded-xl border border-border bg-card text-xs text-muted-foreground">
+                              Loading emojis...
+                            </div>
+                          }
+                        >
+                          <EmojiPicker
+                            theme={(isDark ? 'dark' : 'light') as Theme}
+                            onEmojiClick={(emojiData) =>
+                              handleSelectEmoji(item.id, emojiData.emoji)
+                            }
+                            lazyLoadEmojis
+                            previewConfig={{ showPreview: false }}
+                            searchPlaceholder="Search emoji..."
+                            width={300}
+                            height={350}
+                          />
+                        </Suspense>
                       </PopoverContent>
                     </Popover>
                   </div>
