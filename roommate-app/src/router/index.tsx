@@ -4,7 +4,7 @@ import UnauthenticatedLayout from '@/layouts/UnAuthenticatedLayout';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
 import ProtectedRoute from '@/components/routing/ProtectedRoute';
 import HouseholdGuard from '@/components/routing/HouseholdGuard';
-import { AppBrandLoader } from '@/components/app/AppBrandLoader';
+import { AnimatedBrandSplash } from '@/components/common/AnimatedBrandSplash';
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton';
 import { ExpenseProvider } from '@/contexts/ExpenseContext';
 import { InventoryProvider } from '@/contexts/InventoryContext';
@@ -24,7 +24,7 @@ const ErrorPage = lazy(() => import('@/pages/ErrorPage'));
 
 function AppRouter() {
   return (
-    <Suspense fallback={<AppBrandLoader />}>
+    <Suspense fallback={<AnimatedBrandSplash isReady={false} />}>
       <Routes>
         {/* Deep-link invite landing route */}
         <Route path="/join" element={<JoinRedirectPage />} />
