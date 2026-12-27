@@ -184,15 +184,14 @@ describe('AuthService', () => {
         accessToken: 'access_token_123',
         refreshToken: 'refresh_token_123',
       });
-      vi.mocked(SessionRepo.deleteSession).mockResolvedValue({} as any);
-      vi.mocked(SessionRepo.createSession).mockResolvedValue({} as any);
+      vi.mocked(SessionRepo.upsertSession).mockResolvedValue({} as any);
 
       const result = await AuthService.login('alice@example.com', 'password123', 'session-123');
 
       expect(UserRepo.getUserByEmail).toHaveBeenCalledWith('alice@example.com');
       expect(bcrypt.compare).toHaveBeenCalledWith('password123', 'hashed_password');
       expect(generateTokens).toHaveBeenCalledWith({ userId: 'user-123' });
-      expect(SessionRepo.createSession).toHaveBeenCalled();
+      expect(SessionRepo.upsertSession).toHaveBeenCalled();
       expect(result).toMatchObject({
         status: StatusCodes.OK,
         message: 'Welcome to Roommate Alice',
@@ -240,7 +239,7 @@ describe('AuthService', () => {
       });
     });
 
-    it('should delete existing session before creating new one', async () => {
+    it('should atomically upsert session on login', async () => {
       const mockUser: User = {
         userId: 'user-abc',
         name: 'Charlie',
@@ -255,13 +254,19 @@ describe('AuthService', () => {
         accessToken: 'access_token',
         refreshToken: 'refresh_token',
       });
-      vi.mocked(SessionRepo.deleteSession).mockResolvedValue({} as any);
-      vi.mocked(SessionRepo.createSession).mockResolvedValue({} as any);
+      vi.mocked(SessionRepo.upsertSession).mockResolvedValue({} as any);
 
       await AuthService.login('charlie@example.com', 'password123', 'session-abc');
 
-      expect(SessionRepo.deleteSession).toHaveBeenCalledWith('session-abc');
-      expect(SessionRepo.createSession).toHaveBeenCalledAfter(vi.mocked(SessionRepo.deleteSession));
+      expect(SessionRepo.upsertSession).toHaveBeenCalledWith(
+        'session-abc',
+        'user-abc',
+        hashRefreshToken('refresh_token'),
+        expect.any(Date),
+        false,
+        expect.any(Date)
+      );
+      expect(SessionRepo.deleteSession).not.toHaveBeenCalled();
     });
   });
 

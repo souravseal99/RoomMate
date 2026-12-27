@@ -4,6 +4,7 @@ import { createModuleLogger } from '@common/utils/logger';
 import { CircuitBreaker } from './circuitBreaker';
 
 const logger = createModuleLogger('rateLimiter');
+const sharedCircuitBreaker = new CircuitBreaker();
 
 const TOKEN_BUCKET_LUA = `
 local key = KEYS[1]
@@ -120,7 +121,7 @@ export class TokenBucketStore implements Store {
   windowSeconds: number;
   prefix?: string;
   localKeys?: boolean;
-  private circuitBreaker = new CircuitBreaker();
+  private circuitBreaker = sharedCircuitBreaker;
   private localStore = new LocalTokenBucket();
 
   constructor(options: TokenBucketOptions) {

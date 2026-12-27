@@ -99,14 +99,8 @@ export class AuthService {
       const policy = getSessionPolicy(rememberMe);
       const { expiresAt, maxExpiresAt } = computeInitialSessionBounds(policy, new Date());
 
-      // Delete existing session if any, then create new one
-      try {
-        await SessionRepo.deleteSession(sessionId);
-      } catch (_e) {
-        // Ignore missing session
-      }
-
-      await SessionRepo.createSession(
+      // Atomically replace existing session for this tab/device (single DB round-trip).
+      await SessionRepo.upsertSession(
         sessionId,
         user.userId,
         hashRefreshToken(refreshToken),

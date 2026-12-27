@@ -1,6 +1,11 @@
 import * as crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { rateLimit, type Options, type RateLimitRequestHandler } from 'express-rate-limit';
+import {
+  ipKeyGenerator,
+  rateLimit,
+  type Options,
+  type RateLimitRequestHandler,
+} from 'express-rate-limit';
 import { TokenBucketStore } from './tokenBucketStore';
 
 const ONE_MINUTE_MS = 60 * 1000;
@@ -8,10 +13,11 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 function extractIp(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket.remoteAddress || '127.0.0.1';
+  const rawIp =
+    typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim()
+      : req.ip || req.socket.remoteAddress || '127.0.0.1';
+  return ipKeyGenerator(rawIp);
 }
 
 function standardLimitHandler(

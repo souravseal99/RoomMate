@@ -1,4 +1,4 @@
-import prisma from "@common/utils/prisma";
+import prisma from '@common/utils/prisma';
 
 export class SessionRepo {
   static async createSession(
@@ -7,7 +7,7 @@ export class SessionRepo {
     refreshToken: string,
     expiresAt: Date,
     rememberMe = false,
-    maxExpiresAt: Date = expiresAt,
+    maxExpiresAt: Date = expiresAt
   ) {
     return await prisma.session.create({
       data: {
@@ -17,6 +17,36 @@ export class SessionRepo {
         expiresAt,
         rememberMe,
         maxExpiresAt,
+      },
+    });
+  }
+
+  static async upsertSession(
+    sessionId: string,
+    userId: string,
+    refreshToken: string,
+    expiresAt: Date,
+    rememberMe = false,
+    maxExpiresAt: Date = expiresAt
+  ) {
+    return await prisma.session.upsert({
+      where: { sessionId },
+      create: {
+        sessionId,
+        userId,
+        refreshToken,
+        expiresAt,
+        rememberMe,
+        maxExpiresAt,
+      },
+      update: {
+        userId,
+        refreshToken,
+        expiresAt,
+        rememberMe,
+        maxExpiresAt,
+        prevRefreshToken: null,
+        rotatedAt: null,
       },
     });
   }
@@ -33,7 +63,7 @@ export class SessionRepo {
     refreshToken: string,
     expiresAt: Date,
     prevRefreshToken?: string,
-    rotatedAt?: Date,
+    rotatedAt?: Date
   ) {
     return await prisma.session.update({
       where: { sessionId },
@@ -61,7 +91,7 @@ export class SessionRepo {
   static async getUserSessions(userId: string) {
     return await prisma.session.findMany({
       where: { userId, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       select: {
         sessionId: true,
         userId: true,
