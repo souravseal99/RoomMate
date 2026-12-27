@@ -87,6 +87,11 @@ const ADDED_LINE_RULES = [
     filePattern: /prisma\/seed\.ts$/,
     linePattern: /\.deleteMany\s*\(/,
   },
+  {
+    name: 'Avoid prisma db push in Dockerfile (use explicit migrate workflow)',
+    filePattern: /(^|\/)Dockerfile$/,
+    linePattern: /\bprisma\s+db\s+push\b/i,
+  },
 ];
 
 function parseArgs(argv) {
