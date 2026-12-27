@@ -1,8 +1,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { StatusCodes } from 'http-status-codes';
-import prisma from '@common/utils/prisma';
-import { generateTokens, getNewAccessToken, validateRefreshToken } from '@common/utils/jwtHandler';
+import { generateTokens, validateRefreshToken } from '@common/utils/jwtHandler';
 import { User } from '@generated/prisma/client';
 import { ApiResponse } from '@common/utils/ApiResponse';
 import { BCRYPT_SALT_ROUNDS } from '@common/config';
@@ -29,8 +28,6 @@ const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
 );
 
 export class AuthService {
-  private static prisma = prisma;
-
   static async registerUser(
     name: string,
     email: string,
@@ -129,7 +126,8 @@ export class AuthService {
         },
         `Welcome to Roommate ${user.name}`
       );
-    } catch (_error) {
+    } catch (error) {
+      logger.error({ err: error }, 'AuthService.login error');
       return ApiResponse.error('Unable to login');
     }
   }
