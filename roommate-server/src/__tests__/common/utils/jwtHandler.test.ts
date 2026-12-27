@@ -1,50 +1,47 @@
-import { describe, it, expect } from "vitest";
-import jwt from "jsonwebtoken";
+import { describe, it, expect } from 'vitest';
+import jwt from 'jsonwebtoken';
 import {
   generateTokens,
   getNewAccessToken,
   validateAccessToken,
   validateRefreshToken,
-} from "@common/utils/jwtHandler";
-import { JWT_SECRET, JWT_REFRESH_SECRET } from "@common/config";
+} from '@common/utils/jwtHandler';
+import { JWT_SECRET, JWT_REFRESH_SECRET } from '@common/config';
 
-describe("jwtHandler", () => {
-  const mockPayload = { userId: "user123" };
+describe('jwtHandler', () => {
+  const mockPayload = { userId: 'user123' };
 
-  describe("generateTokens()", () => {
-    it("should generate both access and refresh tokens with correct payload", () => {
+  describe('generateTokens()', () => {
+    it('should generate both access and refresh tokens with correct payload', () => {
       const tokens = generateTokens(mockPayload);
 
-      expect(tokens).toHaveProperty("accessToken");
-      expect(tokens).toHaveProperty("refreshToken");
-      expect(typeof tokens.accessToken).toBe("string");
-      expect(typeof tokens.refreshToken).toBe("string");
+      expect(tokens).toHaveProperty('accessToken');
+      expect(tokens).toHaveProperty('refreshToken');
+      expect(typeof tokens.accessToken).toBe('string');
+      expect(typeof tokens.refreshToken).toBe('string');
 
       // Verify tokens can be decoded with correct payload
       const decodedAccess = jwt.verify(tokens.accessToken, JWT_SECRET) as any;
-      const decodedRefresh = jwt.verify(
-        tokens.refreshToken,
-        JWT_REFRESH_SECRET,
-      ) as any;
+      const decodedRefresh = jwt.verify(tokens.refreshToken, JWT_REFRESH_SECRET) as any;
 
       expect(decodedAccess.userId).toBe(mockPayload.userId);
       expect(decodedRefresh.userId).toBe(mockPayload.userId);
     });
   });
 
-  describe("getNewAccessToken()", () => {
-    it("should generate new access token from payload", () => {
+  describe('getNewAccessToken()', () => {
+    it('should generate new access token from payload', () => {
       const accessToken = getNewAccessToken(mockPayload);
 
-      expect(typeof accessToken).toBe("string");
+      expect(typeof accessToken).toBe('string');
 
       const decoded = jwt.verify(accessToken, JWT_SECRET) as any;
       expect(decoded.userId).toBe(mockPayload.userId);
     });
   });
 
-  describe("validateAccessToken()", () => {
-    it("should validate and decode correct access token", () => {
+  describe('validateAccessToken()', () => {
+    it('should validate and decode correct access token', () => {
       const tokens = generateTokens(mockPayload);
       const decoded = validateAccessToken(tokens.accessToken);
 
@@ -52,23 +49,23 @@ describe("jwtHandler", () => {
       expect(decoded.userId).toBe(mockPayload.userId);
     });
 
-    it("should throw error for invalid access token", () => {
-      const invalidToken = "invalid.token.here";
+    it('should throw error for invalid access token', () => {
+      const invalidToken = 'invalid.token.here';
 
       expect(() => validateAccessToken(invalidToken)).toThrow();
     });
 
-    it("should throw error for expired access token", () => {
+    it('should throw error for expired access token', () => {
       const expiredToken = jwt.sign(mockPayload, JWT_SECRET, {
-        expiresIn: "1ms",
+        expiresIn: '1ms',
       });
 
       expect(() => validateAccessToken(expiredToken)).toThrow();
     });
   });
 
-  describe("validateRefreshToken()", () => {
-    it("should validate and decode correct refresh token", () => {
+  describe('validateRefreshToken()', () => {
+    it('should validate and decode correct refresh token', () => {
       const tokens = generateTokens(mockPayload);
       const decoded = validateRefreshToken(tokens.refreshToken);
 
@@ -76,15 +73,15 @@ describe("jwtHandler", () => {
       expect(decoded.userId).toBe(mockPayload.userId);
     });
 
-    it("should throw error for invalid refresh token", () => {
-      const invalidToken = "invalid.token.here";
+    it('should throw error for invalid refresh token', () => {
+      const invalidToken = 'invalid.token.here';
 
       expect(() => validateRefreshToken(invalidToken)).toThrow();
     });
   });
 
-  describe("Token workflow", () => {
-    it("should support complete authentication workflow", () => {
+  describe('Token workflow', () => {
+    it('should support complete authentication workflow', () => {
       // 1. Generate tokens
       const tokens = generateTokens(mockPayload);
 
