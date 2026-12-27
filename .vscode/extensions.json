@@ -2,6 +2,9 @@
   "recommendations": [
     "oxc.oxc-vscode",
     "esbenp.prettier-vscode",
+    "editorconfig.editorconfig",
+    "sonarsource.sonarlint-vscode",
+    "redhat.vscode-yaml",
     "bradlc.vscode-tailwindcss",
     "Prisma.prisma",
     "vitest.explorer",
