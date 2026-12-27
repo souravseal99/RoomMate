@@ -1,7 +1,8 @@
 services:
   client:
     build:
-      context: ./roommate-app
+      context: .
+      dockerfile: roommate-app/Dockerfile
       target: development
     ports:
       - '5173:5173'
@@ -13,23 +14,27 @@ services:
       watch:
         - action: sync
           path: ./roommate-app/src
-          target: /app/src
+          target: /app/roommate-app/src
         - action: sync
           path: ./roommate-app/public
-          target: /app/public
+          target: /app/roommate-app/public
         - action: sync+restart
           path: ./roommate-app/vite.config.ts
-          target: /app/vite.config.ts
+          target: /app/roommate-app/vite.config.ts
         - action: sync+restart
           path: ./roommate-app/tsconfig.json
-          target: /app/tsconfig.json
+          target: /app/roommate-app/tsconfig.json
         - action: sync+restart
           path: ./roommate-app/tsconfig.app.json
-          target: /app/tsconfig.app.json
+          target: /app/roommate-app/tsconfig.app.json
         - action: rebuild
           path: ./roommate-app/package.json
         - action: rebuild
-          path: ./roommate-app/package-lock.json
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
         - action: rebuild
           path: ./roommate-app/Dockerfile
     depends_on:
@@ -37,7 +42,8 @@ services:
 
   server:
     build:
-      context: ./roommate-server
+      context: .
+      dockerfile: roommate-server/Dockerfile
       target: development
     ports:
       - '5000:5000'
@@ -58,17 +64,21 @@ services:
       watch:
         - action: sync
           path: ./roommate-server/src
-          target: /app/src
+          target: /app/roommate-server/src
         - action: sync+restart
           path: ./roommate-server/tsconfig.json
-          target: /app/tsconfig.json
+          target: /app/roommate-server/tsconfig.json
         - action: sync+restart
           path: ./roommate-server/nodemon.json
-          target: /app/nodemon.json
+          target: /app/roommate-server/nodemon.json
         - action: rebuild
           path: ./roommate-server/package.json
         - action: rebuild
-          path: ./roommate-server/package-lock.json
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
         - action: rebuild
           path: ./roommate-server/prisma/schema.prisma
         - action: rebuild

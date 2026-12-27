@@ -25,7 +25,7 @@ node scripts/check-guardrails.mjs --staged
 FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|json|css|md|yml|yaml)$' || true)
 if [ -n "$FORMAT_FILES" ]; then
   echo "🎨 [2/6] Formatting staged files with Prettier..."
-  printf '%s\n' "$FORMAT_FILES" | xargs npx prettier --write --ignore-unknown
+  printf '%s\n' "$FORMAT_FILES" | xargs pnpm exec prettier --write --ignore-unknown
 else
   echo "🎨 [2/6] No formattable staged files. Skipping Prettier."
 fi
@@ -48,11 +48,11 @@ node scripts/check-guardrails.mjs --staged
 
 # Step 4: TypeScript type checking across all workspaces
 echo "📐 [5/6] Checking TypeScript types..."
-npm run type-check
+pnpm run type-check
 
 # Step 5: Unit & integration test execution
 echo "🧪 [6/6] Running test suites..."
-npm test
+pnpm test
 
 echo ""
 echo "✅ [Pre-Commit] All quality checks and test suites passed successfully! Proceeding with commit."

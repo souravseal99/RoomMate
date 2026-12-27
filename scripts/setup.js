@@ -25,7 +25,7 @@ if (args.includes('--help') || args.includes('-h')) {
 RoomMate Developer Setup Script
 
 Usage:
-  npm run setup [options]
+  pnpm run setup [options]
 
 Options:
   --skip-docker   Skip Docker container provisioning, schema push, and seeding
@@ -41,7 +41,7 @@ console.log('\n🏠 Welcome to RoomMate! Starting local workspace setup...\n');
 const [major] = process.versions.node.split('.').map(Number);
 if (major < 22) {
   console.warn(
-    `⚠️ Warning: Detected Node.js v${process.versions.node}. Node.js 24 is recommended (minimum >=22.12.0; see .nvmrc).\n`
+    `⚠️ Warning: Detected Node.js v${process.versions.node}. Node.js 24 is recommended (minimum >=22.13.0; see .nvmrc).\n`
   );
 } else {
   console.log(`✅ [1/5] Node.js runtime: v${process.versions.node}`);
@@ -99,7 +99,7 @@ for (const { example, target, label } of envFiles) {
 // 4. Generate Prisma Client
 console.log('📦 [4/5] Generating Prisma ORM Client...');
 try {
-  execSync('npm run prisma:generate --workspace=roommate-server', {
+  execSync('pnpm run db:generate', {
     cwd: rootDir,
     stdio: 'ignore',
   });
@@ -150,13 +150,13 @@ if (dockerAvailable) {
       console.log('    ✅ PostgreSQL is healthy and accepting connections.');
 
       console.log('    🔄 Applying committed Prisma migrations...');
-      execSync('npx prisma migrate deploy --schema=roommate-server/prisma/schema.prisma', {
+      execSync('pnpm exec prisma migrate deploy --schema=roommate-server/prisma/schema.prisma', {
         cwd: rootDir,
         stdio: 'inherit',
       });
 
       console.log('    🌱 Seeding database with idempotent mock data...');
-      execSync('npm run db:seed:idempotent --workspace=roommate-server', {
+      execSync('pnpm run db:seed:idempotent', {
         cwd: rootDir,
         stdio: 'inherit',
       });
@@ -166,7 +166,7 @@ if (dockerAvailable) {
     }
   } catch (error) {
     console.warn('    ⚠️ Docker service startup encountered an error:', error.message);
-    console.log('    ℹ️ You can still run the app using: npm run dev');
+    console.log('    ℹ️ You can still run the app using: pnpm dev');
   }
 } else {
   if (skipDocker) {
@@ -174,9 +174,9 @@ if (dockerAvailable) {
   } else {
     console.log('    ℹ️ Docker daemon is not active or running.');
     console.log(
-      '    💡 Tip: Start Docker Desktop and re-run "npm run setup" to auto-seed database,'
+      '    💡 Tip: Start Docker Desktop and re-run "pnpm run setup" to auto-seed database,'
     );
-    console.log('       or run "npm run dev" when you are ready to boot with Docker.');
+    console.log('       or run "pnpm dev" when you are ready to boot with Docker.');
   }
 }
 
@@ -187,15 +187,15 @@ console.log(`
 ================================================================================
 
 To start developing:
-  $ npm run dev
+  $ pnpm dev
     - 🌐 Frontend:    http://localhost:5173
     - 🚀 Backend:     http://localhost:5000
     - 🗄️  Prisma Studio: http://localhost:5555
 
 Quality & Verification checks:
-  $ npm test          # Runs all Vitest test suites
-  $ npm run lint      # Runs ESLint across workspaces
-  $ npm run type-check # Runs TypeScript type checker
+  $ pnpm test           # Runs all Vitest test suites
+  $ pnpm run lint       # Runs OXLint (ESLint fallback) across workspaces
+  $ pnpm run type-check # Runs TypeScript type checker
 
 Note: Pre-commit hook is active. It will auto-format with Prettier, auto-fix
 linting, verify types, and run tests before any commit is finalized.

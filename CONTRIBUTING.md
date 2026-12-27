@@ -58,8 +58,8 @@ RoomMate/
 ### Prerequisites
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) (**v24** recommended — matches `.nvmrc`, minimum `>=22.12.0`)
-- [npm](https://www.npmjs.com/) (v10+)
+- [Node.js](https://nodejs.org/) (**v24** recommended — matches `.nvmrc`, minimum `>=22.13.0`)
+- [pnpm](https://pnpm.io/) (v11 — run `corepack enable pnpm` if using Node's built-in Corepack, or install standalone)
 - [Docker & Docker Desktop](https://www.docker.com/) (with Compose Watch for one-command hot-reload dev)
 
 ---
@@ -75,17 +75,21 @@ The fastest and most reproducible way to get the entire ecosystem running:
    cd RoomMate
    git remote add upstream https://github.com/souravseal99/RoomMate.git
 
+   # Enable pnpm (one-time if using Corepack) & install workspace dependencies
+   corepack enable pnpm
+   pnpm install
+
    # Automatic onboarding (configures .env files, git hooks & Prisma client)
-   npm run setup
+   pnpm run setup
    ```
 
 2. **Launch all services (Docker Compose Watch)**:
 
    ```bash
-   npm run dev
+   pnpm dev
    ```
 
-   Runs `docker compose up --watch`: source code changes hot-sync automatically, and changes to `package*.json` or `prisma/migrations/` trigger an incremental rebuild.
+   Runs `docker compose up --watch`: source code changes hot-sync automatically, and changes to `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, or `prisma/migrations/` trigger an incremental rebuild.
 
 3. **Access Local Developer Tools**:
 
@@ -95,24 +99,24 @@ The fastest and most reproducible way to get the entire ecosystem running:
    | **Backend API**              | `http://localhost:5000`                        | Express 5 API server                                      |
    | **Scalar API Docs** _(dev)_  | `http://localhost:5000/docs` (`/openapi.json`) | Interactive API explorer & test client (disabled in prod) |
    | **Dozzle Live Logs** _(dev)_ | `http://localhost:9999`                        | Real-time Docker log viewer UI (`server`, `redis`, `db`)  |
-   | **Prisma Studio**            | `npm run db:studio` (`http://localhost:5555`)  | Browse/inspect local PostgreSQL tables                    |
+   | **Prisma Studio**            | `pnpm run db:studio` (`http://localhost:5555`) | Browse/inspect local PostgreSQL tables                    |
    | **PostgreSQL Database**      | `localhost:5432`                               | Local database (data persists in Docker volume `pgdata`)  |
 
 ### Common Root Commands (No Need to `cd` Into Subfolders)
 
-| Command                     | Purpose                                                                             |
-| :-------------------------- | :---------------------------------------------------------------------------------- |
-| `npm run dev`               | Start full stack with Docker Compose Watch                                          |
-| `npm run dev:build`         | Rebuild Docker images without wiping database volumes                               |
-| `npm run db:migrate`        | Create & apply a new Prisma migration locally (`migrate dev`)                       |
-| `npm run db:migrate:status` | Read-only check showing applied vs pending migrations                               |
-| `npm run db:migrate:deploy` | Apply committed pending migrations only (safe for prod release step)                |
-| `npm run db:seed`           | Safe idempotent seed (`upsert`, **never wipes existing data**)                      |
-| `npm run db:flush:dev`      | Local-only destructive reset + re-seed (blocked on prod/remote hosts via allowlist) |
-| `npm run lint`              | Smart linter (**OXLint** default, ESLint fallback if unavailable)                   |
-| `npm run format:check`      | Prettier formatting check across repo                                               |
-| `npm run type-check`        | TypeScript check for both `roommate-app` and `roommate-server`                      |
-| `npm test`                  | Run Vitest test suite (`roommate-server`)                                           |
+| Command                      | Purpose                                                                             |
+| :--------------------------- | :---------------------------------------------------------------------------------- |
+| `pnpm dev`                   | Start full stack with Docker Compose Watch                                          |
+| `pnpm run dev:build`         | Rebuild Docker images without wiping database volumes                               |
+| `pnpm run db:migrate`        | Create & apply a new Prisma migration locally (`migrate dev`)                       |
+| `pnpm run db:migrate:status` | Read-only check showing applied vs pending migrations                               |
+| `pnpm run db:migrate:deploy` | Apply committed pending migrations only (safe for prod release step)                |
+| `pnpm run db:seed`           | Safe idempotent seed (`upsert`, **never wipes existing data**)                      |
+| `pnpm run db:flush:dev`      | Local-only destructive reset + re-seed (blocked on prod/remote hosts via allowlist) |
+| `pnpm run lint`              | Smart linter (**OXLint** default, ESLint fallback if unavailable)                   |
+| `pnpm run format:check`      | Prettier formatting check across repo                                               |
+| `pnpm run type-check`        | TypeScript check for both `roommate-app` and `roommate-server`                      |
+| `pnpm test`                  | Run Vitest test suite (`roommate-server`)                                           |
 
 ---
 
@@ -123,17 +127,16 @@ If you prefer running services directly on your host machine:
 #### 1. Setup Backend (`roommate-server`)
 
 ```bash
-cd roommate-server
-cp .env.example .env
+# Install all workspace dependencies once from repo root
+pnpm install
 
-# Edit .env with your local or cloud PostgreSQL DATABASE_URL:
+# Edit roommate-server/.env with your local or cloud PostgreSQL DATABASE_URL:
 # DATABASE_URL="postgresql://postgres:postgres@localhost:5432/roommate?schema=public"
 
-npm install
-npm run prisma:generate
-npm run db:migrate
-npm run db:seed
-npm run dev
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:seed
+pnpm run dev:server
 ```
 
 #### 2. Setup Frontend (`roommate-app`)
@@ -141,11 +144,8 @@ npm run dev
 In a separate terminal window:
 
 ```bash
-cd roommate-app
-cp .env.example .env
-
-npm install
-npm run dev
+cp roommate-app/.env.example roommate-app/.env
+pnpm run dev:app
 ```
 
 The web client will start at `http://localhost:5173`.
@@ -273,26 +273,25 @@ Open your PR against the **`develop`** branch (not `main`).
 Before committing code or opening a Pull Request, run the local verification checks from the repository root:
 
 ```bash
-# 1. Format code with Prettier (or check with npm run format:check)
-npm run format
+# 1. Format code with Prettier (or check with pnpm run format:check)
+pnpm run format
 
 # 2. Type checking (zero TypeScript errors allowed)
-npm run type-check
+pnpm run type-check
 
 # 3. Linting
-npm run lint
+pnpm run lint
 
 # 4. Unit and integration test suites
-npm run test
+pnpm test
 ```
 
 ### Running Targeted Backend Tests:
 
 ```bash
-cd roommate-server
-npm run test              # Run all tests once via Vitest
-npm run test:watch        # Interactive test watcher
-npm run test:coverage     # Generate code coverage report
+pnpm --filter roommate-server test              # Run all tests once via Vitest
+pnpm --filter roommate-server test:watch        # Interactive test watcher
+pnpm --filter roommate-server test:coverage     # Generate code coverage report
 ```
 
 ---
@@ -338,8 +337,8 @@ When submitting a Pull Request, please ensure:
 - [ ] PR title and commits follow the `<keyword>: (<branch-name>) <description>` standard.
 - [ ] Linked the relevant issue in the PR description (e.g., `Closes #42`).
 - [ ] Added before/after screenshots or GIFs for any UI changes.
-- [ ] Code formatted with Prettier (`npm run format:check` passes).
-- [ ] `npm run type-check`, `npm run lint`, and `npm run test` all pass with zero errors.
+- [ ] Code formatted with Prettier (`pnpm run format:check` passes).
+- [ ] `pnpm run type-check`, `pnpm run lint`, and `pnpm test` all pass with zero errors.
 - [ ] No hardcoded secret tokens, private keys, or credentials committed.
 - [ ] Code follows the 3-Tier backend layering and shadcn/ui frontend immutability rules.
 

@@ -30,7 +30,13 @@
       {
         "allowConstantExport": true
       }
-    ]
+    ],
+    "react/purity": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/static-components": "warn",
+    "react/use-memo": "warn",
+    "react/incompatible-library": "warn",
+    "no-unused-private-class-members": "warn"
   },
   "overrides": [
     {
