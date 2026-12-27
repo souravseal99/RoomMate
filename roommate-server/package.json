@@ -13,7 +13,7 @@
     "type-check": "tsc --noEmit -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.{ts,js,json}\"",
     "dev": "nodemon",
-    "dev:serve": "nodemon --legacy-watch --watch /app/src --ext ts,js,json --exec \"vite-node src/server.ts\"",
+    "dev:serve": "nodemon --legacy-watch --watch src --ext ts,js,json --exec \"vite-node src/server.ts\"",
     "db:migrate": "npx prisma migrate dev",
     "db:migrate:status": "npx prisma migrate status",
     "db:migrate:deploy": "npx prisma migrate deploy",
