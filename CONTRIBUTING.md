@@ -58,9 +58,9 @@ RoomMate/
 ### Prerequisites
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) (v20+ recommended)
+- [Node.js](https://nodejs.org/) (**v24** recommended — matches `.nvmrc`, minimum `>=22.12.0`)
 - [npm](https://www.npmjs.com/) (v10+)
-- [Docker & Docker Desktop](https://www.docker.com/) (recommended for containerized Postgres and one-command boot)
+- [Docker & Docker Desktop](https://www.docker.com/) (with Compose Watch for one-command hot-reload dev)
 
 ---
 
@@ -79,17 +79,40 @@ The fastest and most reproducible way to get the entire ecosystem running:
    npm run setup
    ```
 
-2. **Launch all services**:
+2. **Launch all services (Docker Compose Watch)**:
 
    ```bash
    npm run dev
    ```
 
-3. **Access Services**:
-   - **Frontend App**: `http://localhost:5173`
-   - **Backend API**: `http://localhost:5000`
-   - **Prisma Studio**: `http://localhost:5555`
-   - **PostgreSQL Database**: `localhost:5432`
+   Runs `docker compose up --watch`: source code changes hot-sync automatically, and changes to `package*.json` or `prisma/migrations/` trigger an incremental rebuild.
+
+3. **Access Local Developer Tools**:
+
+   | Tool                         | URL / Command                                  | Purpose                                                   |
+   | :--------------------------- | :--------------------------------------------- | :-------------------------------------------------------- |
+   | **Frontend App**             | `http://localhost:5173`                        | React + Vite client with HMR                              |
+   | **Backend API**              | `http://localhost:5000`                        | Express 5 API server                                      |
+   | **Scalar API Docs** _(dev)_  | `http://localhost:5000/docs` (`/openapi.json`) | Interactive API explorer & test client (disabled in prod) |
+   | **Dozzle Live Logs** _(dev)_ | `http://localhost:9999`                        | Real-time Docker log viewer UI (`server`, `redis`, `db`)  |
+   | **Prisma Studio**            | `npm run db:studio` (`http://localhost:5555`)  | Browse/inspect local PostgreSQL tables                    |
+   | **PostgreSQL Database**      | `localhost:5432`                               | Local database (data persists in Docker volume `pgdata`)  |
+
+### Common Root Commands (No Need to `cd` Into Subfolders)
+
+| Command                     | Purpose                                                                             |
+| :-------------------------- | :---------------------------------------------------------------------------------- |
+| `npm run dev`               | Start full stack with Docker Compose Watch                                          |
+| `npm run dev:build`         | Rebuild Docker images without wiping database volumes                               |
+| `npm run db:migrate`        | Create & apply a new Prisma migration locally (`migrate dev`)                       |
+| `npm run db:migrate:status` | Read-only check showing applied vs pending migrations                               |
+| `npm run db:migrate:deploy` | Apply committed pending migrations only (safe for prod release step)                |
+| `npm run db:seed`           | Safe idempotent seed (`upsert`, **never wipes existing data**)                      |
+| `npm run db:flush:dev`      | Local-only destructive reset + re-seed (blocked on prod/remote hosts via allowlist) |
+| `npm run lint`              | Smart linter (**OXLint** default, ESLint fallback if unavailable)                   |
+| `npm run format:check`      | Prettier formatting check across repo                                               |
+| `npm run type-check`        | TypeScript check for both `roommate-app` and `roommate-server`                      |
+| `npm test`                  | Run Vitest test suite (`roommate-server`)                                           |
 
 ---
 
@@ -143,8 +166,9 @@ Running `npm run db:seed` provisions realistic multi-tenant data with pre-calcul
 
 > [!NOTE]
 >
-> - Re-run the seeder safely without resetting IDs using: `npm run db:seed:idempotent`.
-> - During development, you can trigger a seed reload via HTTP: `POST http://localhost:5000/dev/seed`.
+> - `npm run db:seed` is **always safe (idempotent upsert)** and never wipes existing data.
+> - To reset and re-seed a **local** dev DB, use `npm run db:flush:dev` (strictly blocked outside local dev hosts).
+> - During development, `POST http://localhost:5000/dev/seed` is only mounted when `NODE_ENV=development` and `ENABLE_DEV_SEED=true`, and requires the `x-dev-seed-secret` header.
 
 ---
 
@@ -237,6 +261,10 @@ Open your PR against the **`develop`** branch (not `main`).
 5. **Validation & Errors**:
    - Use `express-validator` chains + `validationErrorHandler`.
    - Throw custom `ApiError` rather than raw untyped `Error`.
+6. **Structured Logging (Pino) & API Docs (Scalar)**:
+   - Use `logger` / `createModuleLogger("<domain>")` from `@common/utils/logger` (never `console.*` or `morgan`). Optional Axiom log export activates only when `AXIOM_TOKEN` and `AXIOM_DATASET` are set.
+   - Keep `roommate-server/src/docs/openapi.yaml` updated when adding or modifying routes (rendered at `http://localhost:5000/docs` in dev).
+   - **Dozzle Live Logs** _(dev)_ (`http://localhost:9999`) and **Scalar API Docs** _(dev)_ (`http://localhost:5000/docs`) only inspect your **local** environment and are disabled/not exposed in production. For shared staging or production log access (Axiom), reach out to `@souravseal99`.
 
 ---
 
