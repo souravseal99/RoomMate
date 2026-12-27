@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
+import type { JSX } from 'react';
 import useAuth from '@/hooks/useAuth';
-import { useEffect, type JSX } from 'react';
+import { AppBrandLoader } from '@/components/app/AppBrandLoader';
 
 export default function ProtectedRoute({
   children,
@@ -8,11 +9,8 @@ export default function ProtectedRoute({
   children: JSX.Element;
 }>) {
   const { ready, isAuthenticated } = useAuth();
-  useEffect(() => {
-    console.log('ProtectedRoute - ready:', ready, ' accessToken:', isAuthenticated);
-  }, [ready, isAuthenticated]);
 
-  if (!ready) return <div className="p-6">Loading…</div>;
+  if (!ready) return <AppBrandLoader />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }

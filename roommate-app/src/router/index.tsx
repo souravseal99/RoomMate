@@ -4,6 +4,8 @@ import UnauthenticatedLayout from '@/layouts/UnAuthenticatedLayout';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout';
 import ProtectedRoute from '@/components/routing/ProtectedRoute';
 import HouseholdGuard from '@/components/routing/HouseholdGuard';
+import { AppBrandLoader } from '@/components/app/AppBrandLoader';
+import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton';
 import { ExpenseProvider } from '@/contexts/ExpenseContext';
 import { InventoryProvider } from '@/contexts/InventoryContext';
 
@@ -20,17 +22,9 @@ const Profile = lazy(() => import('@/pages/profile/Profile'));
 const Settings = lazy(() => import('@/pages/settings/Settings'));
 const ErrorPage = lazy(() => import('@/pages/ErrorPage'));
 
-function RouteLoadingFallback() {
-  return (
-    <div className="flex min-h-[40vh] w-full items-center justify-center bg-background text-sm text-muted-foreground">
-      Loading...
-    </div>
-  );
-}
-
 function AppRouter() {
   return (
-    <Suspense fallback={<RouteLoadingFallback />}>
+    <Suspense fallback={<AppBrandLoader />}>
       <Routes>
         {/* Deep-link invite landing route */}
         <Route path="/join" element={<JoinRedirectPage />} />
@@ -67,7 +61,14 @@ function AppRouter() {
 
           {/* Feature routes protected by HouseholdGuard (Enforces active household) */}
           <Route element={<HouseholdGuard />}>
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route
+              path="/dashboard"
+              element={
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <Dashboard />
+                </Suspense>
+              }
+            />
             <Route path="/chores" element={<Chores />} />
             <Route
               path="/expenses"
