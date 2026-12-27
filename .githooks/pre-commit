@@ -30,13 +30,13 @@ else
   echo "🎨 [2/6] No formattable staged files. Skipping Prettier."
 fi
 
-# Step 2: ESLint code linting on staged JS/TS files only (auto-fix)
+# Step 2: Smart lint on staged JS/TS files only (OXLint default, ESLint fallback)
 LINT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -E '\.(ts|tsx|js|jsx|mjs)$' || true)
 if [ -n "$LINT_FILES" ]; then
-  echo "🧹 [3/6] Linting staged files with ESLint..."
-  printf '%s\n' "$LINT_FILES" | xargs npx eslint --fix
+  echo "🧹 [3/6] Linting staged files (OXLint default, ESLint fallback)..."
+  printf '%s\n' "$LINT_FILES" | xargs node scripts/lint-smart.mjs --fix --
 else
-  echo "🧹 [3/6] No lintable staged files. Skipping ESLint."
+  echo "🧹 [3/6] No lintable staged files. Skipping linter."
 fi
 
 # Step 3: Re-stage ONLY originally staged files (never unrelated unstaged files)

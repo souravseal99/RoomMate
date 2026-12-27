@@ -1,0 +1,62 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error", "info"]
+      }
+    ],
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-extraneous-class": "off",
+    "typescript/no-non-null-asserted-optional-chain": "warn",
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["roommate-server/**/*.{ts,js}", "scripts/**/*.{ts,js,mjs}"],
+      "rules": {
+        "no-console": [
+          "warn",
+          {
+            "allow": ["warn", "error", "info", "log"]
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/*.min.js",
+    "**/.turbo/**",
+    "**/*.config.js",
+    "**/generated/**",
+    "**/.ruflo/**",
+    "**/.claude/**",
+    "**/.planning/**",
+    "**/.agents/**"
+  ]
+}

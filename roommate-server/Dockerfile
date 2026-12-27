@@ -1,5 +1,5 @@
 # Use official Node.js image
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

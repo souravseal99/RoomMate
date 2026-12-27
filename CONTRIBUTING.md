@@ -43,10 +43,13 @@ RoomMate/
 ```
 
 > [!TIP]
-> For comprehensive architectural deep-dives, consult:
+> For comprehensive engineering standards and design checklists, consult:
 >
-> - Frontend: [.agents/skills/roommate-app-frontend-guidelines.md](.agents/skills/roommate-app-frontend-guidelines.md)
-> - Backend: [.agents/skills/roommate-server-backend-guidelines.md](.agents/skills/roommate-server-backend-guidelines.md)
+> - Master Rules: [AGENTS.md](AGENTS.md)
+> - LLD Playbook: [docs/engineering/lld-playbook.md](docs/engineering/lld-playbook.md)
+> - Guardrails: [docs/engineering/guardrails.md](docs/engineering/guardrails.md)
+> - Frontend: [docs/engineering/frontend-standards.md](docs/engineering/frontend-standards.md)
+> - Backend: [docs/engineering/backend-standards.md](docs/engineering/backend-standards.md)
 
 ---
 
