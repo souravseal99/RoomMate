@@ -38,10 +38,16 @@ Options:
 console.log('\n🏠 Welcome to RoomMate! Starting local workspace setup...\n');
 
 // 1. Verify Node.js runtime version
-const [major] = process.versions.node.split('.').map(Number);
-if (major < 22) {
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 13)) {
+  console.error(
+    `❌ Unsupported Node.js v${process.versions.node}. RoomMate requires Node.js >=22.13.0 (v24 recommended; see .nvmrc).\n` +
+      `   Run "nvm use" (or install Node 24) and try again.\n`
+  );
+  process.exit(1);
+} else if (major < 24) {
   console.warn(
-    `⚠️ Warning: Detected Node.js v${process.versions.node}. Node.js 24 is recommended (minimum >=22.13.0; see .nvmrc).\n`
+    `⚠️ Warning: Detected Node.js v${process.versions.node}. Node.js 24 is recommended (run "nvm use"; see .nvmrc).\n`
   );
 } else {
   console.log(`✅ [1/5] Node.js runtime: v${process.versions.node}`);

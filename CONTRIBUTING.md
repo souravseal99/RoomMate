@@ -75,6 +75,9 @@ The fastest and most reproducible way to get the entire ecosystem running:
    cd RoomMate
    git remote add upstream https://github.com/souravseal99/RoomMate.git
 
+   # Switch to the project Node.js version (reads .nvmrc -> v24)
+   nvm use
+
    # Enable pnpm (one-time if using Corepack) & install workspace dependencies
    corepack enable pnpm
    pnpm install
