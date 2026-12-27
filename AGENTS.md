@@ -68,6 +68,7 @@ Run the relevant checks from repo root before finishing:
 
 - `docs/engineering/lld-playbook.md` — OOP, SOLID, DRY, identifier naming, good vs bad examples, and LLD checklist.
 - `docs/engineering/testing-playbook.md` — Vitest 4, AAA pattern, typed mock factories, multi-tenant security coverage, and test checklist.
+- `docs/engineering/auth-and-rate-limiting.md` — Concise login/session flow, security design, and Redis rate-limiter architecture.
 - `docs/engineering/frontend-standards.md` — Distilled frontend, Tailwind v4 theming, state, forms, and security standards.
 - `docs/engineering/backend-standards.md` — Distilled backend layering, auth/CSRF, Prisma, validation, and testing standards.
 - `roommate-server/src/docs/openapi.yaml` — Centralized OpenAPI 3.1 API docs (served by Scalar at `/docs` in dev; keep updated when routes change).
