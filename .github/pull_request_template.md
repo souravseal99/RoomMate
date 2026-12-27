@@ -33,7 +33,7 @@ Closes #<!-- Link issue, e.g. Closes #42 -->
 
 - [ ] Code follows OOP, SOLID (single responsibility), and DRY (reused existing helpers/components)
 - [ ] Identifier names are clear and follow project naming conventions
-- [ ] **Backend (if changed):** Strict `Routes -> Controller -> Service -> Repo` layering, no Prisma in controllers, `authorizeHousehold` on household routes
+- [ ] **Backend (if changed):** Strict `Routes -> Controller -> Service -> Repo` layering, no Prisma in controllers, `authorizeHousehold` on household routes, `openapi.yaml` updated
 - [ ] **Frontend (if changed):** Tailwind CSS only with semantic theme tokens (no custom CSS, no raw hex colors), `src/components/ui/` untouched, `index.html` untouched unless required
 
 ---

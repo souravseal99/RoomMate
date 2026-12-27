@@ -1,0 +1,718 @@
+openapi: 3.1.0
+info:
+  title: RoomMate API
+  version: 2.0.0
+  description: Minimal interactive API reference for RoomMate (dev-only).
+servers:
+  - url: http://localhost:5000
+    description: Local dev server
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    HouseholdId:
+      name: householdId
+      in: path
+      required: true
+      schema:
+        type: string
+    SessionHeader:
+      name: X-Session-Id
+      in: header
+      schema:
+        type: string
+    CsrfHeader:
+      name: X-CSRF-Token
+      in: header
+      schema:
+        type: string
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness check (zero DB I/O).
+      security: []
+      responses:
+        '200': { description: Healthy }
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness check (pings PostgreSQL).
+      security: []
+      responses:
+        '200': { description: Ready }
+
+  /auth/csrf-token:
+    get:
+      tags: [Auth]
+      summary: Fetch CSRF token before mutations.
+      security: []
+      responses:
+        '200': { description: CSRF token issued }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '201': { description: Created }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                rememberMe: { type: boolean }
+      responses:
+        '200': { description: Logged in }
+  /auth/refresh:
+    get:
+      tags: [Auth]
+      summary: Rotate refresh cookie and issue new access token.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+      responses:
+        '200': { description: Refreshed }
+  /auth/logout:
+    get:
+      tags: [Auth]
+      summary: Clear current session and refresh cookie.
+      security: []
+      responses:
+        '200': { description: Logged out }
+  /auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change the current user's password.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        '200': { description: Updated }
+  /auth/sessions:
+    get:
+      tags: [Auth]
+      summary: List active login sessions for the current user.
+      responses:
+        '200': { description: Active sessions }
+  /auth/sessions/other:
+    delete:
+      tags: [Auth]
+      summary: Revoke all sessions except the current one.
+      responses:
+        '200': { description: Revoked }
+  /auth/sessions/{sessionId}:
+    delete:
+      tags: [Auth]
+      summary: Revoke a specific login session.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Revoked }
+
+  /user/profile:
+    get:
+      tags: [Users]
+      summary: Get current user's profile.
+      responses:
+        '200': { description: User profile }
+    patch:
+      tags: [Users]
+      summary: Update current user's profile.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        '200': { description: Updated }
+  /user/account:
+    delete:
+      tags: [Users]
+      summary: Delete current user's account.
+      responses:
+        '200': { description: Deleted }
+  /user/preferences:
+    get:
+      tags: [Users]
+      summary: Get current user's UI/app preferences.
+      responses:
+        '200': { description: Preferences }
+    patch:
+      tags: [Users]
+      summary: Update current user's UI/app preferences.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Updated }
+
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Fetch overview stats for the active household.
+      parameters:
+        - name: householdId
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Stats }
+
+  /household/create:
+    post:
+      tags: [Households]
+      summary: Create a new household (creator becomes ADMIN).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '201': { description: Created }
+  /household/join/{inviteCode}:
+    post:
+      tags: [Households]
+      summary: Join a household using an invite code.
+      parameters:
+        - name: inviteCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Joined }
+  /household/{householdId}/rotate-invite-code:
+    post:
+      tags: [Households]
+      summary: Rotate household invite code (admin only).
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Rotated }
+  /household/all:
+    get:
+      tags: [Households]
+      summary: List households the current user belongs to.
+      responses:
+        '200': { description: Households }
+  /household/update:
+    post:
+      tags: [Households]
+      summary: Update household name or settings (admin only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [householdId]
+              properties:
+                householdId: { type: string }
+                name: { type: string }
+      responses:
+        '200': { description: Updated }
+  /household/delete:
+    post:
+      tags: [Households]
+      summary: Delete a household and its records (admin only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [householdId]
+              properties:
+                householdId: { type: string }
+      responses:
+        '200': { description: Deleted }
+  /household/{householdId}/kitchen-table:
+    get:
+      tags: [Households]
+      summary: Get kitchen table notices and Q&A.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Kitchen table data }
+  /household/{householdId}/kitchen-table/broadcast:
+    post:
+      tags: [Households]
+      summary: Post a kitchen table broadcast message.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201': { description: Broadcast posted }
+  /household/{householdId}/kitchen-table/rsvp:
+    post:
+      tags: [Households]
+      summary: Toggle RSVP on a kitchen table notice.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Updated }
+  /household/{householdId}/kitchen-table/notice/ack:
+    post:
+      tags: [Households]
+      summary: Acknowledge a kitchen table notice.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Acknowledged }
+  /household/{householdId}/kitchen-table/qna/reply:
+    post:
+      tags: [Households]
+      summary: Reply to a kitchen table Q&A item.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201': { description: Reply posted }
+  /household/{householdId}/activities:
+    get:
+      tags: [Activities]
+      summary: List recent activity feed for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Activity feed }
+  /household/{householdId}/activities/{activityId}/react:
+    post:
+      tags: [Activities]
+      summary: Toggle reaction on an activity item.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+        - name: activityId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emoji: { type: string }
+      responses:
+        '200': { description: Updated }
+  /household/export/{householdId}:
+    get:
+      tags: [Households]
+      summary: Export household ledger summary.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Ledger export }
+
+  /household-member/create:
+    post:
+      tags: [Household Members]
+      summary: Add a member to a household.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201': { description: Added }
+  /household-member/suggested:
+    get:
+      tags: [Household Members]
+      summary: Get suggested household members.
+      responses:
+        '200': { description: Suggestions }
+  /household-member/all/{householdId}:
+    get:
+      tags: [Household Members]
+      summary: List all members of a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Member list }
+  /household-member/leave/{householdId}:
+    post:
+      tags: [Household Members]
+      summary: Leave a household as the current user.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Left household }
+
+  /expense/add:
+    post:
+      tags: [Expenses]
+      summary: Log a new expense paid by the current user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [householdId, amount, description]
+              properties:
+                householdId: { type: string }
+                amount: { type: number }
+                description: { type: string }
+                sharedWith:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201': { description: Created }
+  /expense/for/{householdId}:
+    get:
+      tags: [Expenses]
+      summary: List expenses for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Expenses }
+  /expense/{expenseId}:
+    delete:
+      tags: [Expenses]
+      summary: Delete an expense owned by the current user.
+      parameters:
+        - name: expenseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted }
+  /expense/for/{householdId}/balances:
+    get:
+      tags: [Expenses]
+      summary: Get net member balances for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Balances }
+  /expense/settlement:
+    post:
+      tags: [Expenses]
+      summary: Record a settlement paid by the current user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [householdId, toUserId, amount]
+              properties:
+                householdId: { type: string }
+                toUserId: { type: string }
+                amount: { type: number }
+      responses:
+        '201': { description: Recorded }
+  /expense/settlement/for/{householdId}:
+    get:
+      tags: [Expenses]
+      summary: List settlements for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Settlements }
+
+  /payment-directory/{householdId}:
+    get:
+      tags: [Payments]
+      summary: List confirmed UPI payment handles (plus own draft).
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Handles }
+  /payment-directory/{householdId}/me:
+    put:
+      tags: [Payments]
+      summary: Save or update current user's UPI handle.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upiId, version]
+              properties:
+                upiId: { type: string }
+                version: { type: [string, 'null'] }
+      responses:
+        '200': { description: Saved }
+    delete:
+      tags: [Payments]
+      summary: Remove current user's UPI handle.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Removed }
+  /payment-directory/{householdId}/me/confirm:
+    post:
+      tags: [Payments]
+      summary: Confirm current user's UPI handle for members.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Confirmed }
+
+  /chore/add:
+    post:
+      tags: [Chores]
+      summary: Create a chore in a household.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                householdId: { type: string }
+                description: { type: string }
+                frequency: { type: string }
+                assignedToId: { type: string }
+      responses:
+        '201': { description: Created }
+  /chore/update/{choreId}:
+    post:
+      tags: [Chores]
+      summary: Mark a chore complete or update status.
+      parameters:
+        - name: choreId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Updated }
+  /chore/household/{householdId}:
+    get:
+      tags: [Chores]
+      summary: List chores for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Chores }
+  /chore/household/{householdId}/punchcard:
+    get:
+      tags: [Chores]
+      summary: Get chore completion punchcard metrics.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Metrics }
+  /chore/{choreId}/nudge:
+    post:
+      tags: [Chores]
+      summary: Send a reminder nudge for a chore.
+      parameters:
+        - name: choreId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Nudge sent }
+  /chore/{choreId}:
+    delete:
+      tags: [Chores]
+      summary: Delete a chore.
+      parameters:
+        - name: choreId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted }
+
+  /inventory/{householdId}:
+    get:
+      tags: [Inventory]
+      summary: List inventory items for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Inventory items }
+  /inventory/add:
+    post:
+      tags: [Inventory]
+      summary: Add a new inventory item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                householdId: { type: string }
+                name: { type: string }
+                quantity: { type: number }
+                lowThreshold: { type: number }
+      responses:
+        '201': { description: Created }
+  /inventory/{itemId}:
+    patch:
+      tags: [Inventory]
+      summary: Update an inventory item's quantity or details.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Inventory]
+      summary: Delete an inventory item.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted }
+
+  /shopping-cart/{householdId}:
+    get:
+      tags: [Shopping Cart]
+      summary: List shopping cart items for a household.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Cart items }
+  /shopping-cart/add:
+    post:
+      tags: [Shopping Cart]
+      summary: Add an item to the shopping cart.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                householdId: { type: string }
+                itemName: { type: string }
+                quantity: { type: number }
+      responses:
+        '201': { description: Added }
+  /shopping-cart/add-low-stock/{householdId}:
+    post:
+      tags: [Shopping Cart]
+      summary: Add low-stock inventory items to cart.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Added }
+  /shopping-cart/checkout/{householdId}:
+    post:
+      tags: [Shopping Cart]
+      summary: Checkout cart items into inventory/expense.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Checked out }
+  /shopping-cart/{cartItemId}:
+    patch:
+      tags: [Shopping Cart]
+      summary: Update a shopping cart item.
+      parameters:
+        - name: cartItemId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Shopping Cart]
+      summary: Delete a shopping cart item.
+      parameters:
+        - name: cartItemId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted }
+
+  /events/token/{householdId}:
+    get:
+      tags: [Events]
+      summary: Issue short-lived SSE stream token.
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+      responses:
+        '200': { description: Stream token }
+  /events/stream/{householdId}:
+    get:
+      tags: [Events]
+      summary: Open Server-Sent Events stream for live updates.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/HouseholdId'
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: SSE stream }

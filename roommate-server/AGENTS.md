@@ -27,3 +27,4 @@ Strictly follow `Routes -> Controller -> Service -> Repository`:
 - Throw `ApiError` (not generic `Error`) for handled error cases.
 - Use `StatusCodes` from `http-status-codes` instead of magic numbers.
 - Add or update Vitest unit tests under `src/__tests__/` for business logic, error paths, and financial invariants.
+- **API docs**: Update `src/docs/openapi.yaml` (served via Scalar at `/docs` in dev) whenever you add, modify, or remove an endpoint. Keep entries compact (method, URL, auth/headers, request body, 1-line summary).

@@ -20,3 +20,4 @@ These rules supplement the root `AGENTS.md`. Full reference: `../docs/engineerin
 - **Auth**: Keep access tokens in memory (`src/lib/TokenStore.ts`) and rely on the shared Axios client for silent 401 refresh and `X-Session-Id`.
 - **Components**: Use named exports, type `children` as `Readonly<{ children: ReactNode }>`, keep pages lean by splitting cards, drawers, modals, skeletons, and empty states into `src/components/<domain>/`.
 - **Mobile safety**: Main scrollable content must keep bottom clearance (`pb-24 md:pb-6`) for the mobile bottom nav bar.
+- **API contract**: Check `../roommate-server/src/docs/openapi.yaml` (or `/docs` in dev) before wiring or updating API calls.
