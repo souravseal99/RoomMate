@@ -1,10 +1,18 @@
 import { ApiResponse } from "@common/utils/ApiResponse";
-import { Role } from "@generated/prisma";
+import { ActivityType, Role } from "@generated/prisma";
 import { HouseholdMemberDto } from "@common/dtos/HouseholdMemberDto";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import { HouseholdRepository } from "@src/households/household.repo";
 import { StatusCodes } from "http-status-codes";
-import prisma from "@src/common/utils/prisma";
+import { ChoreRepo } from "@src/chore/chore.repo";
+import {
+  ChoreAssignment,
+  distributeChores,
+} from "@src/chore/choreDistribution";
+import { ActivityService } from "@src/activities/activity.service";
+import { householdEventHub } from "@src/events/householdEventHub";
+import { ExpenseService } from "@src/expenses/expense.service";
+import { BalanceMember } from "@src/expenses/memberBalances";
 
 export class HouseholdMemberService {
   static async create(userId: string, householdId?: string, role?: Role) {
@@ -96,37 +104,126 @@ export class HouseholdMemberService {
       );
     }
 
-    // If user is ADMIN, handle admin transfer or deletion
-    if (membership.role === Role.ADMIN) {
-      const otherMembers =
-        await HouseholdMemberRepo.getByHouseholdId(householdId);
+    const members = await HouseholdMemberRepo.getByHouseholdId(householdId);
+    const remainingMembers = members.filter((m) => m.userId !== userId);
 
-      if (otherMembers.length === 1) {
-        // Only this admin remains - delete the household
-        await HouseholdRepository.delete(householdId);
-        return ApiResponse.success(
-          null,
-          "Left household successfully. Household deleted as you were the sole member.",
-        );
-      } else {
-        // Transfer admin to the next member
-        const nextMember = otherMembers.find((m) => m.userId !== userId);
-        if (nextMember) {
-          await prisma.householdMember.update({
-            where: {
-              userId_householdId: {
-                userId: nextMember.userId,
-                householdId,
-              },
-            },
-            data: { role: Role.ADMIN },
-          });
-        }
-      }
+    if (remainingMembers.length === 0) {
+      await HouseholdRepository.delete(householdId);
+      return ApiResponse.success(
+        null,
+        "Left household successfully. Household deleted as you were the sole member.",
+      );
     }
 
-    // Leave the household
-    await HouseholdMemberRepo.leave(userId, householdId);
+    const blockedReason = await this.getUnsettledReason(
+      userId,
+      householdId,
+      members,
+    );
+    if (blockedReason) {
+      return ApiResponse.error(blockedReason, StatusCodes.CONFLICT);
+    }
+
+    const pendingChores = await ChoreRepo.getPendingByHousehold(householdId);
+
+    const choreAssignments = distributeChores(
+      userId,
+      remainingMembers.map((m) => m.userId),
+      pendingChores,
+    );
+
+    const removedMember = await HouseholdMemberRepo.leave(userId, householdId, {
+      newAdminId:
+        membership.role === Role.ADMIN ? remainingMembers[0].userId : undefined,
+      choreAssignments,
+    });
+
+    if (!removedMember) {
+      return ApiResponse.error(
+        "Household members changed while you were leaving. Please try again.",
+        StatusCodes.CONFLICT,
+      );
+    }
+
+    if (choreAssignments.length > 0) {
+      await this.announceChoreHandover(
+        userId,
+        householdId,
+        choreAssignments,
+        new Map(members.map((m) => [m.userId, m.user.name])),
+        new Map(pendingChores.map((c) => [c.choreId, c.description])),
+      );
+    }
+
     return ApiResponse.success(null, "Left household successfully");
+  }
+
+  /** Tells the remaining members which chores they have taken over. */
+  private static async announceChoreHandover(
+    userId: string,
+    householdId: string,
+    choreAssignments: ChoreAssignment[],
+    memberNames: Map<string, string>,
+    choreDescriptions: Map<string, string>,
+  ) {
+    const count = choreAssignments.length;
+
+    await ActivityService.logActivity({
+      householdId,
+      userId,
+      type: ActivityType.CHORE_REASSIGNED,
+      title: `left and handed over ${count} ${count === 1 ? "chore" : "chores"}`,
+      description: choreAssignments
+        .map(
+          ({ choreId, assignedToId }) =>
+            `${choreDescriptions.get(choreId)} → ${memberNames.get(assignedToId)}`,
+        )
+        .join(", "),
+      metadata: {
+        assignments: choreAssignments.map(({ choreId, assignedToId }) => ({
+          choreId,
+          assignedToId,
+        })),
+      },
+    });
+
+    householdEventHub.publish({
+      householdId,
+      action: "CHORE_UPDATED",
+      payload: { actorId: userId, count },
+    });
+  }
+
+  /**
+   * Explains why unsettled money blocks a member from leaving, or returns null.
+   *
+   * Checks outstanding payments rather than a non-zero balance, because rounding
+   * can leave a few cents on a balance that nobody is able to settle.
+   */
+  private static async getUnsettledReason(
+    userId: string,
+    householdId: string,
+    members: BalanceMember[],
+  ): Promise<string | null> {
+    const outstanding = await ExpenseService.getOutstandingSettlements(
+      householdId,
+      members,
+    );
+    const total = (key: "fromUserId" | "toUserId") =>
+      outstanding
+        .filter((s) => s[key] === userId)
+        .reduce((sum, s) => sum + s.amount, 0);
+
+    const owes = total("fromUserId");
+    if (owes > 0) {
+      return `Cannot leave household: you have an unsettled debt of $${owes.toFixed(2)}. Please settle up with your flatmates before departing.`;
+    }
+
+    const owed = total("toUserId");
+    if (owed > 0) {
+      return `Cannot leave household: your flatmates still owe you $${owed.toFixed(2)}. Please settle up with them before departing.`;
+    }
+
+    return null;
   }
 }

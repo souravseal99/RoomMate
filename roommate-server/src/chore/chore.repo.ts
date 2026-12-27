@@ -52,6 +52,13 @@ export class ChoreRepo {
     });
   }
 
+  static async getPendingByHousehold(householdId: string) {
+    return await prisma.chore.findMany({
+      where: { householdId, completed: false },
+      orderBy: { nextDue: "asc" },
+    });
+  }
+
   static async delete(choreId: string) {
     return await prisma.chore.delete({
       where: { choreId },

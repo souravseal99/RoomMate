@@ -9,8 +9,11 @@ import { SettlementRepo } from "@src/expenses/settlement.repo";
 import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
 import calculateBalance, {
   calculateSettlements,
-  BalanceEntry,
 } from "@src/expenses/calculateBalance";
+import {
+  BalanceMember,
+  calculateMemberBalances,
+} from "@src/expenses/memberBalances";
 import { HouseholdRepository } from "@src/households/household.repo";
 import { ActivityService } from "@src/activities/activity.service";
 import { ActivityType } from "@generated/prisma";
@@ -158,6 +161,28 @@ export class ExpenseService {
     );
   }
 
+  /**
+   * Payments still needed to settle up the given members, after recorded
+   * settlements. This is the same list `getBalances` shows to users.
+   */
+  static async getOutstandingSettlements(
+    householdId: string,
+    members: BalanceMember[],
+  ) {
+    const [expenses, settlements] = await Promise.all([
+      ExpenseRepo.getExpensesWithSplits(householdId),
+      SettlementRepo.getByHouseholdId(householdId),
+    ]);
+
+    return calculateSettlements(
+      calculateMemberBalances(
+        members,
+        expenses as unknown as ExpenseDto[],
+        settlements,
+      ),
+    );
+  }
+
   static async getBalances(householdId: string) {
     const expenses = await ExpenseRepo.getExpensesWithSplits(householdId);
 
@@ -165,8 +190,6 @@ export class ExpenseService {
       return ApiResponse.error(
         `Unable to fetch expenses for the household: ${householdId}`,
       );
-
-    const balances = calculateBalance(expenses as unknown as ExpenseDto[]);
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -231,58 +254,19 @@ export class ExpenseService {
     // If no household members found, return the calculated balances
     if (!householdMembers || householdMembers.length === 0) {
       return ApiResponse.success({
-        balances: balances,
+        balances: calculateBalance(expenses as unknown as ExpenseDto[]),
         settlements: [],
         recentBills,
         budget,
       });
     }
 
-    // Create a map of existing balances
-    const balanceMap = new Map(balances.map((b) => [b.userId, b]));
-
-    // Build complete balance list including $0 members
-    let allBalances: BalanceEntry[] = householdMembers.map((member) => {
-      const existing = balanceMap.get(member.userId);
-      return {
-        userId: member.userId,
-        name: member.user.name,
-        balance: existing?.balance ?? 0,
-      };
-    });
-
-    // Get settlements and subtract them from balances
-    if (settlements && settlements.length > 0) {
-      // Create a mutable copy of balances
-      const balanceAdjustmentMap = new Map<string, number>();
-
-      // Calculate settlement adjustments
-      settlements.forEach((settlement) => {
-        // fromUser paid, so their balance increases (less negative/more positive)
-        const currentFrom =
-          balanceAdjustmentMap.get(settlement.fromUserId) ?? 0;
-        balanceAdjustmentMap.set(
-          settlement.fromUserId,
-          currentFrom + settlement.amount,
-        );
-
-        // toUser received, so their balance decreases (more negative/less positive)
-        const currentTo = balanceAdjustmentMap.get(settlement.toUserId) ?? 0;
-        balanceAdjustmentMap.set(
-          settlement.toUserId,
-          currentTo - settlement.amount,
-        );
-      });
-
-      // Apply adjustments to balances
-      allBalances = allBalances.map((entry) => {
-        const adjustment = balanceAdjustmentMap.get(entry.userId) ?? 0;
-        return {
-          ...entry,
-          balance: Math.round((entry.balance + adjustment) * 100) / 100,
-        };
-      });
-    }
+    // Complete balance list (including $0 members), net of settlements
+    const allBalances = calculateMemberBalances(
+      householdMembers,
+      expenses as unknown as ExpenseDto[],
+      settlements ?? [],
+    );
 
     // Recalculate settlements from the adjusted balances
     const adjustedSettlements = calculateSettlements(allBalances);

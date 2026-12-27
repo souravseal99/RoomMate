@@ -187,6 +187,7 @@ model Settlement {
 enum ActivityType {
   EXPENSE
   CHORE_COMPLETED
+  CHORE_REASSIGNED
   SETTLEMENT
   NUDGE
 }

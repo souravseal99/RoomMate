@@ -1,5 +1,6 @@
 import { Role } from "@generated/prisma";
 import prisma from "@src/common/utils/prisma";
+import { ChoreAssignment } from "@src/chore/choreDistribution";
 
 export class HouseholdMemberRepo {
   static async create(householdMemberBody: any) {
@@ -113,18 +114,40 @@ export class HouseholdMemberRepo {
     return result.sort(() => 0.5 - Math.random());
   }
 
-  static async leave(userId: string, householdId: string) {
+  /**
+   * Removes a member, handing over their chores (and admin role, if any) in the
+   * same transaction. Returns null if the household's members changed meanwhile.
+   */
+  static async leave(
+    userId: string,
+    householdId: string,
+    handover: { newAdminId?: string; choreAssignments: ChoreAssignment[] },
+  ) {
     try {
-      return await prisma.householdMember.delete({
-        where: {
-          userId_householdId: {
-            userId,
-            householdId,
-          },
-        },
+      return await prisma.$transaction(async (tx) => {
+        for (const { choreId, assignedToId } of handover.choreAssignments) {
+          // Skip chores that were completed or reassigned in the meantime
+          await tx.chore.updateMany({
+            where: { choreId, assignedToId: userId, completed: false },
+            data: { assignedToId },
+          });
+        }
+
+        if (handover.newAdminId) {
+          await tx.householdMember.update({
+            where: {
+              userId_householdId: { userId: handover.newAdminId, householdId },
+            },
+            data: { role: Role.ADMIN },
+          });
+        }
+
+        return await tx.householdMember.delete({
+          where: { userId_householdId: { userId, householdId } },
+        });
       });
     } catch (error: any) {
-      // P2025: Record to delete does not exist
+      // P2025: Record to update or delete does not exist
       if (error.code === "P2025") {
         return null;
       }

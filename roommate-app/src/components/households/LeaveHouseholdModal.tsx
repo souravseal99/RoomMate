@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { AlertTriangle, Loader2, LogOut, DollarSign, CheckSquare, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useLeaveHouseholdMutation } from '@/hooks/queries/useHouseholdQueries';
+import DeleteHouseholdModal from '@/components/households/DeleteHouseholdModal';
+import {
+  useHouseholdMembersQuery,
+  useLeaveHouseholdMutation,
+} from '@/hooks/queries/useHouseholdQueries';
 import { useExpenseBalancesQuery } from '@/hooks/queries/useExpenseQueries';
 import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
 import useAuth from '@/hooks/useAuth';
@@ -28,23 +31,31 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
   const navigate = useNavigate();
   const { toast } = useToast();
   const leaveMutation = useLeaveHouseholdMutation();
-  const [acknowledged, setAcknowledged] = useState(false);
 
   // Pre-departure audit
   const { userId: authUserId } = useAuth();
   const currentUserId = authUserId || getCurrentUserId();
   const { data: balancesData } = useExpenseBalancesQuery(household.householdId);
+  const { data: members = [] } = useHouseholdMembersQuery(household.householdId);
   const { data: chores = [] } = useHouseholdChoresQuery(household.householdId);
 
-  const userBalance = balancesData?.balances?.find((b) => b.userId === currentUserId)?.balance ?? 0;
-  const userOwesMoney = userBalance < -0.01;
-  const userIsOwedMoney = userBalance > 0.01;
+  // Same rule as the server: outstanding payments block leaving, leftover cents do not
+  const outstanding = balancesData?.settlements ?? [];
+  const amountOwed = outstanding
+    .filter((s) => s.fromUserId === currentUserId)
+    .reduce((sum, s) => sum + s.amount, 0);
+  const amountDue = outstanding
+    .filter((s) => s.toUserId === currentUserId)
+    .reduce((sum, s) => sum + s.amount, 0);
+  const userOwesMoney = amountOwed > 0;
+  const userIsOwedMoney = amountDue > 0;
+  const hasUnsettledMoney = userOwesMoney || userIsOwedMoney;
 
   const assignedChores = chores.filter(
     (c) => !(c.completed || (c as any).isCompleted) && c.assignedToId === currentUserId
   );
   const hasPendingChores = assignedChores.length > 0;
-  const hasAuditFlags = userOwesMoney || userIsOwedMoney || hasPendingChores;
+  const hasAuditFlags = hasUnsettledMoney || hasPendingChores;
 
   const handleLeave = async () => {
     try {
@@ -72,6 +83,11 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
     onOpenChange(false);
     navigate('/chores');
   };
+
+  const isSoleMember = members.length === 1 && members[0].userId === currentUserId;
+  if (isSoleMember) {
+    return <DeleteHouseholdModal household={household} open={open} onOpenChange={onOpenChange} />;
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -104,7 +120,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     <span>
                       You owe{' '}
                       <strong className="font-mono tabular-nums text-destructive">
-                        ${Math.abs(userBalance).toFixed(2)}
+                        ${amountOwed.toFixed(2)}
                       </strong>{' '}
                       to flatmates
                     </span>
@@ -128,7 +144,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     <span>
                       Flatmates owe you{' '}
                       <strong className="font-mono tabular-nums text-emerald-600">
-                        ${userBalance.toFixed(2)}
+                        ${amountDue.toFixed(2)}
                       </strong>
                     </span>
                   </div>
@@ -151,7 +167,8 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     <CheckSquare className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>
                       <strong className="font-mono tabular-nums">{assignedChores.length}</strong>{' '}
-                      active chore{assignedChores.length > 1 ? 's' : ''} assigned to you
+                      active chore{assignedChores.length > 1 ? 's' : ''} will be shared among your
+                      flatmates
                     </span>
                   </div>
                   <Button
@@ -166,16 +183,11 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                 </div>
               )}
 
-              {/* Acknowledgment Checkbox */}
-              <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                />
-                <span>I understand my pending obligations will remain in this space.</span>
-              </label>
+              {hasUnsettledMoney && (
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Settle all payments before leaving this space.
+                </p>
+              )}
             </div>
           )}
 
@@ -206,7 +218,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
             type="button"
             variant="destructive"
             onClick={handleLeave}
-            disabled={leaveMutation.isPending || (hasAuditFlags && !acknowledged)}
+            disabled={leaveMutation.isPending || hasUnsettledMoney}
             className="min-h-[44px] bg-destructive hover:opacity-90 text-white font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50 rounded-xl"
           >
             {leaveMutation.isPending ? (

@@ -5,6 +5,7 @@ import { Role } from "@generated/prisma";
 
 vi.mock("@src/common/utils/prisma", () => ({
   default: {
+    $transaction: vi.fn(),
     householdMember: {
       create: vi.fn(),
       findUnique: vi.fn(),
@@ -182,6 +183,58 @@ describe("HouseholdMemberRepo", () => {
 
       expect(result).toEqual([]);
       expect(result).toHaveLength(0);
+    });
+  });
+
+  describe("leave", () => {
+    const tx = {
+      chore: { updateMany: vi.fn() },
+      householdMember: { update: vi.fn(), delete: vi.fn() },
+    };
+
+    beforeEach(() => {
+      vi.mocked(prisma.$transaction).mockImplementation((run: any) => run(tx));
+    });
+
+    it("should hand over chores and admin role before removing the member", async () => {
+      tx.householdMember.delete.mockResolvedValue({ userId: "bob" });
+
+      const result = await HouseholdMemberRepo.leave("bob", "h1", {
+        newAdminId: "alice",
+        choreAssignments: [{ choreId: "c1", assignedToId: "alice" }],
+      });
+
+      expect(tx.chore.updateMany).toHaveBeenCalledWith({
+        where: { choreId: "c1", assignedToId: "bob", completed: false },
+        data: { assignedToId: "alice" },
+      });
+      expect(tx.householdMember.update).toHaveBeenCalledWith({
+        where: { userId_householdId: { userId: "alice", householdId: "h1" } },
+        data: { role: Role.ADMIN },
+      });
+      expect(tx.householdMember.delete).toHaveBeenCalledWith({
+        where: { userId_householdId: { userId: "bob", householdId: "h1" } },
+      });
+      expect(result).toEqual({ userId: "bob" });
+    });
+
+    it("should return null when a member record no longer exists", async () => {
+      tx.householdMember.delete.mockRejectedValue({ code: "P2025" });
+
+      const result = await HouseholdMemberRepo.leave("bob", "h1", {
+        choreAssignments: [],
+      });
+
+      expect(tx.householdMember.update).not.toHaveBeenCalled();
+      expect(result).toBeNull();
+    });
+
+    it("should rethrow unexpected errors", async () => {
+      tx.householdMember.delete.mockRejectedValue(new Error("db down"));
+
+      await expect(
+        HouseholdMemberRepo.leave("bob", "h1", { choreAssignments: [] }),
+      ).rejects.toThrow("db down");
     });
   });
 });
