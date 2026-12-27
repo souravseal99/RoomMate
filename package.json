@@ -28,6 +28,12 @@
     "dev:build": "docker compose down && docker compose up --build",
     "dev:app": "npm run dev --workspace=roommate-app",
     "dev:server": "npm run dev --workspace=roommate-server",
+    "preview": "npm run preview --workspace=roommate-app",
+    "db:migrate": "npm run db:migrate --workspace=roommate-server",
+    "db:migrate:status": "npm run db:migrate:status --workspace=roommate-server",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=roommate-server",
+    "db:generate": "npm run prisma:generate --workspace=roommate-server",
+    "db:format": "npm run prisma:format --workspace=roommate-server",
     "db:seed": "npm run db:seed --workspace=roommate-server",
     "db:seed:idempotent": "npm run db:seed:idempotent --workspace=roommate-server",
     "db:flush:dev": "npm run db:flush:dev --workspace=roommate-server",
@@ -47,6 +53,9 @@
     "build:app": "npm run build --workspace=roommate-app",
     "build:server": "npm run build --workspace=roommate-server",
     "test": "npm test --workspace=roommate-server",
+    "test:watch": "npm run test:watch --workspace=roommate-server",
+    "test:coverage": "npm run test:coverage --workspace=roommate-server",
+    "test:ui": "npm run test:ui --workspace=roommate-server",
     "prepare": "git config core.hooksPath .githooks || true"
   }
 }

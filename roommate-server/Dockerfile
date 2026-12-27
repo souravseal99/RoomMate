@@ -22,4 +22,4 @@ COPY . .
 RUN chown -R node:node /app
 USER node
 EXPOSE 5000
-CMD ["sh", "-c", "npx prisma db push && if [ \"$SEED_ON_BOOT\" = \"true\" ]; then npm run db:seed:idempotent; fi && npx vite-node src/server.ts"]
+CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_ON_BOOT\" = \"true\" ]; then npm run db:seed:idempotent; fi && npx vite-node src/server.ts"]
