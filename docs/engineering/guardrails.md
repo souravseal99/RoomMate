@@ -45,3 +45,13 @@ These guardrails protect RoomMate from accidental breakage, security regressions
 - **For local commits** (when a protected file edit is genuinely approved by a maintainer):
   `ALLOW_PROTECTED=1 git commit -m "..."`
 - **For pull requests**: Maintain a clear explanation in the PR description and have a repository owner review the change.
+
+## 6. Zero-Downtime Migrations (Expand-and-Contract)
+
+- **Local dev**: `docker-compose.yml` watches `prisma/schema.prisma` and `prisma/migrations/`, and `target: development` runs `prisma migrate deploy` automatically on `npm run dev`.
+- **Production**: Containers never mutate the schema on boot (read-only `prisma migrate status` warning only). Run `npm run db:migrate:deploy` explicitly after taking a backup.
+- **Breaking schema changes** (renames, removals, type changes) must follow 3 steps across separate PRs:
+  1. **Expand**: Add the new nullable column/table alongside the old one; dual-write in app code.
+  2. **Migrate**: Backfill existing rows and switch reads to the new column.
+  3. **Contract**: Drop the old column in a later PR once no running code references it.
+- Destructive SQL (`DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, `ALTER COLUMN ... TYPE`) in new `prisma/migrations/**/*.sql` files is blocked by `scripts/check-guardrails.mjs` unless explicitly approved.

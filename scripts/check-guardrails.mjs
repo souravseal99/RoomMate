@@ -92,6 +92,12 @@ const ADDED_LINE_RULES = [
     filePattern: /(^|\/)Dockerfile$/,
     linePattern: /\bprisma\s+db\s+push\b/i,
   },
+  {
+    name: 'Destructive SQL in migration (use Expand-and-Contract or get explicit approval)',
+    filePattern: /prisma\/migrations\/.+\.sql$/,
+    linePattern:
+      /\b(DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+(TABLE\s+)?\w+|ALTER\s+COLUMN\s+.+\s+TYPE)\b/i,
+  },
 ];
 
 function parseArgs(argv) {

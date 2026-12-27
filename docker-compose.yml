@@ -72,6 +72,8 @@ services:
         - action: rebuild
           path: ./roommate-server/prisma/schema.prisma
         - action: rebuild
+          path: ./roommate-server/prisma/migrations
+        - action: rebuild
           path: ./roommate-server/Dockerfile
     depends_on:
       db:
