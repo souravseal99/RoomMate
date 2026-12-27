@@ -42,7 +42,7 @@
     "format:check": "prettier --check .",
     "type-check:app": "pnpm --filter roommate-app type-check",
     "type-check:server": "pnpm --filter roommate-server type-check",
-    "type-check": "pnpm run type-check:app && pnpm run type-check:server",
+    "type-check": "pnpm -r --parallel run type-check",
     "build": "pnpm --filter roommate-app build && cp -r roommate-app/dist ./dist",
     "build:app": "pnpm --filter roommate-app build",
     "build:server": "pnpm --filter roommate-server build",
