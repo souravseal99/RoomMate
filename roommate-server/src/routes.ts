@@ -12,6 +12,7 @@ import householdEventRouter from '@src/events/householdEvent.routes';
 import prisma from '@common/utils/prisma';
 import { devSeedLimiter } from '@common/middlewares/rateLimiter';
 import { safeStringEqual } from '@common/utils/crypto';
+import logger from '@common/utils/logger';
 import fs from 'fs';
 import path from 'path';
 import { parse as parseYaml } from 'yaml';
@@ -48,7 +49,7 @@ const handleReadinessCheck = async (_request: Request, response: Response) => {
       dateTime: new Date(),
     });
   } catch (error) {
-    console.error('Readiness check failed:', error);
+    logger.error({ err: error }, 'Readiness check failed');
     const latencyMs = Math.round(performance.now() - start);
     const isProduction = process.env.NODE_ENV === 'production';
     return response.status(503).json({
@@ -86,12 +87,12 @@ if (process.env.NODE_ENV === 'development' && process.env.ENABLE_DEV_SEED === 't
     const { exec } = await import('child_process');
     exec('npm run db:seed:idempotent', (error, stdout, stderr) => {
       if (error) {
-        console.error('Dev seed execution failed:', error, stderr);
+        logger.error({ err: error, stderr }, 'Dev seed execution failed');
         return response.status(500).json({
           message: 'Seeding failed',
         });
       }
-      console.log('Dev seed output:', stdout);
+      logger.info({ stdout }, 'Dev seed output');
       return response.status(200).json({
         message: 'Database seeded successfully for development',
       });

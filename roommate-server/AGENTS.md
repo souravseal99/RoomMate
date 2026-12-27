@@ -28,3 +28,4 @@ Strictly follow `Routes -> Controller -> Service -> Repository`:
 - Use `StatusCodes` from `http-status-codes` instead of magic numbers.
 - Add or update Vitest unit tests under `src/__tests__/` for business logic, error paths, and financial invariants.
 - **API docs**: Update `src/docs/openapi.yaml` (served via Scalar at `/docs` in dev) whenever you add, modify, or remove an endpoint. Keep entries compact (method, URL, auth/headers, request body, 1-line summary).
+- **Logging**: Use `logger` / `createModuleLogger` from `@common/utils/logger` (Pino), never `console.*` or `morgan`. Levels: `50=error`, `40=warn`, `30=info`, `20=debug`. Filter pasted JSON logs by `reqId`, `module`, or `level`.

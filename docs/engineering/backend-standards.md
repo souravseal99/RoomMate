@@ -40,7 +40,22 @@ Every feature domain follows `Routes -> Controller -> Service -> Repository`:
 - Use `StatusCodes` enums from `http-status-codes` instead of magic numbers.
 - Strip sensitive fields (like `password`) via `sanitizeUser` before returning user data.
 
-## 6. Testing Standards (Vitest)
+## 6. Structured Logging (Pino)
+
+- Always use `logger` (or `createModuleLogger("<domain>")`) from `@common/utils/logger`. Do **not** use `console.log` / `console.error` or `morgan`.
+- Secrets (`authorization`, `cookie`, `password`, `token`, `x-csrf-token`, `x-dev-seed-secret`) and `?token=` query params are auto-redacted.
+- Health probes (`/health`, `/health/ready`, `/ready`) are excluded from HTTP auto-logging to prevent noise.
+
+| Level   | Number | When to Use                                               |
+| ------- | ------ | --------------------------------------------------------- |
+| `error` | `50`   | Unexpected failures, 500s, DB/Redis initialization errors |
+| `warn`  | `40`   | Rate limits, retries, recoverable warnings                |
+| `info`  | `30`   | Server boot, key lifecycle events, HTTP request summaries |
+| `debug` | `20`   | Local troubleshooting details (`LOG_LEVEL=debug`)         |
+
+When debugging pasted JSON logs, filter by `reqId`, `module`, or `level` (`50` for errors).
+
+## 7. Testing Standards (Vitest)
 
 - Place tests under `src/__tests__/` grouped by domain.
 - Test pure utilities thoroughly, mock `@common/utils/prisma` in repo tests, and mock repos in service tests.

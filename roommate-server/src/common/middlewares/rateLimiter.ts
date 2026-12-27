@@ -1,13 +1,16 @@
-import { Request, Response, NextFunction } from "express";
+import { Request, Response, NextFunction } from 'express';
 import {
   rateLimit,
   type Options,
   type Store,
   type IncrementResponse,
   type RateLimitRequestHandler,
-} from "express-rate-limit";
-import { getRedisClient, isRedisReady } from "@common/utils/redis";
-import * as crypto from "crypto";
+} from 'express-rate-limit';
+import { getRedisClient, isRedisReady } from '@common/utils/redis';
+import * as crypto from 'crypto';
+import { createModuleLogger } from '@common/utils/logger';
+
+const logger = createModuleLogger('rateLimiter');
 
 // ==============================================================================
 // 1. Redis Lua Script for Atomic Token Bucket
@@ -63,9 +66,9 @@ return { allowed, math.floor(remaining), waitSeconds }
 // 2. Circuit Breaker (CLOSED, OPEN, HALF_OPEN)
 // ==============================================================================
 enum CircuitState {
-  CLOSED = "CLOSED",
-  OPEN = "OPEN",
-  HALF_OPEN = "HALF_OPEN",
+  CLOSED = 'CLOSED',
+  OPEN = 'OPEN',
+  HALF_OPEN = 'HALF_OPEN',
 }
 
 class CircuitBreaker {
@@ -97,10 +100,8 @@ class CircuitBreaker {
     this.lastFailureTime = Date.now();
     if (this.consecutiveFailures >= this.failureThreshold) {
       this.state = CircuitState.OPEN;
-      if (process.env.NODE_ENV !== "test") {
-        console.warn(
-          "[RateLimiter] Circuit Breaker tripped to OPEN. Using local memory fallback.",
-        );
+      if (process.env.NODE_ENV !== 'test') {
+        logger.warn('Circuit breaker tripped to OPEN; using local memory fallback');
       }
     }
   }
@@ -126,14 +127,11 @@ class LocalTokenBucket {
     key: string,
     capacity: number,
     refillRate: number,
-    now: number,
+    now: number
   ): { allowed: boolean; remaining: number; waitSeconds: number } {
     if (this.buckets.size > this.maxEntries) {
       // Evict oldest 20% when capacity reached
-      const keys = Array.from(this.buckets.keys()).slice(
-        0,
-        Math.floor(this.maxEntries * 0.2),
-      );
+      const keys = Array.from(this.buckets.keys()).slice(0, Math.floor(this.maxEntries * 0.2));
       for (const k of keys) this.buckets.delete(k);
     }
 
@@ -199,7 +197,7 @@ export class TokenBucketStore implements Store {
     this.capacity = options.capacity;
     this.windowSeconds = Math.max(1, Math.floor(options.windowMs / 1000));
     this.refillRate = this.capacity / this.windowSeconds;
-    this.prefix = options.prefix || "rl:tb:";
+    this.prefix = options.prefix || 'rl:tb:';
   }
 
   init(_options: Options): void {
@@ -223,24 +221,20 @@ export class TokenBucketStore implements Store {
           this.refillRate,
           nowSeconds,
           1,
-          ttlSeconds,
+          ttlSeconds
         )) as [number, number, number];
 
         this.circuitBreaker.recordSuccess();
 
         const [allowed, remaining, waitSeconds] = result;
-        const totalHits =
-          allowed === 1 ? this.capacity - remaining : this.capacity + 1;
+        const totalHits = allowed === 1 ? this.capacity - remaining : this.capacity + 1;
         const resetTime = new Date(Date.now() + waitSeconds * 1000);
 
         return { totalHits, resetTime };
       } catch (error) {
         this.circuitBreaker.recordFailure();
-        if (process.env.NODE_ENV !== "test") {
-          console.warn(
-            "[RateLimiter] Redis eval failed, falling back to local memory:",
-            error,
-          );
+        if (process.env.NODE_ENV !== 'test') {
+          logger.warn({ err: error }, 'Redis eval failed; falling back to local memory');
         }
       }
     }
@@ -250,7 +244,7 @@ export class TokenBucketStore implements Store {
       fullKey,
       this.capacity,
       this.refillRate,
-      nowSeconds,
+      nowSeconds
     );
 
     const totalHits = allowed ? this.capacity - remaining : this.capacity + 1;
@@ -286,16 +280,11 @@ export class TokenBucketStore implements Store {
 // 5. Shared Standard Rate-Limit Error Formatter
 // ==============================================================================
 function standardLimitHandler(
-  message: string,
+  message: string
 ): (req: Request, res: Response, next: NextFunction, options: Options) => void {
-  return (
-    _req: Request,
-    res: Response,
-    _next: NextFunction,
-    options: Options,
-  ) => {
+  return (_req: Request, res: Response, _next: NextFunction, options: Options) => {
     res.status(options.statusCode).json({
-      status: "error",
+      status: 'error',
       message,
       retryAfterSeconds: Math.ceil((options.windowMs || 60000) / 1000),
     });
@@ -304,11 +293,11 @@ function standardLimitHandler(
 
 // Helper to reliably extract IP
 function extractIp(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string") {
-    return forwarded.split(",")[0].trim();
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string') {
+    return forwarded.split(',')[0].trim();
   }
-  return req.ip || req.socket.remoteAddress || "127.0.0.1";
+  return req.ip || req.socket.remoteAddress || '127.0.0.1';
 }
 
 // ==============================================================================
@@ -321,21 +310,17 @@ function extractIp(req: Request): string {
 export const globalLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 120,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   skip: (req: Request) =>
-    req.path === "/health" ||
-    req.path.startsWith("/health/") ||
-    req.path === "/ready",
+    req.path === '/health' || req.path.startsWith('/health/') || req.path === '/ready',
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 120,
     windowMs: 60 * 1000,
-    prefix: "rl:global:",
+    prefix: 'rl:global:',
   }),
-  handler: standardLimitHandler(
-    "Too many requests from this IP, please try again in a minute.",
-  ),
+  handler: standardLimitHandler('Too many requests from this IP, please try again in a minute.'),
 });
 
 /**
@@ -344,20 +329,20 @@ export const globalLimiter: RateLimitRequestHandler = rateLimit({
 export const authAccountLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => {
-    const email = (req.body?.email || "").toLowerCase().trim();
+    const email = (req.body?.email || '').toLowerCase().trim();
     if (!email) return extractIp(req);
-    return crypto.createHash("sha256").update(email).digest("hex");
+    return crypto.createHash('sha256').update(email).digest('hex');
   },
   store: new TokenBucketStore({
     capacity: 5,
     windowMs: 15 * 60 * 1000,
-    prefix: "rl:auth_acc:",
+    prefix: 'rl:auth_acc:',
   }),
   handler: standardLimitHandler(
-    "Too many failed login attempts for this account. Please try again in 15 minutes.",
+    'Too many failed login attempts for this account. Please try again in 15 minutes.'
   ),
 });
 
@@ -367,16 +352,16 @@ export const authAccountLimiter: RateLimitRequestHandler = rateLimit({
 export const authIpLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 30,
     windowMs: 15 * 60 * 1000,
-    prefix: "rl:auth_ip:",
+    prefix: 'rl:auth_ip:',
   }),
   handler: standardLimitHandler(
-    "Too many login attempts from this network. Please try again in 15 minutes.",
+    'Too many login attempts from this network. Please try again in 15 minutes.'
   ),
 });
 
@@ -386,16 +371,16 @@ export const authIpLimiter: RateLimitRequestHandler = rateLimit({
 export const authRegisterLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 5,
     windowMs: 15 * 60 * 1000,
-    prefix: "rl:auth_reg:",
+    prefix: 'rl:auth_reg:',
   }),
   handler: standardLimitHandler(
-    "Too many accounts created from this network. Please try again later.",
+    'Too many accounts created from this network. Please try again later.'
   ),
 });
 
@@ -405,17 +390,15 @@ export const authRegisterLimiter: RateLimitRequestHandler = rateLimit({
 export const csrfTokenLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 20,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 20,
     windowMs: 60 * 1000,
-    prefix: "rl:csrf:",
+    prefix: 'rl:csrf:',
   }),
-  handler: standardLimitHandler(
-    "Too many CSRF token requests. Please try again shortly.",
-  ),
+  handler: standardLimitHandler('Too many CSRF token requests. Please try again shortly.'),
 });
 
 /**
@@ -424,17 +407,15 @@ export const csrfTokenLimiter: RateLimitRequestHandler = rateLimit({
 export const authRefreshLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 10,
     windowMs: 60 * 1000,
-    prefix: "rl:refresh:",
+    prefix: 'rl:refresh:',
   }),
-  handler: standardLimitHandler(
-    "Too many token refresh requests. Please try again shortly.",
-  ),
+  handler: standardLimitHandler('Too many token refresh requests. Please try again shortly.'),
 });
 
 /**
@@ -443,17 +424,15 @@ export const authRefreshLimiter: RateLimitRequestHandler = rateLimit({
 export const inviteLookupLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 10,
     windowMs: 60 * 1000,
-    prefix: "rl:invite:",
+    prefix: 'rl:invite:',
   }),
-  handler: standardLimitHandler(
-    "Too many join attempts. Please try again shortly.",
-  ),
+  handler: standardLimitHandler('Too many join attempts. Please try again shortly.'),
 });
 
 /**
@@ -462,7 +441,7 @@ export const inviteLookupLimiter: RateLimitRequestHandler = rateLimit({
 export const authenticatedLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 300,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => {
     const user = (req as Request & { user?: { userId?: string } }).user;
@@ -474,11 +453,9 @@ export const authenticatedLimiter: RateLimitRequestHandler = rateLimit({
   store: new TokenBucketStore({
     capacity: 300,
     windowMs: 60 * 1000,
-    prefix: "rl:auth_user:",
+    prefix: 'rl:auth_user:',
   }),
-  handler: standardLimitHandler(
-    "Account rate limit exceeded. Please slow down your requests.",
-  ),
+  handler: standardLimitHandler('Account rate limit exceeded. Please slow down your requests.'),
 });
 
 /**
@@ -487,16 +464,16 @@ export const authenticatedLimiter: RateLimitRequestHandler = rateLimit({
 export const devSeedLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   limit: 2,
-  standardHeaders: "draft-7",
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req: Request) => extractIp(req),
   store: new TokenBucketStore({
     capacity: 2,
     windowMs: 60 * 1000,
-    prefix: "rl:dev_seed:",
+    prefix: 'rl:dev_seed:',
   }),
   handler: standardLimitHandler(
-    "Too many database seed requests. Please wait a minute before retrying.",
+    'Too many database seed requests. Please wait a minute before retrying.'
   ),
 });
 
@@ -509,7 +486,7 @@ const LOCKOUT_DURATION_SECONDS = 30 * 60; // 30 minutes
 const ROLLING_WINDOW_SECONDS = 15 * 60; // 15 minutes
 
 export async function checkJoinLockout(
-  userId: string,
+  userId: string
 ): Promise<{ isLocked: boolean; remainingSeconds: number }> {
   const now = Math.floor(Date.now() / 1000);
   const lockKey = `rl:join_lock:${userId}`;
@@ -556,7 +533,7 @@ export async function recordJoinFailure(userId: string): Promise<{
       }
 
       if (count >= MAX_JOIN_FAILURES) {
-        await redis.set(lockKey, "1", "EX", LOCKOUT_DURATION_SECONDS);
+        await redis.set(lockKey, '1', 'EX', LOCKOUT_DURATION_SECONDS);
         await redis.del(failKey);
         return {
           isLocked: true,

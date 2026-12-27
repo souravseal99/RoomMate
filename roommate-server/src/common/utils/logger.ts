@@ -1,0 +1,86 @@
+import crypto from 'crypto';
+import pino from 'pino';
+import pinoHttp from 'pino-http';
+import type { IncomingMessage } from 'http';
+
+const isProduction = process.env.NODE_ENV === 'production';
+const isTest = process.env.NODE_ENV === 'test';
+
+function redactUrlToken(rawUrl?: string): string {
+  if (!rawUrl) return '';
+  return rawUrl.replace(/([?&]token=)[^&]+/gi, '$1[REDACTED]');
+}
+
+/**
+ * Shared singleton Pino logger for roommate-server.
+ * - Dev: colorized pretty output via pino-pretty
+ * - Prod: fast single-line structured JSON (no transport overhead)
+ * - Test: silent by default unless LOG_LEVEL is explicitly set
+ */
+export const logger = pino({
+  level: process.env.LOG_LEVEL || (isTest ? 'silent' : isProduction ? 'info' : 'debug'),
+  base: isProduction ? { service: 'roommate-server' } : undefined,
+  redact: {
+    paths: [
+      'req.headers.authorization',
+      'req.headers.cookie',
+      'req.headers["x-csrf-token"]',
+      'req.headers["x-dev-seed-secret"]',
+      '*.password',
+      '*.currentPassword',
+      '*.newPassword',
+      '*.token',
+      '*.refreshToken',
+      '*.accessToken',
+    ],
+    censor: '[REDACTED]',
+  },
+  transport:
+    !isProduction && !isTest
+      ? {
+          target: 'pino-pretty',
+          options: {
+            colorize: true,
+            translateTime: 'SYS:HH:MM:ss',
+            ignore: 'pid,hostname',
+          },
+        }
+      : undefined,
+});
+
+/**
+ * Compact HTTP request logger middleware (replaces morgan).
+ * - Skips noisy /health & /health/ready probes
+ * - Generates/reuses a short request ID (`reqId`)
+ * - Redacts query-string `?token=` values
+ */
+export const httpLogger = pinoHttp({
+  logger,
+  genReqId: (req: IncomingMessage) => {
+    const existing = req.headers['x-request-id'];
+    if (typeof existing === 'string' && existing.trim()) return existing;
+    return crypto.randomUUID().slice(0, 8);
+  },
+  autoLogging: {
+    ignore: (req: IncomingMessage) => {
+      const url = (req.url || '').split('?')[0];
+      return url === '/health' || url === '/health/ready' || url === '/ready';
+    },
+  },
+  serializers: {
+    req: (req) => ({
+      id: req.id,
+      method: req.method,
+      url: redactUrlToken(req.url),
+    }),
+    res: (res) => ({
+      statusCode: res.statusCode,
+    }),
+  },
+});
+
+export function createModuleLogger(moduleName: string) {
+  return logger.child({ module: moduleName });
+}
+
+export default logger;
