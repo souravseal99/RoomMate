@@ -165,15 +165,39 @@ jobs:
         with:
           fail-on-severity: high
 
+  guardrails-check:
+    name: Guardrails Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Run RoomMate Guardrails
+        run: node scripts/check-guardrails.mjs --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"
+
   pr-summary:
     name: PR Quality Summary
     runs-on: ubuntu-latest
-    needs: [app-quality, server-quality, server-tests, security-scan]
+    needs:
+      [
+        guardrails-check,
+        app-quality,
+        server-quality,
+        server-tests,
+        security-scan,
+      ]
     if: always()
     steps:
       - name: Check results
         run: |
-          if [[ "${{ needs.app-quality.result }}" == "failure" ]] || \
+          if [[ "${{ needs.guardrails-check.result }}" == "failure" ]] || \
+             [[ "${{ needs.app-quality.result }}" == "failure" ]] || \
              [[ "${{ needs.server-quality.result }}" == "failure" ]] || \
              [[ "${{ needs.server-tests.result }}" == "failure" ]] || \
              [[ "${{ needs.security-scan.result }}" == "failure" ]]; then

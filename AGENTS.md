@@ -1,0 +1,71 @@
+# RoomMate Agent Rules (Master)
+
+Single source of truth for every coding agent working in this repository (Antigravity, Claude Code, Gemini CLI, OpenCode, Copilot).
+
+Read this file first before planning, editing, or reviewing code.
+
+## Repository Map
+
+| Path                | Stack                                                                                              | Rules                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `roommate-app/`     | React 19, TypeScript, Vite 7, Tailwind CSS v4, shadcn/ui, TanStack Query v5, Zod + React Hook Form | `roommate-app/AGENTS.md`, `docs/engineering/frontend-standards.md`   |
+| `roommate-server/`  | Node.js (>=20), TypeScript, Express 5, Prisma 6, PostgreSQL 15, Vitest 4                           | `roommate-server/AGENTS.md`, `docs/engineering/backend-standards.md` |
+| `docs/engineering/` | Shared LLD playbook and distilled standards                                                        | Read the relevant doc before implementing                            |
+
+## Non-Negotiable Rules
+
+### UI, Styling, and HTML
+
+- Use **Tailwind CSS utility classes only**. Do **not** add custom CSS files, `<style>` blocks, or ad-hoc CSS rules.
+- Use **RoomMate semantic theme tokens** (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, etc.). Never hardcode raw hex colors in JSX.
+- Do **not** modify HTML files (such as `roommate-app/index.html`) unless the task explicitly requires it.
+- Do **not** edit files inside `roommate-app/src/components/ui/` (upstream shadcn/ui primitives). Customize via `className` or domain wrapper components.
+- Always reuse official shadcn/ui primitives instead of writing hand-rolled buttons, inputs, modals, or skeletons.
+
+### Architecture and Code Quality
+
+- Follow strict 3-tier backend layering: `Routes -> Controller -> Service -> Repository`.
+- Never import `@common/utils/prisma` inside a controller or pass Express `req`/`res` into a service.
+- Enforce multi-tenant household isolation (`ensureAuthenticated` + `authorizeHousehold`) on every household resource route.
+- Apply **OOP, SOLID, and DRY** principles: single responsibility per class/function, reuse existing helpers/utilities before writing new ones, no copy-pasted business logic.
+- Use clear, consistent identifier naming (see `docs/engineering/lld-playbook.md`).
+- Keep changes minimal and scoped to the task. Do not refactor unrelated code.
+
+### Before Coding (LLD Check)
+
+Read `docs/engineering/lld-playbook.md` and quickly verify:
+
+1. Scope: which files/modules change, and which stay untouched.
+2. Reuse (DRY): which existing helpers, hooks, services, or UI primitives already exist.
+3. Contracts: input/output types, DTOs, Zod or `express-validator` schemas, and error cases.
+4. Layering: every piece sits in its proper layer.
+5. Edge cases and tests: auth, household isolation, empty/error UI states, and unit tests.
+
+### Guardrails (Require Explicit Approval)
+
+Do **not** perform any of these without explicit user approval in the current session (full list: `docs/engineering/guardrails.md`):
+
+- **No DB schema changes**: Do not edit `prisma/schema.prisma`, `prisma/migrations/**`, or run `prisma migrate` / `prisma db push`.
+- **No outward / mutating Git commands**: Read-only commands (`git status`, `git log`, `git diff`, `git show`) are allowed. Do not run `git push`, `git rebase` (never rebase already-pushed commits), `git commit`, `git reset`, `git checkout`, `git merge`, or `git clean`.
+- **No package installs**: Do not run `npm install` / `npm i` / `npm uninstall` or modify dependencies in `package.json`.
+- **No secrets / `.env` access**: Never read, print, edit, or commit `.env` files.
+- **No destructive or bypass actions**: No `rm -rf`, `docker compose down -v`, `--no-verify`, `eslint-disable`, `@ts-ignore`, or `@ts-nocheck`.
+- **No protected config edits**: Do not edit `Dockerfile`, `docker-compose.yml`, `vercel.json`, `.github/workflows/**`, or `prisma/seed.ts` wipes.
+- **No security regressions**: Never add CSRF bypasses (`skipCsrfProtection`), spoof `paidById`/`fromUserId`/`userId` from `req.body`, leak raw DB errors, or add user-enumeration endpoints.
+
+## Required Verification Commands
+
+Run the relevant checks from repo root before finishing:
+
+| Command                | Purpose                               |
+| ---------------------- | ------------------------------------- |
+| `npm run lint`         | ESLint across app and server          |
+| `npm run format:check` | Prettier formatting check             |
+| `npm run type-check`   | TypeScript check for both workspaces  |
+| `npm test`             | Vitest test suite (`roommate-server`) |
+
+## Detailed References
+
+- `docs/engineering/lld-playbook.md` — OOP, SOLID, DRY, identifier naming, good vs bad examples, and LLD checklist.
+- `docs/engineering/frontend-standards.md` — Distilled frontend, Tailwind v4 theming, state, forms, and security standards.
+- `docs/engineering/backend-standards.md` — Distilled backend layering, auth/CSRF, Prisma, validation, and testing standards.
