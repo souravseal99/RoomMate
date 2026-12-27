@@ -1,6 +1,6 @@
-import { Expense } from "@generated/prisma";
-import ExpenseDto from "@src/common/dtos/ExpenseDto";
-import prisma from "@src/common/utils/prisma";
+import { Expense } from '@generated/prisma/client';
+import ExpenseDto from '@src/common/dtos/ExpenseDto';
+import prisma from '@src/common/utils/prisma';
 
 export class ExpenseRepo {
   static async create(expense: ExpenseDto) {
@@ -12,7 +12,7 @@ export class ExpenseRepo {
   static async getExpensesByHouseholdId(householdId: string) {
     return await prisma.expense.findMany({
       where: { householdId: householdId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       include: {
         paidBy: {
           select: {
@@ -88,7 +88,7 @@ export class ExpenseRepo {
   static async getMonthlyHouseholdSpend(
     householdId: string,
     startDate: Date,
-    endDate: Date,
+    endDate: Date
   ): Promise<number> {
     const res = await prisma.expense.aggregate({
       where: {
@@ -108,7 +108,7 @@ export class ExpenseRepo {
   static async getRecentSharedBills(householdId: string, limit = 2) {
     return await prisma.expense.findMany({
       where: { householdId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       take: limit,
       include: {
         paidBy: {

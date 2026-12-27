@@ -2,7 +2,7 @@ import { StatusCodes } from 'http-status-codes';
 import { createModuleLogger } from '@common/utils/logger';
 
 const logger = createModuleLogger('expenses');
-import { Expense } from '@generated/prisma';
+import { Expense } from '@generated/prisma/client';
 import ExpenseDto from '@src/common/dtos/ExpenseDto';
 import ExpenseSplitDto from '@src/common/dtos/ExpenseSplitDto';
 import { ApiResponse } from '@src/common/utils/ApiResponse';
@@ -17,7 +17,7 @@ import calculateBalance, {
 } from '@src/expenses/calculateBalance';
 import { HouseholdRepository } from '@src/households/household.repo';
 import { ActivityService } from '@src/activities/activity.service';
-import { ActivityType } from '@generated/prisma';
+import { ActivityType } from '@generated/prisma/client';
 import { householdEventHub } from '@src/events/householdEventHub';
 
 export class ExpenseService {

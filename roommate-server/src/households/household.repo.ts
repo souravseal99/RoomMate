@@ -1,22 +1,14 @@
-import prisma from "@common/utils/prisma";
-import { Role } from "@generated/prisma";
-import { nanoid } from "nanoid";
+import prisma from '@common/utils/prisma';
+import { Role } from '@generated/prisma/client';
+import { nanoid } from 'nanoid';
 
 export class HouseholdRepository {
-  static async create(
-    name: string,
-    userId: string,
-    role?: Role,
-    settings?: any,
-  ) {
-    const defaultExpiresAt = new Date(
-      Date.now() + 7 * 24 * 60 * 60 * 1000,
-    ).toISOString();
+  static async create(name: string, userId: string, role?: Role, settings?: any) {
+    const defaultExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const mergedSettings = {
       ...(settings || {}),
-      inviteCodeExpiresAt:
-        (settings && settings.inviteCodeExpiresAt) || defaultExpiresAt,
+      inviteCodeExpiresAt: (settings && settings.inviteCodeExpiresAt) || defaultExpiresAt,
       inviteCodeCreatedAt: new Date().toISOString(),
     };
 
@@ -37,10 +29,7 @@ export class HouseholdRepository {
     });
   }
 
-  static async update(
-    householdId: string,
-    updateData: { name?: string; settings?: any },
-  ) {
+  static async update(householdId: string, updateData: { name?: string; settings?: any }) {
     return await prisma.household.update({
       where: { householdId },
       data: {
@@ -142,11 +131,7 @@ export class HouseholdRepository {
     return kitchenTableData;
   }
 
-  static async rotateInviteCode(
-    householdId: string,
-    newInviteCode: string,
-    expiresAt: Date,
-  ) {
+  static async rotateInviteCode(householdId: string, newInviteCode: string, expiresAt: Date) {
     const household = await prisma.household.findUnique({
       where: { householdId },
       select: { settings: true },

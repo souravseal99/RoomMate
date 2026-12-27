@@ -1,9 +1,14 @@
-import { PrismaClient, Role } from '@generated/prisma';
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import { PrismaClient, Role } from '@generated/prisma/client';
 import bcrypt from 'bcrypt';
 import fs from 'fs';
 import path from 'path';
 
-const prisma = new PrismaClient();
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 // Helper function to read JSON seed files
 function loadSeedData<T>(fileName: string): T {

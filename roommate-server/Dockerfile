@@ -6,6 +6,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY roommate-app/package.json ./roommate-app/package.json
 COPY roommate-server/package.json ./roommate-server/package.json
 COPY roommate-server/prisma ./roommate-server/prisma/
+COPY roommate-server/prisma.config.ts ./roommate-server/prisma.config.ts
 
 # --- Stage 2: Development (Hot reload + Compose Watch) ---
 FROM base AS development

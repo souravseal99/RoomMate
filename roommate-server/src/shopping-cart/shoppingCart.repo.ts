@@ -1,7 +1,7 @@
-import prisma from "@src/common/utils/prisma";
-import { ActivityType } from "@generated/prisma";
-import CreateCartItemRequest from "@src/shopping-cart/types/CreateCartItemRequest";
-import UpdateCartItemRequest from "@src/shopping-cart/types/UpdateCartItemRequest";
+import prisma from '@src/common/utils/prisma';
+import { ActivityType } from '@generated/prisma/client';
+import CreateCartItemRequest from '@src/shopping-cart/types/CreateCartItemRequest';
+import UpdateCartItemRequest from '@src/shopping-cart/types/UpdateCartItemRequest';
 
 export interface CheckoutCartInput {
   householdId: string;
@@ -32,14 +32,11 @@ export class ShoppingCartRepo {
   static async getCartItemsByHouseholdId(householdId: string) {
     return await prisma.shoppingCart.findMany({
       where: { householdId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  static async update(
-    cartItemId: string,
-    updateCartItemRequest: UpdateCartItemRequest,
-  ) {
+  static async update(cartItemId: string, updateCartItemRequest: UpdateCartItemRequest) {
     return await prisma.shoppingCart.update({
       where: { shoppingCartId: cartItemId },
       data: { quantity: updateCartItemRequest.quantity },
@@ -62,9 +59,7 @@ export class ShoppingCartRepo {
       });
 
       if (cartItems.length !== input.purchasedItemIds.length) {
-        throw new Error(
-          "One or more selected cart items were not found in this household",
-        );
+        throw new Error('One or more selected cart items were not found in this household');
       }
 
       const inventory = await tx.inventoryItem.findMany({
@@ -75,8 +70,7 @@ export class ShoppingCartRepo {
       for (const cartItem of cartItems) {
         const match = inventory.find(
           (item) =>
-            item.name.trim().toLocaleLowerCase() ===
-            cartItem.itemName.trim().toLocaleLowerCase(),
+            item.name.trim().toLocaleLowerCase() === cartItem.itemName.trim().toLocaleLowerCase()
         );
         if (match) {
           await tx.inventoryItem.update({
@@ -100,9 +94,7 @@ export class ShoppingCartRepo {
       });
 
       const totalCents = Math.round(input.amount * 100);
-      const baseShare = Math.floor(
-        totalCents / input.splitWithMemberIds.length,
-      );
+      const baseShare = Math.floor(totalCents / input.splitWithMemberIds.length);
       let remainder = totalCents - baseShare * input.splitWithMemberIds.length;
       await tx.expenseSplit.createMany({
         data: input.splitWithMemberIds.map((userId) => {
@@ -128,9 +120,9 @@ export class ShoppingCartRepo {
           userId: input.userId,
           type: ActivityType.EXPENSE,
           title: `completed a grocery run and logged $${input.amount.toFixed(2)}`,
-          description: `${cartItems.length} purchased item(s): ${cartItems.map((item) => item.itemName).join(", ")}`,
+          description: `${cartItems.length} purchased item(s): ${cartItems.map((item) => item.itemName).join(', ')}`,
           metadata: {
-            category: "GROCERIES",
+            category: 'GROCERIES',
             amount: input.amount,
             expenseId: expense.expenseId,
             itemCount: cartItems.length,
@@ -148,7 +140,7 @@ export class ShoppingCartRepo {
       where: { householdId },
     });
     const lowStockItems = allItems.filter(
-      (item) => item.quantity === 0 || item.quantity < item.lowThreshold,
+      (item) => item.quantity === 0 || item.quantity < item.lowThreshold
     );
     const cartItems = lowStockItems.map((item) => ({
       itemName: item.name,

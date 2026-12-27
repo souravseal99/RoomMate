@@ -3,7 +3,7 @@ import { ApiResponse } from '@common/utils/ApiResponse';
 import { ActivityRepo, CreateActivityDto } from '@src/activities/activity.repo';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
 import prisma from '@common/utils/prisma';
-import { ActivityType, Prisma } from '@generated/prisma';
+import { ActivityType, Prisma } from '@generated/prisma/client';
 import { householdEventHub } from '@src/events/householdEventHub';
 import { createModuleLogger } from '@common/utils/logger';
 

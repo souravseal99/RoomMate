@@ -4,7 +4,7 @@ import { ApiResponse } from '@src/common/utils/ApiResponse';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
 import { authorizeHouseholdMember } from '@src/common/utils/householdAuth';
 import { ActivityService } from '@src/activities/activity.service';
-import { ActivityType } from '@generated/prisma';
+import { ActivityType } from '@generated/prisma/client';
 import { createModuleLogger } from '@common/utils/logger';
 
 const logger = createModuleLogger('settlements');

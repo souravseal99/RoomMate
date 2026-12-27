@@ -1,5 +1,5 @@
-import "express";
-import { HouseholdMember } from "@generated/prisma";
+import 'express';
+import { HouseholdMember } from '@generated/prisma/client';
 
 declare global {
   namespace Express {

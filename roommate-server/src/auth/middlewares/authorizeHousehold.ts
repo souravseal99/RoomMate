@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { ApiResponse } from '@common/utils/ApiResponse';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
-import { Role } from '@generated/prisma';
+import { Role } from '@generated/prisma/client';
 import { createModuleLogger } from '@common/utils/logger';
 
 const logger = createModuleLogger('auth');

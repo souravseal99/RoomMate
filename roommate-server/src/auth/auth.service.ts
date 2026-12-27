@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import { StatusCodes } from 'http-status-codes';
 import prisma from '@common/utils/prisma';
 import { generateTokens, getNewAccessToken, validateRefreshToken } from '@common/utils/jwtHandler';
-import { User } from '@generated/prisma';
+import { User } from '@generated/prisma/client';
 import { ApiResponse } from '@common/utils/ApiResponse';
 import { BCRYPT_SALT_ROUNDS } from '@common/config';
 import { RegisterUserResponse } from '@src/auth/types/RegisterUserResponse';
