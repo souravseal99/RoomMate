@@ -1,107 +1,98 @@
-import { Router } from "express";
-import { HouseholdController } from "@src/households/household.controller";
-import ensureAuthenticated from "@src/auth/middlewares/ensureAuthenticated";
-import authorizeHousehold from "@src/auth/middlewares/authorizeHousehold";
-import { inviteLookupLimiter } from "@common/middlewares/rateLimiter";
+import { Router } from 'express';
+import { ActivityController } from '@src/activities/activity.controller';
+import { HouseholdController } from '@src/households/household.controller';
+import ensureAuthenticated from '@src/auth/middlewares/ensureAuthenticated';
+import authorizeHousehold from '@src/auth/middlewares/authorizeHousehold';
+import { inviteLookupLimiter } from '@common/middlewares/rateLimiter';
 
 const householdRouter = Router();
 
-householdRouter.post(
-  "/create",
-  ensureAuthenticated,
-  HouseholdController.create,
-);
+householdRouter.post('/create', ensureAuthenticated, HouseholdController.create);
 
 householdRouter.post(
-  "/join/:inviteCode",
+  '/join/:inviteCode',
   ensureAuthenticated,
   inviteLookupLimiter,
-  HouseholdController.join,
+  HouseholdController.join
 );
 
 householdRouter.post(
-  "/:householdId/rotate-invite-code",
+  '/:householdId/rotate-invite-code',
   ensureAuthenticated,
   authorizeHousehold({ requireAdmin: true }),
-  HouseholdController.rotateInviteCode,
+  HouseholdController.rotateInviteCode
 );
 
-householdRouter.get(
-  "/all",
-  ensureAuthenticated,
-  HouseholdController.getHouseholdsByUser,
-);
+householdRouter.get('/all', ensureAuthenticated, HouseholdController.getHouseholdsByUser);
 
 householdRouter.post(
-  "/delete",
+  '/delete',
   ensureAuthenticated,
   authorizeHousehold({ requireAdmin: true }),
-  HouseholdController.delete,
+  HouseholdController.delete
 );
 
 householdRouter.post(
-  "/update",
+  '/update',
   ensureAuthenticated,
   authorizeHousehold({ requireAdmin: true }),
-  HouseholdController.update,
+  HouseholdController.update
 );
 
 householdRouter.get(
-  "/:householdId/kitchen-table",
+  '/:householdId/kitchen-table',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.getKitchenTable,
+  HouseholdController.getKitchenTable
 );
 
 householdRouter.post(
-  "/:householdId/kitchen-table/broadcast",
+  '/:householdId/kitchen-table/broadcast',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.broadcastKitchenTable,
+  HouseholdController.broadcastKitchenTable
 );
 
 householdRouter.post(
-  "/:householdId/kitchen-table/rsvp",
+  '/:householdId/kitchen-table/rsvp',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.toggleKitchenTableRsvp,
+  HouseholdController.toggleKitchenTableRsvp
 );
 
 householdRouter.post(
-  "/:householdId/kitchen-table/notice/ack",
+  '/:householdId/kitchen-table/notice/ack',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.acknowledgeNotice,
+  HouseholdController.acknowledgeNotice
 );
 
-import { ActivityController } from "@src/activities/activity.controller";
-
 householdRouter.post(
-  "/:householdId/kitchen-table/qna/reply",
+  '/:householdId/kitchen-table/qna/reply',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.replyQna,
+  HouseholdController.replyQna
 );
 
 householdRouter.get(
-  "/:householdId/activities",
+  '/:householdId/activities',
   ensureAuthenticated,
   authorizeHousehold(),
-  ActivityController.getFeed,
+  ActivityController.getFeed
 );
 
 householdRouter.post(
-  "/:householdId/activities/:activityId/react",
+  '/:householdId/activities/:activityId/react',
   ensureAuthenticated,
   authorizeHousehold(),
-  ActivityController.toggleReaction,
+  ActivityController.toggleReaction
 );
 
 householdRouter.get(
-  "/export/:householdId",
+  '/export/:householdId',
   ensureAuthenticated,
   authorizeHousehold(),
-  HouseholdController.exportLedger,
+  HouseholdController.exportLedger
 );
 
 export default householdRouter;

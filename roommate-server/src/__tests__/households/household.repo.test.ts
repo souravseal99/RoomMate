@@ -53,6 +53,7 @@ describe('HouseholdRepository', () => {
         householdId: 'household-123',
         name: 'My Apartment',
         inviteCode: 'ABC12345',
+        settings: {},
         createdAt: new Date('2025-11-05'),
         members: [
           {
@@ -96,6 +97,7 @@ describe('HouseholdRepository', () => {
         householdId: 'household-456',
         name: 'Shared House',
         inviteCode: 'XYZ98765',
+        settings: {},
         createdAt: new Date('2025-11-05'),
         members: [
           {
@@ -137,6 +139,7 @@ describe('HouseholdRepository', () => {
         householdId: 'household-789',
         name: 'Test House',
         inviteCode: 'UNIQUE12',
+        settings: {},
         createdAt: new Date('2025-11-05'),
         members: [],
       };
@@ -157,6 +160,7 @@ describe('HouseholdRepository', () => {
         householdId: 'household-123',
         name: 'Found Household',
         inviteCode: 'FOUND123',
+        settings: {},
         createdAt: new Date('2025-11-05'),
       };
 
@@ -181,6 +185,7 @@ describe('HouseholdRepository', () => {
           householdId: 'household-1',
           name: 'Household 1',
           inviteCode: 'CODE1111',
+          settings: {},
           createdAt: new Date('2025-11-05'),
           members: [
             {
@@ -200,6 +205,7 @@ describe('HouseholdRepository', () => {
           householdId: 'household-2',
           name: 'Household 2',
           inviteCode: 'CODE2222',
+          settings: {},
           createdAt: new Date('2025-11-05'),
           members: [
             {
@@ -248,6 +254,7 @@ describe('HouseholdRepository', () => {
         householdId: 'household-123',
         name: 'Test Household',
         inviteCode: 'TEST1234',
+        settings: {},
         createdAt: new Date('2025-11-05'),
       };
 
