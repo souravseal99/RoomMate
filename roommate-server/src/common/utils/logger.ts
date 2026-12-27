@@ -41,6 +41,7 @@ export const logger = pino({
           target: 'pino-pretty',
           options: {
             colorize: true,
+            singleLine: true,
             translateTime: 'SYS:HH:MM:ss',
             ignore: 'pid,hostname',
           },
@@ -66,6 +67,10 @@ export const httpLogger = pinoHttp({
       const url = (req.url || '').split('?')[0];
       return url === '/health' || url === '/health/ready' || url === '/ready';
     },
+  },
+  customSuccessMessage: (req, res, responseTime) => {
+    const url = redactUrlToken(req.url);
+    return `${req.method} ${url} ${res.statusCode} in ${responseTime}ms`;
   },
   serializers: {
     req: (req) => ({
