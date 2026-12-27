@@ -24,7 +24,7 @@ hosueholdMemberRouter.get(
   HouseholdMemberController.getAllHouseholdMembers,
 );
 
-hosueholdMemberRouter.post(
+hosueholdMemberRouter.delete(
   "/leave/:householdId",
   ensureAuthenticated,
   authorizeHousehold(),

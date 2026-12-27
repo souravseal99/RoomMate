@@ -34,7 +34,7 @@ const householdMemberApi = () => {
   };
 
   const leaveHousehold = async (householdId: string) => {
-    const data = await api.post(`/household-member/leave/${householdId}`, {});
+    const data = await api.delete(`/household-member/leave/${householdId}`);
     return { data, status: 200 };
   };
 

@@ -57,12 +57,14 @@ export function ActivityFeedSection() {
     if (filter === 'expense')
       return activities.filter((a) => a.type === 'EXPENSE' || a.type === 'SETTLEMENT');
     if (filter === 'chore')
-      return activities.filter((a) => a.type === 'CHORE_COMPLETED' || a.type === 'NUDGE');
+      return activities.filter(
+        (a) => a.type === 'CHORE_COMPLETED' || a.type === 'CHORE_REASSIGNED' || a.type === 'NUDGE'
+      );
     return activities;
   }, [activities, filter]);
 
   const getAvatarStyle = (item: ActivityItem) => {
-    if (item.type === 'CHORE_COMPLETED') {
+    if (item.type === 'CHORE_COMPLETED' || item.type === 'CHORE_REASSIGNED') {
       return 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 border-sky-200/50';
     }
     if (item.type === 'SETTLEMENT') {

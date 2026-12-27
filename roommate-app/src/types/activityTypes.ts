@@ -1,4 +1,5 @@
-export type ActivityType = 'EXPENSE' | 'CHORE_COMPLETED' | 'SETTLEMENT' | 'NUDGE';
+export type ActivityType =
+  'EXPENSE' | 'CHORE_COMPLETED' | 'CHORE_REASSIGNED' | 'SETTLEMENT' | 'NUDGE';
 
 export interface ReactionSummary {
   emoji: string;
