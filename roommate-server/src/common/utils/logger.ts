@@ -5,16 +5,50 @@ import type { IncomingMessage } from 'http';
 
 const isProduction = process.env.NODE_ENV === 'production';
 const isTest = process.env.NODE_ENV === 'test';
+const axiomToken = process.env.AXIOM_TOKEN?.trim();
+const axiomDataset = process.env.AXIOM_DATASET?.trim();
+const hasAxiom = Boolean(axiomToken && axiomDataset && !isTest);
 
 function redactUrlToken(rawUrl?: string): string {
   if (!rawUrl) return '';
   return rawUrl.replace(/([?&]token=)[^&]+/gi, '$1[REDACTED]');
 }
 
+function buildTransport() {
+  if (isTest) return undefined;
+
+  // Ship structured JSON logs to Axiom in an async worker thread when configured
+  if (hasAxiom) {
+    return {
+      target: '@axiomhq/pino',
+      options: {
+        dataset: axiomDataset,
+        token: axiomToken,
+      },
+    };
+  }
+
+  // Pretty colorized single-line logs in local development
+  if (!isProduction) {
+    return {
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        singleLine: true,
+        translateTime: 'SYS:HH:MM:ss',
+        ignore: 'pid,hostname',
+      },
+    };
+  }
+
+  return undefined;
+}
+
 /**
  * Shared singleton Pino logger for roommate-server.
- * - Dev: colorized pretty output via pino-pretty
- * - Prod: fast single-line structured JSON (no transport overhead)
+ * - Dev: colorized single-line pretty output via pino-pretty
+ * - Prod/Staging with AXIOM_TOKEN + AXIOM_DATASET: async export to Axiom
+ * - Prod without Axiom: fast single-line structured JSON to stdout
  * - Test: silent by default unless LOG_LEVEL is explicitly set
  */
 export const logger = pino({
@@ -35,18 +69,7 @@ export const logger = pino({
     ],
     censor: '[REDACTED]',
   },
-  transport:
-    !isProduction && !isTest
-      ? {
-          target: 'pino-pretty',
-          options: {
-            colorize: true,
-            singleLine: true,
-            translateTime: 'SYS:HH:MM:ss',
-            ignore: 'pid,hostname',
-          },
-        }
-      : undefined,
+  transport: buildTransport(),
 });
 
 /**
