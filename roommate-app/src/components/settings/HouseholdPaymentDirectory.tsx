@@ -32,7 +32,7 @@ export default function HouseholdPaymentDirectory() {
     enabled: Boolean(householdId),
     queryFn: async () => {
       const response = await api.get(`/payment-directory/${householdId}`);
-      return (response.data?.entries ?? response.data?.data?.entries ?? []) as PaymentHandle[];
+      return (response?.entries ?? response?.data?.entries ?? []) as PaymentHandle[];
     },
     staleTime: 15_000,
   });

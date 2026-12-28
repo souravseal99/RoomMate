@@ -59,9 +59,9 @@ export function SpendCapsBudgetsTab({
       return 'takeout';
     }
     if (
-      description.includes('grocer') ||
-      description.includes('food') ||
-      description.includes('trader')
+      /\b(grocer\w*|food|trader|milk|bread|egg\w*|vegg?\w*|fruit\w*|butter|cheese|rice|dal|oil|tea|coffee|oat\w*|dairy|meat|chicken|produce|mart|store|pantry)\b/.test(
+        description
+      )
     ) {
       return 'groceries';
     }

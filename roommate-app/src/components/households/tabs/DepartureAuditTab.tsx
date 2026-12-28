@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCurrencySymbol } from '@/utils/utils';
+import { formatCurrency, getCurrencySymbol } from '@/utils/utils';
 
 interface DepartureAuditTabProps {
   onOpenLeaveModal?: () => void;
@@ -161,7 +161,7 @@ export function DepartureAuditTab({ onOpenLeaveModal, onOpenDeleteModal }: Depar
                 </div>
                 <span className="text-[11px] text-muted-foreground leading-relaxed mt-0.5 font-mono tabular-nums">
                   {isFinancialSettled
-                    ? 'All debts are fully settled ($0.00 balance).'
+                    ? `All debts are fully settled (${formatCurrency(0, activeHousehold?.settings?.currency)} balance).`
                     : userBalance > 0
                       ? `You are owed ${currencySymbol}${userBalance.toFixed(2)} by flatmates before leaving.`
                       : `You owe ${currencySymbol}${Math.abs(userBalance).toFixed(2)} to flatmates. Please settle up.`}

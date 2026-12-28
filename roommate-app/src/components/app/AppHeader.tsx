@@ -10,6 +10,7 @@ import {
   Bell,
   Thermometer,
   Plus,
+  Settings,
   User,
 } from 'lucide-react';
 import useAuth from '@/hooks/useAuth';
@@ -278,6 +279,18 @@ export function AppHeader() {
                   >
                     <Building className="w-4 h-4 text-muted-foreground" />
                     <span>My Spaces &amp; Households</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl hover:bg-surface-container text-foreground flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer text-left"
+                  >
+                    <Settings className="w-4 h-4 text-primary" />
+                    <span>Settings &amp; UPI</span>
                   </button>
 
                   {/* Theme Selector Section */}

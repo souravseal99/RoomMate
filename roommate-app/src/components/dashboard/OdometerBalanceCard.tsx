@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { formatCurrency } from '@/utils/utils';
 import type { BalanceEntry, OptimizedSettlement, RecentBill } from '@/types/expenseTypes';
 
 interface OdometerBalanceCardProps {
@@ -32,8 +33,8 @@ export function OdometerBalanceCard({
   const isNetPositive = expensesAmount >= -0.005;
   const isSettledNet = Math.abs(expensesAmount) < 0.005;
   const formattedNetOdometer = isSettledNet
-    ? '$0.00'
-    : `${expensesAmount > 0 ? '+' : '-'}$${Math.abs(expensesAmount).toFixed(2)}`;
+    ? formatCurrency(0)
+    : `${expensesAmount > 0 ? '+' : '-'}${formatCurrency(Math.abs(expensesAmount))}`;
 
   // Active Billing Cycle & Formatted Current Date (e.g. "1st Nov(11), 26" & "Nov 1 - 30 Cycle")
   const billingCycle = useMemo(() => {
@@ -97,8 +98,7 @@ export function OdometerBalanceCard({
   }, []);
 
   const handleNudge = (name: string, amount: number) => {
-    const absAmount = Math.abs(amount).toFixed(2);
-    toast.success(`Payment nudge sent to ${name} ($${absAmount})!`, {
+    toast.success(`Payment nudge sent to ${name} (${formatCurrency(Math.abs(amount))})!`, {
       icon: <Bell className="w-4 h-4 text-primary" />,
     });
   };
@@ -217,8 +217,8 @@ export function OdometerBalanceCard({
                 const isZero = !isCredit && !isOwes;
                 const statusLabel = isZero ? 'SETTLED' : isCredit ? 'CREDIT' : 'OWES';
                 const formatted = isZero
-                  ? '$0.00'
-                  : `${isCredit ? '+' : '-'}$${Math.abs(entry.balance).toFixed(2)}`;
+                  ? formatCurrency(0)
+                  : `${isCredit ? '+' : '-'}${formatCurrency(Math.abs(entry.balance))}`;
 
                 return (
                   <div
@@ -350,10 +350,10 @@ export function OdometerBalanceCard({
                     </div>
                     <div className="text-left sm:text-right shrink-0 pl-10 sm:pl-0 flex sm:block items-baseline gap-2">
                       <span className="font-mono font-bold text-foreground text-xs sm:text-[13px] block tabular-nums">
-                        ${bill.userShare.toFixed(2)}
+                        {formatCurrency(bill.userShare)}
                       </span>
                       <span className="font-mono text-[10px] text-muted-foreground block tabular-nums">
-                        ${bill.totalAmount.toLocaleString()} total
+                        {formatCurrency(bill.totalAmount)} total
                       </span>
                     </div>
                   </div>
@@ -372,9 +372,9 @@ export function OdometerBalanceCard({
             </span>
             {budgetTotal > 0 ? (
               <span className="font-mono font-bold text-foreground tabular-nums text-xs sm:text-[13px]">
-                ${budgetSpent.toLocaleString()}{' '}
+                {formatCurrency(budgetSpent)}{' '}
                 <span className="text-muted-foreground font-normal">
-                  / ${budgetTotal.toLocaleString()} spent
+                  / {formatCurrency(budgetTotal)} spent
                 </span>{' '}
                 <span className="text-primary font-bold">({budgetPercent}%)</span>
               </span>

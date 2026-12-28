@@ -157,7 +157,7 @@ RoomMate Domestic Ledger
                   </div>
 
                   <div className="font-mono font-extrabold text-base text-foreground tabular-nums shrink-0">
-                    ${receipt.amount.toFixed(2)}
+                    {formatCurrency(receipt.amount)}
                   </div>
                 </div>
 
@@ -237,7 +237,7 @@ RoomMate Domestic Ledger
               </div>
               <div className="flex justify-between border-t border-border/40 pt-2 font-extrabold text-sm">
                 <span>TOTAL BILLED:</span>
-                <span className="text-foreground">${selectedReceipt.amount.toFixed(2)}</span>
+                <span className="text-foreground">{formatCurrency(selectedReceipt.amount)}</span>
               </div>
             </div>
 

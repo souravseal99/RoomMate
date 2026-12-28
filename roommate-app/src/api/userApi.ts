@@ -28,12 +28,12 @@ export interface UserSession {
 
 export const getProfile = async (): Promise<UserProfileResponse> => {
   const response = await api.get('/user/profile');
-  return response.data.data;
+  return response.data;
 };
 
 export const updateProfile = async (data: { name: string }): Promise<UserProfileResponse> => {
   const response = await api.patch('/user/profile', data);
-  return response.data.data;
+  return response.data;
 };
 
 export const changePassword = async (data: {
@@ -45,7 +45,7 @@ export const changePassword = async (data: {
 
 export const getSessions = async (): Promise<UserSession[]> => {
   const response = await api.get('/auth/sessions');
-  return response.data.data;
+  return response.data;
 };
 
 export const revokeSession = async (sessionId: string): Promise<void> => {

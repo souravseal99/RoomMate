@@ -154,11 +154,11 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
     );
   };
 
-  const rhythmTotal = punchcardData?.rhythm.totalCount ?? (fallbackChores.length || 1);
+  const rhythmTotal = punchcardData?.rhythm.totalCount ?? fallbackChores.length;
   const rhythmCompleted = punchcardData?.rhythm.completedCount ?? completedChores.length;
   const rhythmPercent =
     punchcardData?.rhythm.rhythmPercent ??
-    Math.min(Math.round((rhythmCompleted / rhythmTotal) * 100), 100);
+    (rhythmTotal > 0 ? Math.min(Math.round((rhythmCompleted / rhythmTotal) * 100), 100) : 0);
   const streakLabel =
     punchcardData?.streak.streakLabel ||
     (rhythmCompleted > 0 ? `${rhythmCompleted}-Duty Streak` : 'House Streak');
