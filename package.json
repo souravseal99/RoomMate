@@ -43,6 +43,10 @@
     "test:watch": "pnpm --filter roommate-server test:watch",
     "test:coverage": "pnpm --filter roommate-server test:coverage",
     "test:ui": "pnpm --filter roommate-server test:ui",
+    "test:e2e": "pnpm --filter roommate-app exec playwright test",
+    "test:e2e:core": "pnpm --filter roommate-app exec playwright test --project=core",
+    "test:e2e:regression": "pnpm --filter roommate-app exec playwright test --project=regression",
+    "test:e2e:ui": "pnpm --filter roommate-app exec playwright test --ui",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "packageManager": "pnpm@11.18.0+sha512.33d83c77da82f49fba836925c6f1b841181ec3132b670639bd012f7075f5c7cf634c5f870147c19aae7478fac01df09d8892e880454896edd23ee9b33757563c"
