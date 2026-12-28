@@ -128,8 +128,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm run db:generate
-      - name: Push Prisma Schema to Test DB
-        run: pnpm exec prisma db push
+      - name: Deploy Prisma Migrations to Test DB
+        run: pnpm exec prisma migrate deploy
+        working-directory: roommate-server
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/test_db' }}
+      - name: Verify Zero Prisma Schema Drift
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
         working-directory: roommate-server
         env:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/test_db' }}

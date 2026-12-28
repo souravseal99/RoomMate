@@ -88,8 +88,8 @@ const ADDED_LINE_RULES = [
     linePattern: /\.deleteMany\s*\(/,
   },
   {
-    name: 'Avoid prisma db push in Dockerfile (use explicit migrate workflow)',
-    filePattern: /(^|\/)Dockerfile$/,
+    name: 'Banned `prisma db push` (use local `db:migrate` -> commit SQL -> cloud `db:deploy`)',
+    filePattern: /((^|\/)Dockerfile$|\.(yml|yaml|json|sh|js|mjs|ts|tsx)$)/,
     linePattern: /\bprisma\s+db\s+push\b/i,
   },
   {
@@ -285,6 +285,31 @@ function checkPackageOwnership(files) {
   return violations;
 }
 
+function checkSchemaMigrationPairing(files) {
+  const hasSchemaChange = files.some((file) => /(^|\/)prisma\/schema\.prisma$/.test(file));
+  if (!hasSchemaChange) {
+    return [];
+  }
+
+  const hasMigrationFile = files.some((file) =>
+    /(^|\/)prisma\/migrations\/.+\/migration\.sql$/.test(file)
+  );
+
+  if (hasMigrationFile) {
+    return [];
+  }
+
+  return [
+    {
+      type: 'code-rule',
+      rule: 'DB schema changed without a matching migration SQL file (not bypassable with ALLOW_PROTECTED=1)',
+      file: 'roommate-server/prisma/schema.prisma',
+      snippet:
+        'Run `pnpm run db:migrate` and commit the generated prisma/migrations/*/migration.sql',
+    },
+  ];
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
 
@@ -306,7 +331,13 @@ function main() {
   const protectedViolations = ALLOW_PROTECTED ? [] : checkProtectedFiles(changedFiles);
   const codeViolations = checkAddedLines(diffText);
   const packageViolations = checkPackageOwnership(changedFiles);
-  const allViolations = [...protectedViolations, ...codeViolations, ...packageViolations];
+  const schemaMigrationViolations = checkSchemaMigrationPairing(changedFiles);
+  const allViolations = [
+    ...protectedViolations,
+    ...codeViolations,
+    ...packageViolations,
+    ...schemaMigrationViolations,
+  ];
 
   if (allViolations.length === 0) {
     console.log(`[guardrails] All checks passed across ${changedFiles.length} changed file(s).`);
