@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile --filter roommate-app...
 COPY roommate-app ./roommate-app
 WORKDIR /app/roommate-app
 EXPOSE 5173
-CMD ["pnpm", "dev", "--", "--host"]
+CMD ["pnpm", "exec", "vite", "--host"]
 
 # --- Stage 3: Build (Production static bundle) ---
 FROM base AS build
