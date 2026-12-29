@@ -48,5 +48,6 @@ Distilled standards for the RoomMate React application. Stack: React 19, TypeScr
 - Use **named functional exports** (`export function HouseholdCard(...)`).
 - Type children as `Readonly<{ children: ReactNode }>`.
 - Reuse shared utilities like `getInitials()` and `cn()` from `@/utils/utils`.
+- **Path alias imports**: Always prefer `@/*` (`./src/*`) over deep relative imports (`../../..`).
 - Keep pages under `src/pages/` thin; split domain UI into cards, drawers/sheets, modals, skeletons, and empty states under `src/components/<domain>/`.
 - Organize code in the existing folders: `api/`, `components/`, `contexts/`, `hooks/queries/`, `layouts/`, `lib/`, `pages/`, `router/`, `schemas/`, `types/`, `utils/`.

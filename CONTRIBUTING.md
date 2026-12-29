@@ -122,6 +122,13 @@ _(Dozzle and Scalar `/docs` are local dev-only. For staging/prod Axiom log acces
 
 - Follow [docs/engineering/testing-playbook.md](docs/engineering/testing-playbook.md) when writing or updating tests (cross-household/cross-user isolation, idempotency on retries, atomic transactions, and the 4-step Playwright spec template).
 
+**Path Alias Imports (avoid `../../..`)**
+
+| Workspace         | Primary Aliases                                                | Maps To                                            |
+| ----------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `roommate-app`    | `@/*`                                                          | `./src/*`                                          |
+| `roommate-server` | `@src/*`, `@common/*`, `@generated/*`, `@types/*`, `@config/*` | `./src/*`, `./src/common/*`, `./generated/*`, etc. |
+
 ---
 
 ## 6. Before Opening a PR

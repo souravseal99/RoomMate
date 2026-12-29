@@ -58,6 +58,7 @@ When debugging pasted JSON logs, filter by `reqId`, `module`, or `level` (`50` f
 ## 7. Testing Standards (Vitest)
 
 - Place tests under `src/__tests__/` grouped by domain.
+- **Path alias imports**: Always prefer `@src/*`, `@common/*`, `@generated/*`, `@types/*`, and `@config/*` over deep relative imports (`../../..`).
 - Test pure utilities thoroughly, mock `@common/utils/prisma` in repo tests, and mock repos in service tests.
 - Call `vi.clearAllMocks()` in `beforeEach`.
 - For financial split logic (`calculateBalance`), include conservation invariant tests ensuring total debits equal total credits (sum of net balances is `0`).
