@@ -221,7 +221,12 @@ export function AppHeader() {
               type="button"
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               aria-label="User Profile"
-              className="flex items-center gap-2.5 pl-1.5 py-1 pr-3 bg-surface-container-low hover:bg-surface-container-high border border-border/50 rounded-full cursor-pointer transition-all min-h-[44px] active:scale-95 shadow-xs"
+              aria-expanded={isProfileMenuOpen}
+              className={`h-11 flex items-center gap-2.5 pl-1.5 py-1 pr-3 border rounded-full cursor-pointer transition-all active:scale-95 shadow-xs ${
+                isProfileMenuOpen || location.pathname === '/profile'
+                  ? 'bg-primary/10 border-primary/60 hover:bg-primary/15'
+                  : 'bg-surface-container-low hover:bg-surface-container-high border-border/50'
+              }`}
             >
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-extrabold text-xs shadow-xs">
                 {initials}
@@ -263,9 +268,17 @@ export function AppHeader() {
                       navigate('/profile');
                       setIsProfileMenuOpen(false);
                     }}
-                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl hover:bg-surface-container flex items-center gap-2 text-xs font-semibold text-foreground transition-colors cursor-pointer text-left"
+                    className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer text-left ${
+                      location.pathname === '/profile'
+                        ? 'bg-primary/10 text-primary'
+                        : 'hover:bg-surface-container text-foreground'
+                    }`}
                   >
-                    <User className="w-4 h-4 text-muted-foreground" />
+                    <User
+                      className={`w-4 h-4 ${
+                        location.pathname === '/profile' ? 'text-primary' : 'text-muted-foreground'
+                      }`}
+                    />
                     <span>Profile &amp; Security</span>
                   </button>
 
@@ -275,9 +288,19 @@ export function AppHeader() {
                       navigate('/households');
                       setIsProfileMenuOpen(false);
                     }}
-                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl hover:bg-surface-container flex items-center gap-2 text-xs font-semibold text-foreground transition-colors cursor-pointer text-left"
+                    className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer text-left ${
+                      location.pathname === '/households'
+                        ? 'bg-primary/10 text-primary'
+                        : 'hover:bg-surface-container text-foreground'
+                    }`}
                   >
-                    <Building className="w-4 h-4 text-muted-foreground" />
+                    <Building
+                      className={`w-4 h-4 ${
+                        location.pathname === '/households'
+                          ? 'text-primary'
+                          : 'text-muted-foreground'
+                      }`}
+                    />
                     <span>My Spaces &amp; Households</span>
                   </button>
 
@@ -287,9 +310,17 @@ export function AppHeader() {
                       setIsProfileMenuOpen(false);
                       navigate('/settings');
                     }}
-                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl hover:bg-surface-container text-foreground flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer text-left"
+                    className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer text-left ${
+                      location.pathname === '/settings'
+                        ? 'bg-primary/10 text-primary'
+                        : 'hover:bg-surface-container text-foreground'
+                    }`}
                   >
-                    <Settings className="w-4 h-4 text-primary" />
+                    <Settings
+                      className={`w-4 h-4 ${
+                        location.pathname === '/settings' ? 'text-primary' : 'text-muted-foreground'
+                      }`}
+                    />
                     <span>Settings &amp; UPI</span>
                   </button>
 

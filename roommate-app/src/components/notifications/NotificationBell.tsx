@@ -107,7 +107,11 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
-          className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface-container-high border border-border/50 text-muted-foreground hover:text-foreground relative cursor-pointer active:scale-95 shadow-xs"
+          className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all relative cursor-pointer active:scale-95 shadow-xs ${
+            open
+              ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
+              : 'bg-surface-container-low hover:bg-surface-container-high border-border/50 text-muted-foreground hover:text-foreground'
+          }`}
         >
           <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
