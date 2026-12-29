@@ -558,14 +558,20 @@ paths:
   /chore/{choreId}/nudge:
     post:
       tags: [Chores]
-      summary: Send a reminder nudge for a chore.
+      summary: Send a reminder nudge for a chore (once per day per sender/chore).
       parameters:
         - name: choreId
           in: path
           required: true
           schema: { type: string }
       responses:
-        '200': { description: Nudge sent }
+        '200': { description: Nudge sent (returns lastNudgedAt & nextAllowedAt) }
+        '429':
+          {
+            description: Daily nudge limit reached (returns lastNudgedAt,
+            nextAllowedAt,
+            retryAfterSeconds),
+          }
   /chore/{choreId}:
     delete:
       tags: [Chores]
@@ -716,3 +722,61 @@ paths:
           schema: { type: string }
       responses:
         '200': { description: SSE stream }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List recent notifications and unread count for the signed-in user.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 50 }
+      responses:
+        '200': { description: Notifications list and unreadCount }
+  /notifications/stream:
+    get:
+      tags: [Notifications]
+      summary: Open Server-Sent Events stream for real-time notifications (25s heartbeat).
+      responses:
+        '200': { description: SSE stream (text/event-stream) }
+        '503': { description: Stream client capacity reached }
+  /notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all notifications as read for the signed-in user.
+      responses:
+        '200': { description: All marked read }
+  /notifications/{notificationId}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a single notification as read.
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Marked read }
+  /notifications/payment-nudge:
+    post:
+      tags: [Notifications]
+      summary: Send a payment reminder nudge to a flatmate (once per day per sender/recipient).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [householdId, recipientId]
+              properties:
+                householdId: { type: string }
+                recipientId: { type: string }
+                amount: { type: number }
+      responses:
+        '200': { description: Payment reminder sent (returns lastNudgedAt & nextAllowedAt) }
+        '429':
+          {
+            description: Daily nudge limit reached (returns lastNudgedAt,
+            nextAllowedAt,
+            retryAfterSeconds),
+          }

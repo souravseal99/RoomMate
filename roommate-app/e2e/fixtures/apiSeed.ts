@@ -129,13 +129,12 @@ export async function joinHouseholdViaApi(
   user: AuthedApiUser,
   joinCode: string
 ): Promise<void> {
-  const res = await user.api.post('/household/join', {
+  const res = await user.api.post(`/household/join/${encodeURIComponent(joinCode)}`, {
     headers: {
       Authorization: `Bearer ${user.accessToken}`,
       'X-Session-Id': user.sessionId,
       'X-CSRF-Token': user.csrfToken,
     },
-    data: { inviteCode: joinCode, joinCode },
   });
   if (!res.ok()) {
     throw new Error(`Join household failed (${res.status()}): ${await res.text()}`);

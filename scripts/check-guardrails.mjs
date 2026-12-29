@@ -310,6 +310,53 @@ function checkSchemaMigrationPairing(files) {
   ];
 }
 
+function checkOpenApiRoutePairing(files, diffText) {
+  const hasOpenApiUpdate = files.some((file) =>
+    /(^|\/)roommate-server\/src\/docs\/openapi\.yaml$/.test(file)
+  );
+  if (hasOpenApiUpdate) {
+    return [];
+  }
+
+  let currentFile = '';
+  const routeAdditions = [];
+  const routeDefPattern = /\.(get|post|put|patch|delete)\s*\(/i;
+
+  for (const line of diffText.split('\n')) {
+    if (line.startsWith('+++ b/')) {
+      currentFile = line.slice(6).trim();
+      continue;
+    }
+
+    if (
+      !currentFile ||
+      !/^roommate-server\/src\/.*\.routes\.ts$/.test(currentFile) ||
+      !line.startsWith('+') ||
+      line.startsWith('+++')
+    ) {
+      continue;
+    }
+
+    const content = line.slice(1);
+    if (routeDefPattern.test(content)) {
+      routeAdditions.push({ file: currentFile, snippet: content.trim().slice(0, 120) });
+    }
+  }
+
+  if (routeAdditions.length === 0) {
+    return [];
+  }
+
+  return [
+    {
+      type: 'code-rule',
+      rule: 'New or modified API route without updating roommate-server/src/docs/openapi.yaml (not bypassable with ALLOW_PROTECTED=1)',
+      file: routeAdditions[0].file,
+      snippet: `${routeAdditions[0].snippet} — document this endpoint in roommate-server/src/docs/openapi.yaml`,
+    },
+  ];
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
 
@@ -332,11 +379,13 @@ function main() {
   const codeViolations = checkAddedLines(diffText);
   const packageViolations = checkPackageOwnership(changedFiles);
   const schemaMigrationViolations = checkSchemaMigrationPairing(changedFiles);
+  const openApiViolations = checkOpenApiRoutePairing(changedFiles, diffText);
   const allViolations = [
     ...protectedViolations,
     ...codeViolations,
     ...packageViolations,
     ...schemaMigrationViolations,
+    ...openApiViolations,
   ];
 
   if (allViolations.length === 0) {

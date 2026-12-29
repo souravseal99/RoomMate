@@ -27,6 +27,7 @@ Read this file first before planning, editing, or reviewing code.
 - Follow strict 3-tier backend layering: `Routes -> Controller -> Service -> Repository`.
 - Never import `@common/utils/prisma` inside a controller or pass Express `req`/`res` into a service.
 - Enforce multi-tenant household isolation (`ensureAuthenticated` + `authorizeHousehold`) on every household resource route.
+- **OpenAPI parity (mandatory)**: Every new or modified API route in `roommate-server/src/**/*.routes.ts` must be documented in `roommate-server/src/docs/openapi.yaml` in the same commit/PR (enforced by `scripts/check-guardrails.mjs` locally and in CI).
 - Apply **OOP, SOLID, and DRY** principles: single responsibility per class/function, reuse existing helpers/utilities before writing new ones, no copy-pasted business logic.
 - Use clear, consistent identifier naming (see `docs/engineering/lld-playbook.md`).
 - Keep changes minimal and scoped to the task. Do not refactor unrelated code.
