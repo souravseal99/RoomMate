@@ -7,7 +7,6 @@ import {
   Check,
   LogOut,
   Palette,
-  Bell,
   Thermometer,
   Plus,
   Settings,
@@ -17,6 +16,7 @@ import useAuth from '@/hooks/useAuth';
 import useHousehold from '@/hooks/useHousehold';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getInitials } from '@/utils/utils';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 export function AppHeader() {
   const location = useLocation();
@@ -29,7 +29,6 @@ export function AppHeader() {
 
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [notificationCount] = useState(1);
 
   const spaceMenuRef = useRef<HTMLDivElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -201,19 +200,7 @@ export function AppHeader() {
 
         {/* Right Section: Notification Trigger & User Profile Dock */}
         <div className="flex items-center gap-2.5 shrink-0">
-          {/* Notifications Button */}
-          <button
-            type="button"
-            aria-label="Notifications"
-            onClick={() => navigate('/chores')}
-            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface-container-high border border-border/50 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors relative cursor-pointer active:scale-95 shadow-xs"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            {notificationCount > 0 && (
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary ring-2 ring-background animate-pulse" />
-            )}
-          </button>
+          <NotificationBell />
 
           {/* User Profile Pill & Settings Dropdown */}
           <div className="relative" ref={profileMenuRef}>

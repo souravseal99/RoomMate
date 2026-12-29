@@ -32,6 +32,8 @@ model User {
   settlementsTo     Settlement[]        @relation("SettlementsTo")
   activities        Activity[]          @relation("UserActivities")
   activityReactions ActivityReaction[]  @relation("UserActivityReactions")
+  notificationsReceived Notification[]  @relation("NotificationsReceived")
+  notificationsActed    Notification[]  @relation("NotificationsActed")
 }
 
 /// User sessions for multi-tab authentication
@@ -69,6 +71,7 @@ model Household {
   shoppingCarts ShoppingCart[]
   settlements   Settlement[]
   activities    Activity[]
+  notifications Notification[]
 }
 
 /// Many-to-many relation between users & households
@@ -236,4 +239,39 @@ model HouseholdPaymentHandle {
   version String @default(uuid())
   updatedAt DateTime @updatedAt
   member HouseholdMember @relation(fields: [householdMemberId], references: [householdMemberId], onDelete: Cascade)
+}
+
+enum NotificationType {
+  EXPENSE_ADDED
+  CHORE_ASSIGNED
+  CHORE_COMPLETED
+  CHORE_DUE_REMINDER
+  CHORE_NUDGE
+  PAYMENT_NUDGE
+  SETTLEMENT_RECORDED
+  INVENTORY_LOW
+  HOUSEHOLD_JOINED
+}
+
+/// Persisted in-app notifications (reuses User.preferences JSON for toggle settings)
+model Notification {
+  notificationId String           @id @default(uuid()) @map("notification_id")
+  userId         String           @map("user_id")
+  householdId    String           @map("household_id")
+  actorId        String?          @map("actor_id")
+  type           NotificationType
+  title          String
+  body           String
+  metadata       Json?            @default("{}")
+  dedupeKey      String?          @unique @map("dedupe_key")
+  readAt         DateTime?        @map("read_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  user      User      @relation("NotificationsReceived", fields: [userId], references: [userId], onDelete: Cascade)
+  actor     User?     @relation("NotificationsActed", fields: [actorId], references: [userId], onDelete: SetNull)
+  household Household @relation(fields: [householdId], references: [householdId], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([householdId])
 }

@@ -4,8 +4,9 @@ import { ApiResponse } from '@src/common/utils/ApiResponse';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
 import { authorizeHouseholdMember } from '@src/common/utils/householdAuth';
 import { ActivityService } from '@src/activities/activity.service';
-import { ActivityType } from '@generated/prisma/client';
+import { ActivityType, NotificationType } from '@generated/prisma/client';
 import { createModuleLogger } from '@common/utils/logger';
+import { NotificationService } from '@src/notifications/notification.service';
 
 const logger = createModuleLogger('settlements');
 
@@ -58,6 +59,23 @@ export class SettlementService {
           settlementId: createdSettlement.settlementId,
         },
       });
+
+      void NotificationService.notifyUser(
+        {
+          userId: settlement.toUserId,
+          householdId: settlement.householdId,
+          actorId: settlement.fromUserId,
+          type: NotificationType.SETTLEMENT_RECORDED,
+          title: 'Settlement recorded',
+          body: `A flatmate recorded a settlement of ${settlement.amount.toFixed(2)}.`,
+          metadata: {
+            settlementId: createdSettlement.settlementId,
+            amount: settlement.amount,
+            route: '/expenses',
+          },
+        },
+        'settlementConfirmed'
+      );
 
       return ApiResponse.success(
         createdSettlement,

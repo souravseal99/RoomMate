@@ -17,8 +17,9 @@ import calculateBalance, {
 } from '@src/expenses/calculateBalance';
 import { HouseholdRepository } from '@src/households/household.repo';
 import { ActivityService } from '@src/activities/activity.service';
-import { ActivityType } from '@generated/prisma/client';
+import { ActivityType, NotificationType } from '@generated/prisma/client';
 import { householdEventHub } from '@src/events/householdEventHub';
+import { NotificationService } from '@src/notifications/notification.service';
 
 export class ExpenseService {
   static async create(expense: ExpenseDto, sharedWith?: string[]) {
@@ -92,6 +93,19 @@ export class ExpenseService {
             expenseId: createdExpense.expenseId,
             description: createdExpense.description,
           },
+        });
+        void NotificationService.notifyHousehold({
+          householdId: expense.householdId,
+          actorId: expense.paidById,
+          type: NotificationType.EXPENSE_ADDED,
+          title: 'New shared expense',
+          body: `${createdExpense.description} (${createdExpense.amount.toFixed(2)}) was added.`,
+          metadata: {
+            expenseId: createdExpense.expenseId,
+            amount: createdExpense.amount,
+            route: '/expenses',
+          },
+          prefKey: 'expenseAdded',
         });
       };
 

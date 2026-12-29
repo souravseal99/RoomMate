@@ -8,6 +8,10 @@
 		-Server
 	}
 
+	reverse_proxy /notifications/stream api:5000 {
+		flush_interval -1
+	}
+
 	reverse_proxy api:5000 {
 		health_uri /health
 		health_interval 15s

@@ -4,6 +4,8 @@ import { env } from '@src/common/utils/env';
 import logger from '@common/utils/logger';
 import prisma from '@common/utils/prisma';
 import { closeRedis } from '@common/utils/redis';
+import { notificationBroker } from '@src/notifications/notification.broker';
+import { startChoreReminderJob, stopChoreReminderJob } from '@src/notifications/choreReminder.job';
 import type { Server as HTTPServer } from 'http';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -38,7 +40,8 @@ async function shutdown(signal: string): Promise<void> {
       });
     }
 
-    await Promise.allSettled([prisma.$disconnect(), closeRedis()]);
+    stopChoreReminderJob();
+    await Promise.allSettled([notificationBroker.close(), prisma.$disconnect(), closeRedis()]);
     clearTimeout(forceExitTimer);
     logger.info('Graceful shutdown complete');
     process.exit(0);
@@ -63,6 +66,7 @@ async function start(): Promise<void> {
     activeServer = await App.start();
 
     activeServer.listen(env('APP_PORT'), () => {
+      startChoreReminderJob();
       logger.info({ port: env('APP_PORT') }, 'RoomMate server started');
     });
   } else {

@@ -1,5 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
-import { ActivityType, Role } from '@generated/prisma/client';
+import { ActivityType, NotificationType, Role } from '@generated/prisma/client';
 import { ApiResponse } from '@src/common/utils/ApiResponse';
 import { authorizeHouseholdMember } from '@src/common/utils/householdAuth';
 import { ChoreRepo } from '@src/chore/chore.repo';
@@ -11,6 +11,8 @@ import { computeCompletionTransition } from '@src/chore/rolloverPolicy';
 import { computePunchcardMetrics } from '@src/chore/punchcardMetrics';
 import { ActivityService } from '@src/activities/activity.service';
 import { householdEventHub } from '@src/events/householdEventHub';
+import { NotificationService } from '@src/notifications/notification.service';
+import { buildChoreNudgeKey } from '@src/notifications/notification.types';
 
 function canManageChore(assignedToId: string | null, userId: string, role: Role) {
   return role === Role.ADMIN || assignedToId === userId;
@@ -39,6 +41,22 @@ export class ChoreService {
       : { ...addChoreRequest, nextDue: new Date() };
 
     const createdChore = await ChoreRepo.create(choreToCreate);
+
+    if (createdChore.assignedToId && createdChore.assignedToId !== userId) {
+      void NotificationService.notifyUser(
+        {
+          userId: createdChore.assignedToId,
+          householdId: createdChore.householdId,
+          actorId: userId,
+          type: NotificationType.CHORE_ASSIGNED,
+          title: 'New duty assigned',
+          body: `You were assigned "${createdChore.description}".`,
+          metadata: { choreId: createdChore.choreId, route: '/chores' },
+        },
+        'choreAssigned'
+      );
+    }
+
     return ApiResponse.success(createdChore, 'Chore Created', StatusCodes.CREATED);
   }
 
@@ -214,6 +232,29 @@ export class ChoreService {
     }
 
     if (chore.assignedToId) {
+      const cooldown = await NotificationService.createNudgeWithDailyLimit({
+        userId: chore.assignedToId,
+        householdId: chore.householdId,
+        actorId: userId,
+        type: NotificationType.CHORE_NUDGE,
+        title: 'Duty reminder',
+        body: `You were nudged about "${chore.description}".`,
+        metadata: {
+          choreId: chore.choreId,
+          choreDescription: chore.description,
+          route: '/chores',
+        },
+        dedupeKey: buildChoreNudgeKey(chore.choreId, userId),
+      });
+
+      if (!cooldown.allowed) {
+        return ApiResponse.error(
+          `You can nudge ${chore.assignedTo?.name || 'this flatmate'} once per day for this duty.`,
+          StatusCodes.TOO_MANY_REQUESTS,
+          cooldown
+        );
+      }
+
       void ActivityService.logActivity({
         householdId: chore.householdId,
         userId,
@@ -223,6 +264,18 @@ export class ChoreService {
         description: 'Action required 🔔',
         metadata: { choreId: chore.choreId, choreDescription: chore.description },
       });
+
+      return ApiResponse.success(
+        {
+          choreId: chore.choreId,
+          assignedTo: chore.assignedTo,
+          nudgedAt: cooldown.lastNudgedAt,
+          lastNudgedAt: cooldown.lastNudgedAt,
+          nextAllowedAt: cooldown.nextAllowedAt,
+        },
+        `Chore nudge sent to ${chore.assignedTo?.name || 'flatmate'}`,
+        StatusCodes.OK
+      );
     }
 
     return ApiResponse.success(

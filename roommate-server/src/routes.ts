@@ -9,6 +9,7 @@ import shoppingCartRouter from '@src/shopping-cart/shoppingCart.routes';
 import hosueholdMemberRouter from '@src/household-members/householdMember.routes';
 import dashboardRouter from '@src/dashboard/dashboard.routes';
 import householdEventRouter from '@src/events/householdEvent.routes';
+import notificationRouter from '@src/notifications/notification.routes';
 import prisma from '@common/utils/prisma';
 import { devSeedLimiter } from '@common/middlewares/rateLimiter';
 import { safeStringEqual } from '@common/utils/crypto';
@@ -111,6 +112,7 @@ routes.use('/shopping-cart', shoppingCartRouter);
 routes.use('/dashboard', dashboardRouter);
 
 routes.use('/events', householdEventRouter);
+routes.use('/notifications', notificationRouter);
 
 // Dev-only interactive API documentation (Scalar + centralized OpenAPI 3.1 spec)
 if (process.env.NODE_ENV !== 'production') {
