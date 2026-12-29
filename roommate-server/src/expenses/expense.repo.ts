@@ -9,6 +9,28 @@ export class ExpenseRepo {
     });
   }
 
+  /** Atomically creates an expense and all of its split rows in one DB transaction (R1). */
+  static async createWithSplits(
+    expense: ExpenseDto,
+    splits: Array<{ userId: string; shareAmount: number }>
+  ) {
+    return await prisma.$transaction(async (tx) => {
+      const createdExpense = await tx.expense.create({
+        data: expense as Expense,
+      });
+
+      const createdSplits = await tx.expenseSplit.createManyAndReturn({
+        data: splits.map((s) => ({
+          expenseId: createdExpense.expenseId,
+          userId: s.userId,
+          shareAmount: s.shareAmount,
+        })),
+      });
+
+      return { createdExpense, createdSplits };
+    });
+  }
+
   static async getExpensesByHouseholdId(householdId: string) {
     return await prisma.expense.findMany({
       where: { householdId: householdId },

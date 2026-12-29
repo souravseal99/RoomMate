@@ -4,15 +4,14 @@ import { createModuleLogger } from '@common/utils/logger';
 const logger = createModuleLogger('expenses');
 import { Expense } from '@generated/prisma/client';
 import ExpenseDto from '@src/common/dtos/ExpenseDto';
-import ExpenseSplitDto from '@src/common/dtos/ExpenseSplitDto';
 import { ApiResponse } from '@src/common/utils/ApiResponse';
-import { ExpenseSplitService } from '@src/expense-split/expenseSplit.service';
 import { ExpenseRepo } from '@src/expenses/expense.repo';
 import { SettlementRepo } from '@src/expenses/settlement.repo';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
 import { AUTHZ_ERRORS, authorizeHouseholdMember } from '@src/common/utils/householdAuth';
 import calculateBalance, {
   calculateSettlements,
+  splitAmountEvenly,
   BalanceEntry,
 } from '@src/expenses/calculateBalance';
 import { HouseholdRepository } from '@src/households/household.repo';
@@ -37,7 +36,7 @@ export class ExpenseService {
 
     if (expense.amount > 1000000) {
       return ApiResponse.error(
-        'Expense amount exceeds maximum allowable limit of $1,000,000',
+        'Expense amount exceeds maximum allowable limit of 1,000,000',
         StatusCodes.BAD_REQUEST
       );
     }
@@ -56,8 +55,11 @@ export class ExpenseService {
       resolvedSharedWith = (householdMembers || []).map((m) => m.userId);
     }
 
-    if (resolvedSharedWith && resolvedSharedWith.length > 0) {
-      for (const splitUserId of resolvedSharedWith) {
+    // Deduplicate split recipients so no user is ever charged twice (R3).
+    const uniqueSharedWith = resolvedSharedWith ? Array.from(new Set(resolvedSharedWith)) : [];
+
+    if (uniqueSharedWith.length > 0) {
+      for (const splitUserId of uniqueSharedWith) {
         const isMember = await HouseholdMemberRepo.isExistingUser(splitUserId, expense.householdId);
         if (!isMember) {
           return ApiResponse.error(
@@ -69,22 +71,19 @@ export class ExpenseService {
     }
 
     try {
-      const createdExpense: Expense = await ExpenseRepo.create(expense);
-
-      void ActivityService.logActivity({
-        householdId: expense.householdId,
-        userId: expense.paidById,
-        type: ActivityType.EXPENSE,
-        title: `logged $${createdExpense.amount.toFixed(2)} ${createdExpense.description}`,
-        description: `${createdExpense.description}`,
-        metadata: {
-          amount: createdExpense.amount,
-          expenseId: createdExpense.expenseId,
-          description: createdExpense.description,
-        },
-      });
-
-      const publishExpenseCreated = () => {
+      const publishExpenseCreated = (createdExpense: Expense) => {
+        void ActivityService.logActivity({
+          householdId: expense.householdId,
+          userId: expense.paidById,
+          type: ActivityType.EXPENSE,
+          title: `logged ${createdExpense.amount.toFixed(2)} ${createdExpense.description}`,
+          description: `${createdExpense.description}`,
+          metadata: {
+            amount: createdExpense.amount,
+            expenseId: createdExpense.expenseId,
+            description: createdExpense.description,
+          },
+        });
         householdEventHub.publish({
           householdId: expense.householdId,
           action: 'EXPENSE_CREATED',
@@ -109,28 +108,28 @@ export class ExpenseService {
         });
       };
 
-      if (!resolvedSharedWith || !resolvedSharedWith?.length) {
-        publishExpenseCreated();
+      if (uniqueSharedWith.length === 0) {
+        const createdExpense: Expense = await ExpenseRepo.create(expense);
+        publishExpenseCreated(createdExpense);
         return ApiResponse.success(createdExpense, 'Expense added', StatusCodes.CREATED);
-      } else {
-        const shareAmount = createdExpense.amount / resolvedSharedWith.length;
-
-        const splits: ExpenseSplitDto[] = resolvedSharedWith.map((userId) => ({
-          expenseId: createdExpense.expenseId,
-          userId: userId,
-          shareAmount: shareAmount,
-        }));
-
-        const createdSplits = await ExpenseSplitService.bulkCreate(splits);
-
-        publishExpenseCreated();
-
-        return ApiResponse.success(
-          { createdExpense: createdExpense, createdSplits: createdSplits },
-          'Added Expense with Expense split',
-          StatusCodes.CREATED
-        );
       }
+
+      const shares = splitAmountEvenly(expense.amount, uniqueSharedWith.length);
+      const splits = uniqueSharedWith.map((userId, idx) => ({
+        userId,
+        shareAmount: shares[idx],
+      }));
+
+      // Atomically persist expense + splits so partial failures roll back cleanly (R1).
+      const { createdExpense, createdSplits } = await ExpenseRepo.createWithSplits(expense, splits);
+
+      publishExpenseCreated(createdExpense);
+
+      return ApiResponse.success(
+        { createdExpense, createdSplits },
+        'Added Expense with Expense split',
+        StatusCodes.CREATED
+      );
     } catch (error) {
       logger.error({ err: error }, 'Error adding expense');
       return ApiResponse.error('Unable to add Expense', StatusCodes.CONFLICT);

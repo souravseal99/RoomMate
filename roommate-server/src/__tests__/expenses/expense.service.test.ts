@@ -15,7 +15,14 @@ vi.mock('@src/expenses/settlement.repo');
 vi.mock('@src/household-members/householdMember.repo');
 vi.mock('@src/households/household.repo');
 vi.mock('@src/expense-split/expenseSplit.service');
-vi.mock('@src/expenses/calculateBalance');
+vi.mock('@src/expenses/calculateBalance', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@src/expenses/calculateBalance')>();
+  return {
+    ...actual,
+    default: vi.fn(),
+    calculateSettlements: vi.fn(),
+  };
+});
 
 describe('ExpenseService', () => {
   beforeEach(() => {
@@ -78,16 +85,18 @@ describe('ExpenseService', () => {
         { userId: 'user-2' },
         { userId: 'user-3' },
       ] as any);
-      vi.mocked(ExpenseRepo.create).mockResolvedValue(mockExpense);
-      vi.mocked(ExpenseSplitService.bulkCreate).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
 
       const result = await ExpenseService.create(expenseDto, undefined);
 
       expect(HouseholdMemberRepo.getByHouseholdId).toHaveBeenCalledWith('household-123');
-      expect(ExpenseSplitService.bulkCreate).toHaveBeenCalledWith([
-        { expenseId: 'expense-789', userId: 'user-1', shareAmount: 30.0 },
-        { expenseId: 'expense-789', userId: 'user-2', shareAmount: 30.0 },
-        { expenseId: 'expense-789', userId: 'user-3', shareAmount: 30.0 },
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 30.0 },
+        { userId: 'user-2', shareAmount: 30.0 },
+        { userId: 'user-3', shareAmount: 30.0 },
       ]);
       expect(result).toMatchObject({
         status: StatusCodes.CREATED,
@@ -136,16 +145,17 @@ describe('ExpenseService', () => {
       ];
 
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
-      vi.mocked(ExpenseRepo.create).mockResolvedValue(mockExpense);
-      vi.mocked(ExpenseSplitService.bulkCreate).mockResolvedValue(mockSplits as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: mockSplits,
+      } as any);
 
       const result = await ExpenseService.create(expenseDto, sharedWith);
 
-      expect(ExpenseRepo.create).toHaveBeenCalledWith(expenseDto);
-      expect(ExpenseSplitService.bulkCreate).toHaveBeenCalledWith([
-        { expenseId: 'expense-456', userId: 'user-1', shareAmount: 50.0 },
-        { expenseId: 'expense-456', userId: 'user-2', shareAmount: 50.0 },
-        { expenseId: 'expense-456', userId: 'user-3', shareAmount: 50.0 },
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 50.0 },
+        { userId: 'user-2', shareAmount: 50.0 },
+        { userId: 'user-3', shareAmount: 50.0 },
       ]);
       expect(result).toMatchObject({
         status: StatusCodes.CREATED,
@@ -157,7 +167,7 @@ describe('ExpenseService', () => {
       });
     });
 
-    it('should calculate equal splits correctly', async () => {
+    it('should calculate equal splits with exact remainder preservation (R2 & S1)', async () => {
       const expenseDto: ExpenseDto = {
         householdId: 'household-123',
         paidById: 'user-1',
@@ -177,29 +187,48 @@ describe('ExpenseService', () => {
       };
 
       vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
-      vi.mocked(ExpenseRepo.create).mockResolvedValue(mockExpense);
-      vi.mocked(ExpenseSplitService.bulkCreate).mockResolvedValue([] as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
 
       await ExpenseService.create(expenseDto, sharedWith);
 
-      const expectedShareAmount = 100.0 / 3; // 33.333...
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 33.34 },
+        { userId: 'user-2', shareAmount: 33.33 },
+        { userId: 'user-3', shareAmount: 33.33 },
+      ]);
+    });
 
-      expect(ExpenseSplitService.bulkCreate).toHaveBeenCalledWith([
-        {
-          expenseId: 'expense-789',
-          userId: 'user-1',
-          shareAmount: expectedShareAmount,
-        },
-        {
-          expenseId: 'expense-789',
-          userId: 'user-2',
-          shareAmount: expectedShareAmount,
-        },
-        {
-          expenseId: 'expense-789',
-          userId: 'user-3',
-          shareAmount: expectedShareAmount,
-        },
+    it('should deduplicate duplicate userIds in sharedWith so no user is double-charged (R3)', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 100.0,
+        description: 'Internet',
+      };
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-dedupe',
+        description: 'Internet',
+        amount: 100.0,
+        householdId: 'household-123',
+        paidById: 'user-1',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
+
+      await ExpenseService.create(expenseDto, ['user-1', 'user-2', 'user-2']);
+
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 50.0 },
+        { userId: 'user-2', shareAmount: 50.0 },
       ]);
     });
 

@@ -5,10 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function dateFormatterUtc(date: string) {
+export function dateFormatterUtc(date: string, locale?: string) {
   const dateObj = new Date(date);
-  const formattedDate = dateObj.toLocaleDateString('en-IN');
-  return formattedDate;
+  const resolvedLocale =
+    locale || (typeof navigator !== 'undefined' && navigator.language) || 'en-IN';
+  return dateObj.toLocaleDateString(resolvedLocale, { timeZone: 'UTC' });
 }
 
 const CURRENCY_LOCALE_MAP: Record<string, string> = {
