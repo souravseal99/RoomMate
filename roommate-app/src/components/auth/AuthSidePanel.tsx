@@ -1,91 +1,205 @@
-import { Home, Lock, Pin, Receipt, ShieldCheck, Sparkles, Wifi } from 'lucide-react';
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+
+type PreviewTab = 'bills' | 'chores' | 'pantry';
+
+interface PreviewChore {
+  id: string;
+  title: string;
+  due: string;
+  done: boolean;
+}
+
+interface PreviewPantryItem {
+  id: string;
+  name: string;
+  status: string;
+  inCart: boolean;
+}
+
+const TABS: { id: PreviewTab; label: string }[] = [
+  { id: 'bills', label: 'Bills' },
+  { id: 'chores', label: 'Chores' },
+  { id: 'pantry', label: 'Pantry' },
+];
+
+const INITIAL_CHORES: PreviewChore[] = [
+  { id: 'dishes', title: 'Empty dishwasher', due: 'Today', done: false },
+  { id: 'trash', title: 'Take out recycling', due: 'Today', done: true },
+  { id: 'plants', title: 'Water balcony plants', due: 'Tomorrow', done: false },
+];
+
+const INITIAL_PANTRY: PreviewPantryItem[] = [
+  { id: 'milk', name: 'Oat milk', status: 'Low', inCart: true },
+  { id: 'oil', name: 'Olive oil', status: 'Out', inCart: false },
+  { id: 'soap', name: 'Dish soap', status: 'Low', inCart: false },
+];
 
 export function AuthSidePanel() {
+  const [tab, setTab] = useState<PreviewTab>('bills');
+  const [groceriesSettled, setGroceriesSettled] = useState(false);
+  const [chores, setChores] = useState<PreviewChore[]>(INITIAL_CHORES);
+  const [pantry, setPantry] = useState<PreviewPantryItem[]>(INITIAL_PANTRY);
+
+  const toggleChore = (id: string) =>
+    setChores((prev) => prev.map((c) => (c.id === id ? { ...c, done: !c.done } : c)));
+
+  const togglePantry = (id: string) =>
+    setPantry((prev) => prev.map((p) => (p.id === id ? { ...p, inCart: !p.inCart } : p)));
+
+  const openBalance = groceriesSettled ? 0 : 28.5;
+
   return (
-    <aside className="lg:col-span-5 flex flex-col gap-6">
-      {/* Physical Domestic Sticky Note pinned with tape */}
-      <div className="relative bg-amber-100 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 rounded-2xl p-6 shadow-lg rotate-[1deg] hover:rotate-0 transition-transform duration-300 text-amber-950 dark:text-amber-100">
-        <div
-          className="absolute -top-3 left-8 w-20 h-5 bg-amber-300/80 dark:bg-amber-700/60 rounded-xs shadow-xs border border-amber-300/60 rotate-[-2deg] pointer-events-none"
-          aria-hidden="true"
-        />
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] font-bold text-amber-900/80 dark:text-amber-200 uppercase tracking-widest">
-            Household Activity Sealed
-          </span>
-          <div className="flex items-center gap-1 text-amber-800 dark:text-amber-300 text-xs font-semibold">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Protected</span>
-          </div>
-        </div>
-        <p className="text-sm font-normal leading-relaxed italic mb-4">
-          “Communal memos, morning grocery drops, and fridge notes are only accessible to verified
-          flatmates. Sign in to view and post updates for Flat 4B.”
+    <section className="flex flex-col gap-6 max-w-lg" aria-label="About RoomMate">
+      <div className="flex flex-col gap-2.5">
+        <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-foreground">
+          One calm home for shared living.
+        </h1>
+        <p className="text-base text-muted-foreground leading-relaxed">
+          Bills, chores, and pantry staples in sync with your roommates. Tap below to try how it
+          works.
         </p>
-        <div className="flex items-center justify-between pt-3 border-t border-amber-200/80 dark:border-amber-800/60">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-amber-200 dark:bg-amber-800/80 flex items-center justify-center text-xs text-amber-900 dark:text-amber-100">
-              <Home className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-xs font-semibold text-amber-900 dark:text-amber-100">
-              Resident Noticeboard
-            </span>
-          </div>
-          <Pin className="w-4 h-4 text-amber-700 dark:text-amber-300" />
-        </div>
       </div>
 
-      {/* Whiteboard / Magnetic Quick Essentials Slate */}
-      <div className="bg-card rounded-2xl p-6 shadow-xs border border-border flex flex-col gap-4">
-        <div className="flex items-center justify-between pb-2 border-b border-border">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-            <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Domestic Preview Locked
-            </span>
+      {/* Interactive mini preview of core RoomMate flows */}
+      <div className="rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Preview features"
+            className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-container"
+          >
+            {TABS.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`min-h-11 px-3.5 rounded-full text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    active
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
-          <span className="text-[11px] text-muted-foreground font-medium">Requires Sign-in</span>
+          <span className="text-xs text-muted-foreground shrink-0">Sample preview</span>
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-border/40">
-            <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-              <Wifi className="w-4 h-4 text-primary" />
-              <span className="font-medium text-foreground">Communal Wi-Fi &amp; Password</span>
-            </div>
-            <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-          </div>
-          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-border/40">
-            <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="font-medium text-foreground">
-                Today&apos;s Cleaning &amp; Chore Wheel
-              </span>
-            </div>
-            <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-          </div>
-          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-border/40">
-            <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-              <Receipt className="w-4 h-4 text-primary" />
-              <span className="font-medium text-foreground">Flat Expenses &amp; Ledger</span>
-            </div>
-            <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-          </div>
-        </div>
-      </div>
 
-      {/* Cozy Domestic Guarantee Card */}
-      <div className="p-5 rounded-2xl bg-surface-container-low border border-border/60 shadow-xs flex items-start gap-3.5">
-        <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-xs">
-          <ShieldCheck className="w-5 h-5" />
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xs font-semibold text-foreground">Gentle Domestic Agreement</span>
-          <span className="text-[11px] text-muted-foreground leading-relaxed">
-            All household ledgers, rosters, and door logs are strictly private to confirmed
-            flatmates. No uninvited guests, no public feeds.
-          </span>
+        <div className="min-h-[172px] flex flex-col justify-between gap-3">
+          {tab === 'bills' && (
+            <>
+              <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-border">
+                <span className="text-sm text-muted-foreground">Your share due</span>
+                <span className="font-display text-2xl font-semibold tabular-nums text-foreground">
+                  ${openBalance.toFixed(2)}
+                </span>
+              </div>
+              <ul className="flex flex-col divide-y divide-border">
+                <li className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Weekly groceries</p>
+                    <p className="text-xs text-muted-foreground">Split 3 ways</p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-sm font-medium tabular-nums text-foreground">$28.50</span>
+                    <button
+                      type="button"
+                      onClick={() => setGroceriesSettled((s) => !s)}
+                      aria-pressed={groceriesSettled}
+                      className={`min-h-11 px-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        groceriesSettled
+                          ? 'bg-primary-container text-foreground'
+                          : 'bg-primary text-primary-foreground hover:opacity-90'
+                      }`}
+                    >
+                      {groceriesSettled ? 'Settled · Undo' : 'Settle'}
+                    </button>
+                  </div>
+                </li>
+                <li className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Home internet</p>
+                    <p className="text-xs text-muted-foreground">Paid on time</p>
+                  </div>
+                  <span className="text-sm font-medium tabular-nums text-muted-foreground">
+                    $18.00
+                  </span>
+                </li>
+              </ul>
+            </>
+          )}
+
+          {tab === 'chores' && (
+            <ul className="flex flex-col divide-y divide-border">
+              {chores.map((chore) => (
+                <li key={chore.id} className="py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleChore(chore.id)}
+                    aria-pressed={chore.done}
+                    className="w-full min-h-11 flex items-center justify-between gap-3 text-left rounded-lg px-1 cursor-pointer hover:bg-surface-container/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors motion-safe:transition-transform ${
+                          chore.done
+                            ? 'bg-primary border-primary text-primary-foreground motion-safe:scale-105'
+                            : 'border-input bg-background'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {chore.done && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                      </span>
+                      <span
+                        className={`text-sm font-medium truncate ${
+                          chore.done ? 'line-through text-muted-foreground' : 'text-foreground'
+                        }`}
+                      >
+                        {chore.title}
+                      </span>
+                    </span>
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {chore.done ? 'Done' : chore.due}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {tab === 'pantry' && (
+            <ul className="flex flex-col divide-y divide-border">
+              {pantry.map((item) => (
+                <li key={item.id} className="py-1.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">{item.status} stock</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePantry(item.id)}
+                    aria-pressed={item.inCart}
+                    className={`min-h-11 px-3.5 rounded-full text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      item.inCart
+                        ? 'bg-primary-container text-foreground'
+                        : 'bg-surface-container text-foreground hover:bg-surface-container-high'
+                    }`}
+                  >
+                    {item.inCart ? 'In list' : 'Add to list'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
-    </aside>
+    </section>
   );
 }

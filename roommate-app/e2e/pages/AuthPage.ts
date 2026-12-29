@@ -15,7 +15,7 @@ export class AuthPage {
     await this.gotoLogin();
     await this.page.locator('#roommate-email').fill(email);
     await this.page.locator('#roommate-password').fill(password);
-    await this.page.getByRole('button', { name: /sign in to account/i }).click();
+    await this.page.locator('form button[type="submit"]').click();
     await this.page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
   }
 
@@ -24,7 +24,7 @@ export class AuthPage {
     await this.page.locator('#roommate-name').fill(name);
     await this.page.locator('#roommate-email').fill(email);
     await this.page.locator('#roommate-password').fill(password);
-    await this.page.getByRole('button', { name: /create account/i }).click();
+    await this.page.locator('form button[type="submit"]').click();
     await this.page.waitForURL(/\/(dashboard|onboarding)/, { timeout: 15_000 });
   }
 
