@@ -13,7 +13,9 @@ api.interceptors.request.use(async (config) => {
   const accessToken = TokenStore.getToken();
 
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
-  config.headers['X-Session-Id'] = TokenStore.getSessionId();
+  if (!config.headers['X-Session-Id'] && !config.url?.includes('/auth/logout')) {
+    config.headers['X-Session-Id'] = TokenStore.getSessionId();
+  }
 
   // Attach CSRF token on mutating requests (POST, PUT, PATCH, DELETE), excluding public auth routes
   const method = config.method?.toUpperCase();
@@ -169,6 +171,13 @@ export const broadcastAuthEvent = (event: any) => {
   }
 };
 
+let authEpoch = 0;
+
+export const invalidateInFlightRefresh = () => {
+  authEpoch += 1;
+  refreshPromise = null;
+};
+
 export const refreshSession = async (): Promise<{
   accessToken: string;
   email: string | null;
@@ -179,6 +188,7 @@ export const refreshSession = async (): Promise<{
     return refreshPromise;
   }
 
+  const startEpoch = authEpoch;
   const sessionId = TokenStore.getSessionId();
 
   refreshPromise = (async () => {
@@ -198,6 +208,11 @@ export const refreshSession = async (): Promise<{
         throw new Error('Refresh token response missing access token');
       }
 
+      // If logout occurred while refresh was in flight, never resurrect the session.
+      if (authEpoch !== startEpoch) {
+        throw new Error('Session invalidated during refresh');
+      }
+
       TokenStore.setAuthInfo({ accessToken, email, name, userId });
       broadcastAuthEvent({
         type: 'TOKEN_REFRESHED',
@@ -209,10 +224,14 @@ export const refreshSession = async (): Promise<{
 
       return { accessToken, email, name, userId };
     } catch (err) {
-      TokenStore.setAuthInfo({ accessToken: null });
+      if (authEpoch === startEpoch) {
+        TokenStore.setAuthInfo({ accessToken: null });
+      }
       throw err;
     } finally {
-      refreshPromise = null;
+      if (authEpoch === startEpoch) {
+        refreshPromise = null;
+      }
     }
   })();
 

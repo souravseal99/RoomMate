@@ -14,6 +14,10 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   account_exists_use_password:
     'An account with this email already exists. Please sign in with your email and password.',
   unsupported_provider: 'This sign-in provider is not supported.',
+  oauth_not_configured:
+    'This sign-in option is not configured yet. Please use your email and password.',
+  oauth_unavailable:
+    'This sign-in service is temporarily unavailable. Please try again or use your email and password.',
   oauth_failed: 'Could not complete sign-in. Please try again.',
 };
 

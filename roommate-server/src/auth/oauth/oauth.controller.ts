@@ -34,20 +34,17 @@ export class OAuthController {
       : request.params.provider;
     const provider = parseOAuthProvider(rawProvider);
     if (!provider) {
-      return response
-        .status(StatusCodes.BAD_REQUEST)
-        .json(ApiResponse.error('Unsupported OAuth provider', StatusCodes.BAD_REQUEST));
+      return response.redirect(
+        StatusCodes.MOVED_TEMPORARILY,
+        `${getOAuthFrontendUrl()}/auth/callback?error=unsupported_provider`
+      );
     }
 
     if (!getOAuthProviderConfig(provider)) {
-      return response
-        .status(StatusCodes.SERVICE_UNAVAILABLE)
-        .json(
-          ApiResponse.error(
-            `OAuth provider "${provider}" is not configured`,
-            StatusCodes.SERVICE_UNAVAILABLE
-          )
-        );
+      return response.redirect(
+        StatusCodes.MOVED_TEMPORARILY,
+        `${getOAuthFrontendUrl()}/auth/callback?error=oauth_not_configured`
+      );
     }
 
     try {
@@ -58,9 +55,10 @@ export class OAuthController {
       return response.redirect(StatusCodes.MOVED_TEMPORARILY, authorizationUrl);
     } catch (error) {
       logger.error({ err: error, provider }, 'Failed to start OAuth flow');
-      return response
-        .status(StatusCodes.INTERNAL_SERVER_ERROR)
-        .json(ApiResponse.error('Unable to start OAuth sign-in'));
+      return response.redirect(
+        StatusCodes.MOVED_TEMPORARILY,
+        `${getOAuthFrontendUrl()}/auth/callback?error=oauth_unavailable`
+      );
     }
   }
 

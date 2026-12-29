@@ -66,6 +66,7 @@ export class AuthController {
   }
 
   static async refresh(request: Request, response: Response) {
+    response.setHeader('Cache-Control', 'no-store');
     const sessionId = request.headers['x-session-id'] as string;
     const refreshToken = request.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
 
@@ -89,7 +90,8 @@ export class AuthController {
   }
 
   static async logout(request: Request, response: Response) {
-    const sessionId = request.headers['x-session-id'] as string;
+    response.setHeader('Cache-Control', 'no-store');
+    const sessionId = request.headers['x-session-id'] as string | undefined;
 
     await AuthService.logout(sessionId);
     clearRefreshTokenCookie(response);

@@ -11,7 +11,8 @@ export const registerUser = async (payload: RegisterPayload) =>
 
 export const loginUser = async (payload: LoginPayload) => await api.post('/auth/login', payload);
 
-export const logoutUser = async () => await api.get('/auth/logout');
+export const logoutUser = async (sessionId?: string) =>
+  await api.get('/auth/logout', sessionId ? { headers: { 'X-Session-Id': sessionId } } : undefined);
 
 export const getOAuthStartUrl = (provider: OAuthProviderKey, rememberMe = false): string => {
   const base = SERVER_BASE_URL.replace(/\/+$/, '');

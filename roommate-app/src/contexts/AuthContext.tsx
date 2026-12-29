@@ -1,7 +1,8 @@
 import RememberMeStore from '@/lib/RememberMeStore';
 import TokenStore from '@/lib/TokenStore';
 import { logoutUser, refreshSession } from '@/api/authApi';
-import { broadcastAuthEvent } from '@/api/axios';
+import { broadcastAuthEvent, invalidateInFlightRefresh } from '@/api/axios';
+import { queryClient } from '@/lib/queryClient';
 import { getTokenExpTimestampMs, parseTokenPayload } from '@/utils/jwt';
 import { createContext, type ReactNode, useEffect, useMemo, useState } from 'react';
 
@@ -128,9 +129,23 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     document.addEventListener('visibilitychange', handleWakeup);
     window.addEventListener('focus', handleWakeup);
 
+    // Clear stale React auth state if browser restores a page from BFCache after logout.
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && !TokenStore.hasSession()) {
+        invalidateInFlightRefresh();
+        queryClient.clear();
+        setAccessToken(null);
+        setEmail(null);
+        setName(null);
+        setIsAuthenticated(false);
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+
     return () => {
       document.removeEventListener('visibilitychange', handleWakeup);
       window.removeEventListener('focus', handleWakeup);
+      window.removeEventListener('pageshow', handlePageShow);
     };
   }, []);
 
@@ -148,8 +163,10 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         if (email) setEmail(email);
         if (name) setName(name);
       } else if (event.data?.type === 'SESSION_LOGOUT') {
+        invalidateInFlightRefresh();
         RememberMeStore.clear();
         TokenStore.clearSession();
+        queryClient.clear();
         setAccessToken(null);
         setIsAuthenticated(false);
         setEmail(null);
@@ -176,23 +193,25 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     });
   };
 
-  // Logout - calls API, broadcasts to other tabs, and clears local state
+  // Logout - revokes server session and immediately clears all client state, caches, and tabs.
   const logout = async () => {
+    const activeSessionId = TokenStore.hasSession() ? TokenStore.getSessionId() : undefined;
+
+    // Immediately invalidate in-flight refreshes and revoke local state before network call.
+    invalidateInFlightRefresh();
+    broadcastAuthEvent({ type: 'SESSION_LOGOUT' });
+    RememberMeStore.clear();
+    TokenStore.clearSession();
+    queryClient.clear();
+    setAccessToken(null);
+    setEmail(null);
+    setName(null);
+    setIsAuthenticated(false);
+
     try {
-      await logoutUser();
+      await logoutUser(activeSessionId);
     } catch (error) {
       console.error('Logout API call failed:', error);
-    } finally {
-      broadcastAuthEvent({ type: 'SESSION_LOGOUT' });
-      RememberMeStore.clear();
-      TokenStore.clearSession();
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('roommate_active_household_id');
-      }
-      setAccessToken(null);
-      setEmail(null);
-      setName(null);
-      setIsAuthenticated(false);
     }
   };
 

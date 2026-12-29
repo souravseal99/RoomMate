@@ -125,9 +125,11 @@ paths:
           schema:
             type: boolean
       responses:
-        '302': { description: Redirects to OAuth provider authorization URL }
-        '400': { description: Unsupported provider }
-        '503': { description: OAuth provider not configured }
+        '302':
+          {
+            description: Redirects to OAuth provider authorization URL,
+            or back to frontend /auth/callback with an error code,
+          }
   /auth/oauth/{provider}/callback:
     get:
       tags: [Auth]
