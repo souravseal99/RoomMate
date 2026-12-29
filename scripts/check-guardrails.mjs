@@ -28,6 +28,10 @@ const PROTECTED_PATHS = [
     pattern: /(^|\/)\.env($|\.(?!example$))/,
   },
   {
+    name: 'Private key, tfvars, or credential file committed',
+    pattern: /(^|\/)(terraform\.tfvars(\.json)?|id_rsa|id_ed25519|.*\.(pem|key|p12|pfx))$/,
+  },
+  {
     name: 'Upstream shadcn/ui primitive modified (src/components/ui/)',
     pattern: /(^|\/)roommate-app\/src\/components\/ui\//,
   },
@@ -102,6 +106,12 @@ const ADDED_LINE_RULES = [
     filePattern: /prisma\/migrations\/.+\.sql$/,
     linePattern:
       /\b(DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+(TABLE\s+)?\w+|ALTER\s+COLUMN\s+.+\s+TYPE)\b/i,
+  },
+  {
+    name: 'Potential hardcoded secret or private key leaked in diff (never commit real secrets)',
+    filePattern: /.*/,
+    linePattern:
+      /(-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}\b|\bGOCSPX-[A-Za-z0-9_-]{20,}\b|\bAIza[0-9A-Za-z_-]{30,}\b|\bAKIA[0-9A-Z]{16}\b|\bsk_live_[0-9A-Za-z]{20,}\b)/,
   },
 ];
 

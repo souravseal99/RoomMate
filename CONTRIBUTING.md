@@ -32,6 +32,8 @@ git remote add upstream https://github.com/souravseal99/RoomMate.git
 | **Have Node 24 / `nvm`** _(no `pnpm` yet)_ | `nvm use && corepack enable pnpm` _(one-time)_ | `pnpm install && pnpm run setup && pnpm dev` |
 
 > **What `pnpm run setup` does:** creates local `.env` files, configures Git hooks, and generates the Prisma client. `pnpm dev` starts the full stack via Docker Compose Watch.
+>
+> **Secrets safety:** Fill real credentials (`.env`, `infra/terraform.tfvars`, OAuth keys, `.pem` files) manually on your own machine. **Never** commit them or paste them into AI chats, issues, or PRs.
 
 **Local Dev Tools:**
 
