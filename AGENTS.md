@@ -31,6 +31,8 @@ Read this file first before planning, editing, or reviewing code.
 - Apply **OOP, SOLID, and DRY** principles: single responsibility per class/function, reuse existing helpers/utilities before writing new ones, no copy-pasted business logic.
 - Use clear, consistent identifier naming (see `docs/engineering/lld-playbook.md`).
 - Keep changes minimal and scoped to the task. Do not refactor unrelated code.
+- **Coding tasks — minimal/YAGNI mode**: Reuse existing helpers/components, prefer standard platform features, and avoid extra abstractions, wrappers, or speculative "for later" code. _(Stay thorough and open-ended during design discussions and brainstorming.)_
+- **AI Spec-Driven TDD (Testing Trophy)**: For backend logic, services, pure utilities, and bugfixes, write a failing **behavior-focused** test first (Vitest, or Playwright for critical multi-step flows), implement the minimal fix to turn it green, then refactor. Do not chase coverage % or write mock-heavy implementation-detail tests. Human contributors on small UI/docs/`good first issue` PRs are **not** hard-blocked by TDD automation.
 
 ### Before Coding (LLD Check)
 
