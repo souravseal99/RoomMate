@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { getBudgetProgress } from '@/utils/budgetProgress';
 import type { BalanceEntry, OptimizedSettlement, RecentBill } from '@/types/expenseTypes';
 
 interface OdometerBalanceCardProps {
@@ -96,8 +97,10 @@ export function OdometerBalanceCard({
     });
   };
 
-  const budgetPercent =
-    budgetTotal > 0 ? Math.min(Math.round(((budgetSpent || 0) / budgetTotal) * 100), 100) : 0;
+  const { percent: budgetPercent, progress: budgetProgress } = getBudgetProgress(
+    budgetSpent,
+    budgetTotal,
+  );
 
   // Consolidated Flatmates list directly from database balances
   const flatmatesList = useMemo(() => {
@@ -323,10 +326,18 @@ export function OdometerBalanceCard({
               <span className="text-primary font-bold">({budgetPercent}%)</span>
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-muted border border-border/40 overflow-hidden flex">
+          <div
+            role="progressbar"
+            aria-label="Household budget spent"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={budgetProgress}
+            aria-valuetext={budgetTotal > 0 ? `${budgetPercent}% of budget spent` : 'No budget set'}
+            className="w-full h-2 rounded-full bg-muted border border-border/40 overflow-hidden flex"
+          >
             <div
               className="h-full bg-primary rounded-full transition-all duration-500"
-              style={{ width: `${budgetPercent}%` }}
+              style={{ width: `${budgetProgress}%` }}
             />
           </div>
         </div>
