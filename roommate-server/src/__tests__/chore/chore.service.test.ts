@@ -3,6 +3,7 @@ import { ChoreService } from '@src/chore/chore.service';
 import { ChoreRepo } from '@src/chore/chore.repo';
 import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
 import { ActivityService } from '@src/activities/activity.service';
+import { NotificationService } from '@src/notifications/notification.service';
 import { StatusCodes } from 'http-status-codes';
 import { Role } from '@generated/prisma/client';
 
@@ -507,6 +508,127 @@ describe('ChoreService Authorization & Boundary', () => {
           assignedTo: { userId: 'u-2', name: 'Taylor' },
         },
       });
+    });
+  });
+
+  describe('Phase 1 Idempotency & Notifications (CB1-CB3)', () => {
+    it('does not log duplicate activity when completing an already-completed ONCE chore (CB1)', async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: 'c-once-done',
+        householdId: 'h-1',
+        assignedToId: 'u-1',
+        description: 'Pay deposit',
+        frequency: 'ONCE',
+        completed: true,
+        nextDue: new Date('2026-12-29T00:00:00.000Z'),
+        priority: 'MEDIUM',
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-1',
+        role: Role.MEMBER,
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: 'c-once-done',
+        householdId: 'h-1',
+        assignedToId: 'u-1',
+        description: 'Pay deposit',
+        frequency: 'ONCE',
+        completed: true,
+        nextDue: new Date('2026-12-29T00:00:00.000Z'),
+        priority: 'MEDIUM',
+      } as any);
+
+      const res = await ChoreService.completeChore(
+        { choreId: 'c-once-done', completed: true },
+        'u-1'
+      );
+
+      expect(res.status).toBe(StatusCodes.ACCEPTED);
+      expect(ActivityService.removeChoreActivity).not.toHaveBeenCalled();
+      expect(ActivityService.logActivity).not.toHaveBeenCalled();
+      expect(NotificationService.dissolveChoreNotifications).not.toHaveBeenCalled();
+    });
+
+    it('dissolves chore notifications when completing a pending chore (CB2)', async () => {
+      vi.mocked(ChoreRepo.getChoreWithUser).mockResolvedValue({
+        choreId: 'c-pending',
+        householdId: 'h-1',
+        assignedToId: 'u-1',
+        description: 'Mop kitchen',
+        frequency: 'ONCE',
+        completed: false,
+        nextDue: new Date('2026-12-29T00:00:00.000Z'),
+        priority: 'LOW',
+      } as any);
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-1',
+        role: Role.MEMBER,
+      } as any);
+      vi.mocked(ChoreRepo.update).mockResolvedValue({
+        choreId: 'c-pending',
+        householdId: 'h-1',
+        assignedToId: 'u-1',
+        description: 'Mop kitchen',
+        frequency: 'ONCE',
+        completed: true,
+        nextDue: new Date('2026-12-29T00:00:00.000Z'),
+        priority: 'LOW',
+      } as any);
+
+      const res = await ChoreService.completeChore(
+        { choreId: 'c-pending', completed: true },
+        'u-1'
+      );
+
+      expect(res.status).toBe(StatusCodes.ACCEPTED);
+      expect(NotificationService.dissolveChoreNotifications).toHaveBeenCalledWith(
+        'h-1',
+        'c-pending'
+      );
+    });
+
+    it('notifies assignee when assigned to another member, but skips self-notification (CB3)', async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-1',
+      } as any);
+      vi.mocked(ChoreRepo.create).mockResolvedValue({
+        choreId: 'c-assign-1',
+        description: 'Take trash out',
+        householdId: 'h-1',
+        assignedToId: 'u-2',
+        frequency: 'ONCE',
+        completed: false,
+      } as any);
+
+      await ChoreService.add(
+        {
+          description: 'Take trash out',
+          householdId: 'h-1',
+          assignedToId: 'u-2',
+          frequency: 'ONCE',
+        },
+        'u-1'
+      );
+      expect(NotificationService.notifyUser).toHaveBeenCalledTimes(1);
+
+      vi.clearAllMocks();
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-1',
+      } as any);
+      vi.mocked(ChoreRepo.create).mockResolvedValue({
+        choreId: 'c-assign-2',
+        description: 'Self chore',
+        householdId: 'h-1',
+        assignedToId: 'u-1',
+        frequency: 'ONCE',
+        completed: false,
+      } as any);
+
+      await ChoreService.add(
+        { description: 'Self chore', householdId: 'h-1', assignedToId: 'u-1', frequency: 'ONCE' },
+        'u-1'
+      );
+      expect(NotificationService.notifyUser).not.toHaveBeenCalled();
     });
   });
 });

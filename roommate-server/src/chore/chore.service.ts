@@ -95,9 +95,12 @@ export class ChoreService {
     const effectiveFrequency = updateChoreRequest.frequency ?? chore.frequency;
     const isCompleting = updateChoreRequest.completed === true;
     const isReopening = updateChoreRequest.completed === false;
+    const isAlreadyCompletedOnce =
+      isCompleting && chore.completed && (effectiveFrequency || '').toUpperCase() === 'ONCE';
 
+    // Idempotency: repeat completion of an already-completed ONCE chore skips duplicate logs/dissolves.
     const transition =
-      isCompleting || isReopening
+      (isCompleting && !isAlreadyCompletedOnce) || isReopening
         ? computeCompletionTransition(
             { frequency: effectiveFrequency, nextDue: chore.nextDue },
             isCompleting,
