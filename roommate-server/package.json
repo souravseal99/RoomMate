@@ -48,6 +48,7 @@
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.2",
     "nanoid": "catalog:",
+    "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",

@@ -108,6 +108,69 @@ paths:
       security: []
       responses:
         '200': { description: Logged out }
+  /auth/oauth/{provider}/start:
+    get:
+      tags: [Auth]
+      summary: Start OAuth PKCE authorization flow (google or github).
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google, github]
+        - name: rememberMe
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '302': { description: Redirects to OAuth provider authorization URL }
+        '400': { description: Unsupported provider }
+        '503': { description: OAuth provider not configured }
+  /auth/oauth/{provider}/callback:
+    get:
+      tags: [Auth]
+      summary: OAuth provider callback that validates state/PKCE and redirects with a 60s single-use handoff code.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google, github]
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        '302': { description: Redirects to frontend /auth/callback with handoff code or error }
+  /auth/oauth/complete:
+    post:
+      tags: [Auth]
+      summary: Exchange a 60s single-use OAuth handoff code for a normal RoomMate session.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200': { description: Authenticated via OAuth }
+        '400': { description: Missing session ID or handoff code }
+        '401': { description: Invalid or expired OAuth handoff code }
   /auth/change-password:
     post:
       tags: [Auth]

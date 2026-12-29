@@ -48,3 +48,38 @@ export function getAllowedOrigins(): string[] {
 
   return [...DEFAULT_ALLOWED_ORIGINS];
 }
+
+export interface OAuthProviderConfig {
+  clientId: string;
+  clientSecret: string;
+  callbackUrl: string;
+}
+
+export function getOAuthFrontendUrl(): string {
+  const configured = process.env.OAUTH_FRONTEND_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  return getAllowedOrigins()[0] || 'http://localhost:5173';
+}
+
+export function getOAuthCallbackUrl(provider: 'google' | 'github'): string {
+  const baseUrl = (
+    process.env.OAUTH_CALLBACK_BASE_URL?.trim() || 'http://localhost:5173/api'
+  ).replace(/\/+$/, '');
+  return `${baseUrl}/auth/oauth/${provider}/callback`;
+}
+
+export function getOAuthProviderConfig(provider: 'google' | 'github'): OAuthProviderConfig | null {
+  if (provider === 'google') {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) return null;
+    return { clientId, clientSecret, callbackUrl: getOAuthCallbackUrl('google') };
+  }
+
+  const clientId = process.env.GITHUB_CLIENT_ID?.trim();
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) return null;
+  return { clientId, clientSecret, callbackUrl: getOAuthCallbackUrl('github') };
+}
