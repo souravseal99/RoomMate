@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ApiResponse } from '../../../common/utils/ApiResponse';
+import { ApiResponse } from '@common/utils/ApiResponse';
 import { StatusCodes } from 'http-status-codes';
 
 describe('ApiResponse', () => {

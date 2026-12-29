@@ -1,7 +1,7 @@
 // src/features/auth/LoginPage.tsx
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AuthForm } from '../../components/auth/AuthForm';
-import { loginUser } from '../../api/authApi';
+import { AuthForm } from '@/components/auth/AuthForm';
+import { loginUser } from '@/api/authApi';
 import useAuth from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 import RememberMeStore from '@/lib/RememberMeStore';

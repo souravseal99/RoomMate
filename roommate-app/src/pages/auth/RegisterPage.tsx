@@ -1,7 +1,7 @@
 // src/features/auth/RegisterPage.tsx
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AuthForm } from '../../components/auth/AuthForm';
-import { registerUser } from '../../api/authApi';
+import { AuthForm } from '@/components/auth/AuthForm';
+import { registerUser } from '@/api/authApi';
 import useAuth from '@/hooks/useAuth';
 import TokenStore from '@/lib/TokenStore';
 import { AUTH_MODE_REGISTER } from '@/schemas/authSchemas';
