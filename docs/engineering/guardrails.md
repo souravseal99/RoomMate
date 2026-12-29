@@ -12,13 +12,14 @@ These guardrails protect RoomMate from accidental breakage, security regressions
 
 ## 2. Core Safety & Code Quality Guardrails
 
-| #   | Guardrail                      | Purpose                                                                                                                                                     |
-| --- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4   | **No `.env` or secrets touch** | Never read, print, edit, or commit `.env` files, API keys, or JWT secrets (`.env.example` is allowed)                                                       |
-| 5   | **No destructive commands**    | Block `rm -rf`, `docker compose down -v`, `DROP TABLE`, `TRUNCATE TABLE`, and destructive production seed wipes                                             |
-| 6   | **No protected-file edits**    | Protect `roommate-app/src/components/ui/**`, `roommate-app/index.html`, `roommate-server/prisma/migrations/**`, and `.github/workflows/**`                  |
-| 7   | **No check-bypassing**         | Block `--no-verify`, `eslint-disable`, `@ts-ignore`, and `@ts-nocheck`                                                                                      |
-| 8   | **No architecture violations** | Block `@common/utils/prisma` in `*.controller.ts`, `new PrismaClient()` outside `prisma.ts`, raw hex colors in JSX (`-[#xxxxxx]`), and new custom CSS files |
+| #   | Guardrail                      | Purpose                                                                                                                                                                                                                                                       |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | **No `.env` or secrets touch** | Never read, print, edit, or commit `.env` files, API keys, or JWT secrets (`.env.example` is allowed)                                                                                                                                                         |
+| 5   | **No destructive commands**    | Block `rm -rf`, `docker compose down -v`, `DROP TABLE`, `TRUNCATE TABLE`, and destructive production seed wipes                                                                                                                                               |
+| 6   | **No protected-file edits**    | Protect `roommate-app/src/components/ui/**`, `roommate-app/index.html`, `roommate-server/prisma/migrations/**`, and `.github/workflows/**`                                                                                                                    |
+| 7   | **No check-bypassing**         | Block `--no-verify`, `eslint-disable`, `@ts-ignore`, and `@ts-nocheck`                                                                                                                                                                                        |
+| 8   | **No architecture violations** | Block `@common/utils/prisma` in `*.controller.ts`, `new PrismaClient()` outside `prisma.ts`, raw hex colors in JSX (`-[#xxxxxx]`), and new custom CSS files                                                                                                   |
+| 14  | **Playwright E2E structure**   | Organize specs by feature (`e2e/specs/<feature>/`) and API seeders by feature (`e2e/fixtures/api/<feature>.api.ts`). Keep `@core` and `@regression` as **tags** (not folders) so `playwright test --grep @core` runs in PR CI and the full suite runs nightly |
 
 ## 3. RoomMate Security Guardrails (From `SECURITY_AUDIT.md`)
 
