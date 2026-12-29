@@ -65,3 +65,32 @@ it('should return 403 when non-admin tries to rotate invite code', async () => {
 - [ ] Zero new `as any` casts in test mocks (use typed `make*` helpers).
 - [ ] `pnpm test` passes with zero flaky timeouts.
 - [ ] `pnpm run type-check` passes (and changed test files have zero errors under `roommate-server/tsconfig.json`).
+
+## 6. Playwright E2E Testing (`roommate-app/e2e/`)
+
+Organize Playwright specs **by feature** under `e2e/specs/<feature>/`, Page Objects under `e2e/pages/`, and API seeders under `e2e/fixtures/api/<feature>.api.ts`. Keep **`@core` and `@regression` as tags** (not folders) so PR CI runs `playwright test --grep @core` and nightly CI runs the full suite.
+
+```text
+e2e/
+├── fixtures/api/<feature>.api.ts   # Feature-scoped API seeders (avoid a single god-file)
+├── pages/<Feature>Page.ts          # Reusable Page Objects
+└── specs/<feature>/*.spec.ts       # Tagged with @core or @regression
+```
+
+**Write this 4-step spec before coding any E2E test:**
+
+```text
+Scenario: <Short behavior title>
+- Setup:  <Fast API seeding for users/household/data>
+- Action: <Real UI interaction on screen>
+- Expect: <Positive outcome + negative "must NOT happen" check>
+- Edge:   <Limit / error / duplicate / cooldown check>
+```
+
+| Do                                                            | Avoid                                                             |
+| :------------------------------------------------------------ | :---------------------------------------------------------------- |
+| Role/text locators (`getByRole('button', { name: 'Nudge' })`) | Fragile CSS/XPath selectors (`.card > div:nth-child(3) > button`) |
+| Auto-waiting `await expect(el).toBeVisible()`                 | Hardcoded sleeps (`waitForTimeout(3000)`)                         |
+| Fresh users + isolated `BrowserContext` per user              | Shared state or hardcoded emails across tests                     |
+| Seed fast via API; test the **target flow via real UI**       | Calling an API shortcut instead of clicking the actual UI button  |
+| Positive + negative + edge assertions                         | Only asserting visibility without checking the resulting behavior |

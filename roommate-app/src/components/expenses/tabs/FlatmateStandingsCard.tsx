@@ -187,19 +187,8 @@ export function FlatmateStandingsCard({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        if (onOpenSettleModal) {
-                          onOpenSettleModal({
-                            fromUserId: m.userId,
-                            fromName: m.name,
-                            toUserId: currentUserId,
-                            toName: 'You',
-                            amount: Math.abs(m.balance),
-                          });
-                        } else {
-                          handleNudge(m.userId, m.name, m.balance);
-                        }
-                      }}
+                      disabled={paymentNudgeMutation.isPending}
+                      onClick={() => handleNudge(m.userId, m.name, m.balance)}
                       className="min-h-[44px] px-3 text-[11px] rounded-lg border-border/80 hover:bg-muted font-semibold flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 shadow-2xs"
                     >
                       <Bell className="w-3.5 h-3.5 text-primary" aria-hidden="true" />

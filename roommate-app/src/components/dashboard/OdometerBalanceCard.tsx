@@ -277,21 +277,12 @@ export function OdometerBalanceCard({
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          if (onOpenSettleModal) {
-                            onOpenSettleModal({
-                              name: entry.name,
-                              amount: Math.abs(entry.balance),
-                              toUserId: entry.userId,
-                            });
-                          } else {
-                            handleNudge(entry.userId, entry.name, entry.balance);
-                          }
-                        }}
+                        disabled={paymentNudgeMutation.isPending}
+                        onClick={() => handleNudge(entry.userId, entry.name, entry.balance)}
                         className="w-full min-h-[28px] h-7 py-1 px-1.5 rounded-md bg-muted/20 hover:bg-muted border border-border text-foreground font-semibold text-[11px] flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                       >
                         <Bell className="w-3 h-3 text-primary" />
-                        <span>Settle / Nudge</span>
+                        <span>Nudge</span>
                       </Button>
                     )}
                   </div>

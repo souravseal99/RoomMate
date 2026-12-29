@@ -245,6 +245,9 @@ export class NotificationService {
     const auth = await authorizeHouseholdMember(params.actorId, params.householdId);
     if (!auth.authorized) return auth.error;
 
+    const recipientAuth = await authorizeHouseholdMember(params.recipientId, params.householdId);
+    if (!recipientAuth.authorized) return recipientAuth.error;
+
     const dedupeKey = buildPaymentNudgeKey(params.householdId, params.recipientId, params.actorId);
     const formattedAmount =
       typeof params.amount === 'number' && Number.isFinite(params.amount) && params.amount > 0

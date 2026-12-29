@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationType } from '@generated/prisma/client';
 import { NotificationService } from '@src/notifications/notification.service';
 import { NotificationRepo } from '@src/notifications/notification.repo';
+import { authorizeHouseholdMember } from '@src/common/utils/householdAuth';
 import { EventEmitterBroker, notificationBroker } from '@src/notifications/notification.broker';
 import {
   buildChoreNudgeKey,
@@ -209,5 +210,62 @@ describe('NotificationService', () => {
     const count = await NotificationService.dissolveChoreNotifications('h-1', 'c-1');
     expect(count).toBe(3);
     expect(NotificationRepo.deleteChoreNotifications).toHaveBeenCalledWith('h-1', 'c-1');
+  });
+
+  it('rejects self-nudge with 400 without creating a notification (B2)', async () => {
+    const res = await NotificationService.sendPaymentNudge({
+      householdId: 'h-1',
+      actorId: 'user-a',
+      recipientId: 'user-a',
+      amount: 75,
+    });
+
+    expect(res.status).toBe(400);
+    expect(NotificationRepo.createOne).not.toHaveBeenCalled();
+  });
+
+  it('rejects payment nudge with 403 when sender is not in the household (B1)', async () => {
+    vi.mocked(authorizeHouseholdMember).mockResolvedValueOnce({
+      authorized: false,
+      error: { status: 403, message: 'Forbidden', data: null },
+    } as never);
+
+    const res = await NotificationService.sendPaymentNudge({
+      householdId: 'h-other',
+      actorId: 'user-a',
+      recipientId: 'user-b',
+      amount: 75,
+    });
+
+    expect(res.status).toBe(403);
+    expect(NotificationRepo.createOne).not.toHaveBeenCalled();
+  });
+
+  it('rejects payment nudge with 403 when recipient is not in the household (B1)', async () => {
+    vi.mocked(authorizeHouseholdMember)
+      .mockResolvedValueOnce({ authorized: true } as never)
+      .mockResolvedValueOnce({
+        authorized: false,
+        error: { status: 403, message: 'Forbidden', data: null },
+      } as never);
+
+    const res = await NotificationService.sendPaymentNudge({
+      householdId: 'h-1',
+      actorId: 'user-a',
+      recipientId: 'user-outsider',
+      amount: 75,
+    });
+
+    expect(res.status).toBe(403);
+    expect(NotificationRepo.createOne).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when trying to delete another user notification (B3)', async () => {
+    vi.mocked(NotificationRepo.findByIdForUser).mockResolvedValue(null);
+
+    const res = await NotificationService.deleteForUser('n-belongs-to-b', 'user-a');
+
+    expect(res.status).toBe(404);
+    expect(NotificationRepo.deleteByIdForUser).not.toHaveBeenCalled();
   });
 });
