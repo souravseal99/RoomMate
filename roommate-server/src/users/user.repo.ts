@@ -1,4 +1,4 @@
-import prisma from "@src/common/utils/prisma";
+import prisma from '@src/common/utils/prisma';
 
 export class UserRepo {
   static async getUserById(userId: string) {
@@ -14,7 +14,7 @@ export class UserRepo {
   static async getUserByEmail(email: string) {
     try {
       return await prisma.user.findUnique({
-        where: { email: email },
+        where: { email: email.trim().toLowerCase() },
       });
     } catch (error) {
       return null;
@@ -68,7 +68,7 @@ export class UserRepo {
       name?: string;
       password?: string;
       preferences?: Record<string, any>;
-    },
+    }
   ) {
     return await prisma.user.update({
       where: { userId },

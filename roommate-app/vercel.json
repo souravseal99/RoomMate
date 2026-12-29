@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://roommate-api-beta.duckdns.org/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

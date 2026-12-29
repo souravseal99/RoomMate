@@ -17,8 +17,10 @@ class App {
 
   constructor() {
     this.app = express();
-    // Trust first reverse proxy hop (Caddy) so req.ip & rate limiting see real client IP
-    this.app.set('trust proxy', 1);
+    // Trust reverse proxy hops (default 1 for Caddy; set 2 in prod behind Vercel + Caddy)
+    const parsedHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || '1', 10);
+    const trustProxyHops = Number.isFinite(parsedHops) && parsedHops >= 0 ? parsedHops : 1;
+    this.app.set('trust proxy', trustProxyHops);
     this.server = createServer(this.app);
   }
 

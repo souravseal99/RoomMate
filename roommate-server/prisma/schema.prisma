@@ -18,22 +18,43 @@ model User {
   userId      String   @id @default(uuid()) @map("user_id")
   name        String
   email       String   @unique
-  password    String
+  password    String?
   preferences Json?    @default("{}")
   createdAt   DateTime @default(now())
 
   // Relations
-  households      HouseholdMember[]
-  expenses        Expense[]           @relation("UserExpensesPaid")
-  chores          Chore[]             @relation("UserChoresAssigned")
-  splits          ExpenseSplit[]
-  sessions        Session[]
-  settlementsFrom   Settlement[]        @relation("SettlementsFrom")
-  settlementsTo     Settlement[]        @relation("SettlementsTo")
-  activities        Activity[]          @relation("UserActivities")
-  activityReactions ActivityReaction[]  @relation("UserActivityReactions")
-  notificationsReceived Notification[]  @relation("NotificationsReceived")
-  notificationsActed    Notification[]  @relation("NotificationsActed")
+  households            HouseholdMember[]
+  expenses              Expense[]           @relation("UserExpensesPaid")
+  chores                Chore[]             @relation("UserChoresAssigned")
+  splits                ExpenseSplit[]
+  sessions              Session[]
+  settlementsFrom       Settlement[]        @relation("SettlementsFrom")
+  settlementsTo         Settlement[]        @relation("SettlementsTo")
+  activities            Activity[]          @relation("UserActivities")
+  activityReactions     ActivityReaction[]  @relation("UserActivityReactions")
+  notificationsReceived Notification[]      @relation("NotificationsReceived")
+  notificationsActed    Notification[]      @relation("NotificationsActed")
+  oauthAccounts         OAuthAccount[]
+}
+
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+}
+
+/// External OAuth identities associated with a RoomMate User (no provider tokens stored)
+model OAuthAccount {
+  oauthAccountId String        @id @default(uuid()) @map("oauth_account_id")
+  userId         String        @map("user_id")
+  provider       OAuthProvider
+  providerUserId String        @map("provider_user_id")
+  emailAtLink    String?       @map("email_at_link")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
 }
 
 /// User sessions for multi-tab authentication

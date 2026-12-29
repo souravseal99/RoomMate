@@ -239,6 +239,30 @@ describe('AuthService', () => {
       });
     });
 
+    it('should reject login for OAuth-only user with null password using uniform 401', async () => {
+      const oauthUser: User = {
+        userId: 'user-oauth-1',
+        name: 'OAuth User',
+        email: 'oauth@example.com',
+        password: null,
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(UserRepo.getUserByEmail).mockResolvedValue(oauthUser);
+      vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
+
+      const result = await AuthService.login('oauth@example.com', 'any_password', 'session-oauth');
+
+      expect(UserRepo.getUserByEmail).toHaveBeenCalledWith('oauth@example.com');
+      expect(bcrypt.compare).toHaveBeenCalled();
+      expect(generateTokens).not.toHaveBeenCalled();
+      expect(SessionRepo.upsertSession).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.UNAUTHORIZED,
+        message: 'Invalid email or password',
+      });
+    });
+
     it('should atomically upsert session on login', async () => {
       const mockUser: User = {
         userId: 'user-abc',
@@ -514,6 +538,36 @@ describe('AuthService', () => {
       expect(result).toMatchObject({
         status: StatusCodes.OK,
         message: 'Logged out successfully',
+      });
+    });
+  });
+
+  describe('changePassword', () => {
+    it('should reject password change for OAuth-only user with null password', async () => {
+      const oauthUser: User = {
+        userId: 'user-oauth-2',
+        name: 'OAuth User',
+        email: 'oauth2@example.com',
+        password: null,
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(oauthUser);
+
+      const result = await AuthService.changePassword(
+        'user-oauth-2',
+        'old_password',
+        'new_secure_password',
+        'session-1'
+      );
+
+      expect(UserRepo.getUserById).toHaveBeenCalledWith('user-oauth-2');
+      expect(bcrypt.compare).not.toHaveBeenCalled();
+      expect(UserRepo.updateUser).not.toHaveBeenCalled();
+      expect(SessionRepo.deleteOtherSessions).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.BAD_REQUEST,
+        message: 'Password login is not configured for this account',
       });
     });
   });

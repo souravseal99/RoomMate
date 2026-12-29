@@ -35,13 +35,14 @@ export class AuthService {
     sessionId: string
   ): Promise<RegisterUserResponse | ApiResponse> {
     try {
-      const existingUser: User | null = await UserRepo.getUserByEmail(email);
+      const normalizedEmail = email.trim().toLowerCase();
+      const existingUser: User | null = await UserRepo.getUserByEmail(normalizedEmail);
 
       if (existingUser) return ApiResponse.error('Email already registered', StatusCodes.CONFLICT);
 
       const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 
-      const createdUser: User = await UserRepo.createUser(name, email, hashedPassword);
+      const createdUser: User = await UserRepo.createUser(name, normalizedEmail, hashedPassword);
 
       if (!createdUser) return ApiResponse.error('Unable to create user', StatusCodes.CONFLICT);
 
@@ -83,12 +84,14 @@ export class AuthService {
     rememberMe = false
   ): Promise<UserLoginResponse | ApiResponse> {
     try {
-      const user: User | null = await UserRepo.getUserByEmail(email);
+      const normalizedEmail = email.trim().toLowerCase();
+      const user: User | null = await UserRepo.getUserByEmail(normalizedEmail);
 
-      const passwordHash = user ? user.password : DUMMY_BCRYPT_HASH;
+      // Run constant-time bcrypt compare even for missing users or OAuth-only accounts (password: null)
+      const passwordHash = user?.password ?? DUMMY_BCRYPT_HASH;
       const isPasswordMatched = await bcrypt.compare(password, passwordHash);
 
-      if (!user || !isPasswordMatched) {
+      if (!user || !user.password || !isPasswordMatched) {
         return ApiResponse.error('Invalid email or password', StatusCodes.UNAUTHORIZED);
       }
 
@@ -283,6 +286,13 @@ export class AuthService {
     const user = await UserRepo.getUserById(userId);
     if (!user) {
       return ApiResponse.error('User not found', StatusCodes.NOT_FOUND);
+    }
+
+    if (!user.password) {
+      return ApiResponse.error(
+        'Password login is not configured for this account',
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);

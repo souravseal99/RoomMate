@@ -93,6 +93,11 @@ const ADDED_LINE_RULES = [
     linePattern: /\bprisma\s+db\s+push\b/i,
   },
   {
+    name: 'Session creation outside roommate-server/src/auth/ (only AuthService/OAuthService may issue sessions)',
+    filePattern: /^roommate-server\/src\/(?!auth\/|__tests__\/).+\.ts$/,
+    linePattern: /\bSessionRepo\.(createSession|upsertSession)\s*\(/,
+  },
+  {
     name: 'Destructive SQL in migration (use Expand-and-Contract or get explicit approval)',
     filePattern: /prisma\/migrations\/.+\.sql$/,
     linePattern:
