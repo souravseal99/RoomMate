@@ -12,14 +12,17 @@ Use this short playbook whenever writing, fixing, or reviewing tests in RoomMate
 
 ## 2. Core Testing Rules
 
-| Rule                          | What It Means in RoomMate                                                                                                                                                     |
-| :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Typed Mock Factories**      | Use shared typed builders (e.g. `makeUser(overrides)`, `makeHousehold(overrides)`, `makeSession(overrides)`) instead of incomplete inline objects or `as any`.                |
-| **Multi-Tenant Security**     | Every household endpoint/service test should cover: unauthenticated (`401`), non-member (`403`), wrong role (`403` for member on admin action), and authorized (`200`/`201`). |
-| **Fail-Closed & Error Paths** | Test missing/invalid input (`400`), not found (`404`), conflicts (`409`), rate limit/lockout (`429`), and sanitized `500` errors (no raw Prisma/stack leaks).                 |
-| **Edge Cases**                | Empty arrays, duplicate names, expired invite codes, legacy JSON shapes, whitespace-only strings, and CSV formula injection (`=`, `+`, `-`, `@`).                             |
-| **Isolation**                 | Call `vi.clearAllMocks()` in `beforeEach` so tests never leak state across cases.                                                                                             |
-| **Strict Types in Tests**     | Keep mocks aligned with current Prisma schema types so `tsc --noEmit -p tsconfig.json` stays green in VS Code as well as CI.                                                  |
+| Rule                           | What It Means in RoomMate                                                                                                                                                             |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Typed Mock Factories**       | Use shared typed builders (e.g. `makeUser(overrides)`, `makeHousehold(overrides)`, `makeSession(overrides)`) instead of incomplete inline objects or `as any`.                        |
+| **Multi-Tenant Security**      | Every household endpoint/service test should cover: unauthenticated (`401`), non-member (`403`), wrong role (`403` for member on admin action), and authorized (`200`/`201`).         |
+| **Cross-User Ownership**       | Verify User A cannot read, update, or delete User B's personal data (preferences, notifications, expenses) — expect `403`/`404`. Derive identity strictly from JWT, never `req.body`. |
+| **Idempotency (Safe Retries)** | Call state-changing actions twice (double-click, retry) and assert no duplicate rows, double charges, or corrupted state (e.g. `429` nudge cooldown, merged cart items).              |
+| **Atomic Transactions**        | Multi-step DB writes (OAuth signup, cart checkout, settlements) must use `prisma.$transaction` so partial failures roll back cleanly.                                                 |
+| **Fail-Closed & Error Paths**  | Test missing/invalid input (`400`), not found (`404`), conflicts (`409`), rate limit/lockout (`429`), and sanitized `500` errors (no raw Prisma/stack leaks).                         |
+| **Edge Cases**                 | Empty arrays, duplicate names, expired invite codes, legacy JSON shapes, whitespace-only strings, and CSV formula injection (`=`, `+`, `-`, `@`).                                     |
+| **Isolation**                  | Call `vi.clearAllMocks()` in `beforeEach` so tests never leak state across cases.                                                                                                     |
+| **Strict Types in Tests**      | Keep mocks aligned with current Prisma schema types so `tsc --noEmit -p tsconfig.json` stays green in VS Code as well as CI.                                                          |
 
 ## 3. Naming Standards
 

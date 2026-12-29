@@ -118,6 +118,10 @@ _(For `POST /dev/seed`, set `NODE_ENV=development`, `ENABLE_DEV_SEED=true`, and 
 
 _(Dozzle and Scalar `/docs` are local dev-only. For staging/prod Axiom log access, ping `@souravseal99`.)_
 
+**Testing (Backend & Playwright E2E)**
+
+- Follow [docs/engineering/testing-playbook.md](docs/engineering/testing-playbook.md) when writing or updating tests (cross-household/cross-user isolation, idempotency on retries, atomic transactions, and the 4-step Playwright spec template).
+
 ---
 
 ## 6. Before Opening a PR

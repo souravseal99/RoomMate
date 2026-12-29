@@ -42,7 +42,7 @@ Read `docs/engineering/lld-playbook.md` and quickly verify:
 2. Reuse (DRY): which existing helpers, hooks, services, or UI primitives already exist.
 3. Contracts: input/output types, DTOs, Zod or `express-validator` schemas, and error cases.
 4. Layering: every piece sits in its proper layer.
-5. Edge cases and tests: auth, household isolation, empty/error UI states, and unit tests.
+5. Edge cases and tests: auth, cross-household/cross-user isolation, idempotency (safe retries), atomic transactions, empty/error UI states, and unit tests.
 
 ### Guardrails (Require Explicit Approval)
 
