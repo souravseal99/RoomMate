@@ -57,7 +57,7 @@ When debugging pasted JSON logs, filter by `reqId`, `module`, or `level` (`50` f
 
 ## 7. Testing Standards (Vitest)
 
-- Place tests under `src/__tests__/` grouped by domain.
+- Place tests under `src/__tests__/<domain>/` mirroring `src/<domain>/` (enforced by `scripts/check-guardrails.mjs`). Split test files over ~350 lines by concern (`<module>.<concern>.test.ts`).
 - **Path alias imports**: Always prefer `@src/*`, `@common/*`, `@generated/*`, `@types/*`, and `@config/*` over deep relative imports (`../../..`).
 - Test pure utilities thoroughly, mock `@common/utils/prisma` in repo tests, and mock repos in service tests.
 - Call `vi.clearAllMocks()` in `beforeEach`.

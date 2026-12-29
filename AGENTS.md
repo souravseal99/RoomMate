@@ -29,6 +29,7 @@ Read this file first before planning, editing, or reviewing code.
 - Enforce multi-tenant household isolation (`ensureAuthenticated` + `authorizeHousehold`) on every household resource route.
 - **OpenAPI parity (mandatory)**: Every new or modified API route in `roommate-server/src/**/*.routes.ts` must be documented in `roommate-server/src/docs/openapi.yaml` in the same commit/PR (enforced by `scripts/check-guardrails.mjs` locally and in CI).
 - **Path alias imports**: Prefer configured aliases over deep relative imports (`../../..`). Frontend: `@/*`. Backend: `@src/*`, `@common/*`, `@generated/*`, `@types/*`, `@config/*`.
+- **Backend test layout**: Mirror `src/<domain>/` under `src/__tests__/<domain>/` (enforced by `scripts/check-guardrails.mjs`). Split test files above ~350 lines by concern (`<module>.<concern>.test.ts`).
 - Apply **OOP, SOLID, and DRY** principles: single responsibility per class/function, reuse existing helpers/utilities before writing new ones, no copy-pasted business logic.
 - Use clear, consistent identifier naming (see `docs/engineering/lld-playbook.md`).
 - Keep changes minimal and scoped to the task. Do not refactor unrelated code.

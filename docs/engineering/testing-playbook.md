@@ -5,7 +5,7 @@ Use this short playbook whenever writing, fixing, or reviewing tests in RoomMate
 ## 1. Before You Write Tests (5-Point Check)
 
 1. **Right layer**: Unit test business logic in `*.service.ts` and pure helpers; mock repositories/external I/O. Avoid hitting a live DB or Redis in unit tests.
-2. **File location**: Mirror source paths inside `roommate-server/src/__tests__/<domain>/<file>.test.ts` (note spelling: `common/`, never `comman/`).
+2. **File location**: Mirror source paths inside `roommate-server/src/__tests__/<domain>/<file>.test.ts` (enforced by `scripts/check-guardrails.mjs`; exceptions: `integration/`, `routes/`, `helpers/`). Split files over **~350 lines** by concern (`<module>.<concern>.test.ts`) and keep shared builders in `factories.ts`.
 3. **AAA pattern**: Structure every test clearly as **Arrange -> Act -> Assert**.
 4. **Behavior over implementation**: Assert returned `ApiResponse` status/message/data or thrown `ApiError`, not private helper call counts unless the call is a security/transaction contract.
 5. **Deterministic inputs**: Freeze time (`vi.useFakeTimers()`) or use fixed ISO timestamps when testing expiration, lockouts, or rollovers.

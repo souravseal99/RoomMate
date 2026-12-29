@@ -21,6 +21,7 @@ These guardrails protect RoomMate from accidental breakage, security regressions
 | 8   | **No architecture violations** | Block `@common/utils/prisma` in `*.controller.ts`, `new PrismaClient()` outside `prisma.ts`, raw hex colors in JSX (`-[#xxxxxx]`), and new custom CSS files                                                                                                   |
 | 14  | **Playwright E2E structure**   | Organize specs by feature (`e2e/specs/<feature>/`) and API seeders by feature (`e2e/fixtures/api/<feature>.api.ts`). Keep `@core` and `@regression` as **tags** (not folders) so `playwright test --grep @core` runs in PR CI and the full suite runs nightly |
 | 15  | **Path alias imports**         | Prefer configured path aliases over deep relative imports (`../../..`). App: `@/*`. Server: `@src/*`, `@common/*`, `@generated/*`, `@types/*`, `@config/*`.                                                                                                   |
+| 16  | **Backend test layout**        | Mirror `roommate-server/src/<domain>/` under `src/__tests__/<domain>/` (enforced by `check-guardrails.mjs`; exceptions: `integration`, `routes`, `helpers`). Split files over ~350 lines into `<module>.<concern>.test.ts` and reuse domain `factories.ts`.   |
 
 ## 3. RoomMate Security Guardrails (From `SECURITY_AUDIT.md`)
 

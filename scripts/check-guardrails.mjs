@@ -372,6 +372,31 @@ function checkOpenApiRoutePairing(files, diffText) {
   ];
 }
 
+function checkTestMirrorFolders(files) {
+  const allowedVirtual = new Set(['integration', 'routes', 'helpers']);
+  const violations = [];
+  const checked = new Set();
+
+  for (const file of files) {
+    const match = file.match(/^roommate-server\/src\/__tests__\/([^/]+)\//);
+    if (!match) continue;
+    const domain = match[1];
+    if (allowedVirtual.has(domain) || checked.has(domain)) continue;
+    checked.add(domain);
+
+    if (!fs.existsSync(`roommate-server/src/${domain}`)) {
+      violations.push({
+        type: 'code-rule',
+        rule: 'Test folder does not match any source domain under roommate-server/src/ (mirror drift / typo)',
+        file,
+        snippet: `Missing matching folder: roommate-server/src/${domain}/`,
+      });
+    }
+  }
+
+  return violations;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
 
@@ -395,12 +420,14 @@ function main() {
   const packageViolations = checkPackageOwnership(changedFiles);
   const schemaMigrationViolations = checkSchemaMigrationPairing(changedFiles);
   const openApiViolations = checkOpenApiRoutePairing(changedFiles, diffText);
+  const testMirrorViolations = checkTestMirrorFolders(changedFiles);
   const allViolations = [
     ...protectedViolations,
     ...codeViolations,
     ...packageViolations,
     ...schemaMigrationViolations,
     ...openApiViolations,
+    ...testMirrorViolations,
   ];
 
   if (allViolations.length === 0) {
