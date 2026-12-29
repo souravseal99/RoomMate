@@ -99,7 +99,7 @@ export function OdometerBalanceCard({
 
   const { percent: budgetPercent, progress: budgetProgress } = getBudgetProgress(
     budgetSpent,
-    budgetTotal,
+    budgetTotal
   );
 
   // Consolidated Flatmates list directly from database balances
