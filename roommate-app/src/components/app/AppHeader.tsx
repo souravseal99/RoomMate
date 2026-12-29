@@ -198,9 +198,22 @@ export function AppHeader() {
           })}
         </nav>
 
-        {/* Right Section: Notification Trigger & User Profile Dock */}
+        {/* Right Section: Notification Trigger, Settings & User Profile Dock */}
         <div className="flex items-center gap-2.5 shrink-0">
           <NotificationBell />
+
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-xs ${
+              location.pathname === '/settings'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-surface-container-low hover:bg-surface-container-high border-border/50 text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Settings className="w-4 h-4" />
+          </Link>
 
           {/* User Profile Pill & Settings Dropdown */}
           <div className="relative" ref={profileMenuRef}>
