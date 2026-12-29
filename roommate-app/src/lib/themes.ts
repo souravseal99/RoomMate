@@ -27,7 +27,7 @@ export const themes: ThemeConfig[] = [
   },
 ];
 
-export const DEFAULT_THEME = 'white';
+export const DEFAULT_THEME = 'dark';
 
 export function getTheme(name: string): ThemeConfig {
   return themes.find((t) => t.name === name) ?? themes[0];

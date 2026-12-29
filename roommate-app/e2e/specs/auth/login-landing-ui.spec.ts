@@ -50,18 +50,18 @@ test.describe('Core: Login Landing UI @core', () => {
     await expect(page.locator('#roommate-name')).toHaveCount(0);
   });
 
-  test('toggles White and Dark themes and persists across reload', async ({ page }) => {
+  test('defaults to Dark theme, toggles to White, and persists across reload', async ({ page }) => {
     await page.goto('/login');
     await expect(page.locator('#roommate-email')).toBeVisible();
 
     const html = page.locator('html');
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.getByRole('button', { name: /switch to white mode/i }).click();
     await expect(html).not.toHaveClass(/\bdark\b/);
 
-    await page.getByRole('button', { name: /switch to (night|dark) mode/i }).click();
-    await expect(html).toHaveClass(/\bdark\b/);
-
     await page.reload();
-    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(html).not.toHaveClass(/\bdark\b/);
   });
 
   test('exposes accessible auth controls and keeps mobile layout overflow-free', async ({

@@ -160,6 +160,7 @@
   --theme-mono:
     'Plus Jakarta Sans', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius: 0.5rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Theme 1: White (Coolors: 562c2c-bc6e5b-f9e9d0-0e9594-127475) */
   --background: #f9e9d0;
@@ -232,6 +233,7 @@
   --theme-mono:
     'Plus Jakarta Sans', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius: 0.5rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Theme 2: Minimalist (Coolors: bfc3ba-a9aca9-60495a-3f3244-2f2235) */
   --background: #bfc3ba;
@@ -410,6 +412,58 @@
   }
 }
 
+@keyframes rm-enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rm-enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rm-tab-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rm-settle-pulse {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rm-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @layer utilities {
   .bg-cockpit-gradient {
     background: var(--hero-cockpit-bg);
@@ -424,5 +478,70 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  .rm-enter {
+    animation: rm-enter-rise 500ms var(--ease-out) var(--rm-delay, 0ms) both;
+  }
+
+  .rm-enter-fade {
+    animation: rm-enter-fade 420ms var(--ease-out) var(--rm-delay, 0ms) both;
+  }
+
+  .rm-tab-swap {
+    animation: rm-tab-swap 180ms var(--ease-out) both;
+  }
+
+  .rm-press {
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease,
+      opacity 160ms ease;
+  }
+
+  .rm-press:active {
+    transform: scale(0.97);
+  }
+
+  .rm-settle-pulse {
+    animation: rm-settle-pulse 260ms var(--ease-out) both;
+  }
+
+  .rm-check-draw {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+    animation: rm-check-draw 180ms var(--ease-out) 40ms both;
+  }
+
+  .rm-row-hover {
+    transition: background-color 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rm-row-hover:hover {
+      background-color: color-mix(in srgb, var(--surface-container) 65%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rm-enter {
+      animation: rm-enter-fade 200ms ease both;
+      animation-delay: 0ms;
+    }
+
+    .rm-enter-fade,
+    .rm-tab-swap {
+      animation: rm-enter-fade 150ms ease both;
+      animation-delay: 0ms;
+    }
+
+    .rm-press:active,
+    .rm-settle-pulse,
+    .rm-check-draw {
+      transform: none;
+      animation: none;
+    }
   }
 }
