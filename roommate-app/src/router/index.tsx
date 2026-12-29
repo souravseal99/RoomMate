@@ -18,6 +18,7 @@ const Chores = lazy(() => import('@/pages/chores/Chores'));
 const Expenses = lazy(() => import('@/pages/expenses/Expenses'));
 const Inventory = lazy(() => import('@/pages/inventory/Inventory'));
 const JoinRedirectPage = lazy(() => import('@/pages/auth/JoinRedirectPage'));
+const OAuthCallbackPage = lazy(() => import('@/pages/auth/OAuthCallbackPage'));
 const Profile = lazy(() => import('@/pages/profile/Profile'));
 const Settings = lazy(() => import('@/pages/settings/Settings'));
 const ErrorPage = lazy(() => import('@/pages/ErrorPage'));
@@ -28,6 +29,7 @@ function AppRouter() {
       <Routes>
         {/* Deep-link invite landing route */}
         <Route path="/join" element={<JoinRedirectPage />} />
+        <Route path="/auth/callback" element={<OAuthCallbackPage />} />
 
         {/* Unauthenticated routes — shared AuthPage stays mounted across login/register */}
         <Route element={<UnauthenticatedLayout />}>
