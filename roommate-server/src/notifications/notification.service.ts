@@ -68,6 +68,10 @@ export interface NudgeCooldownResult {
   retryAfterSeconds?: number;
 }
 
+export function isStickyNotificationType(type: NotificationType): boolean {
+  return type === NotificationType.CHORE_NUDGE || type === NotificationType.PAYMENT_NUDGE;
+}
+
 export class NotificationService {
   static async listForUser(userId: string, requestedLimit?: number) {
     const safeLimit = Math.min(
@@ -284,6 +288,34 @@ export class NotificationService {
     const cutoff = new Date(Date.now() - days * NUDGE_COOLDOWN_MS);
     const result = await NotificationRepo.pruneOldRead(cutoff);
     return result.count;
+  }
+
+  static async deleteForUser(notificationId: string, userId: string) {
+    const existing = await NotificationRepo.findByIdForUser(notificationId, userId);
+    if (!existing) {
+      return ApiResponse.error('Notification not found', StatusCodes.NOT_FOUND);
+    }
+
+    if (isStickyNotificationType(existing.type)) {
+      return ApiResponse.error(
+        'Nudge reminders stay pinned until the task is completed or settled.',
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    await NotificationRepo.deleteByIdForUser(notificationId, userId);
+    const unreadCount = await NotificationRepo.unreadCount(userId);
+    return ApiResponse.success({ notificationId, unreadCount }, 'Notification deleted');
+  }
+
+  static async dissolveChoreNotifications(householdId: string, choreId: string): Promise<number> {
+    try {
+      const result = await NotificationRepo.deleteChoreNotifications(householdId, choreId);
+      return result.count;
+    } catch (error) {
+      logger.warn({ err: error, householdId, choreId }, 'Failed to dissolve chore notifications');
+      return 0;
+    }
   }
 }
 

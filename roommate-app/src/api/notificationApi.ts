@@ -21,6 +21,13 @@ export const notificationApi = {
     return response.data;
   },
 
+  remove: async (
+    notificationId: string
+  ): Promise<{ notificationId: string; unreadCount: number }> => {
+    const response = await api.delete(`/notifications/${notificationId}`);
+    return response.data;
+  },
+
   sendPaymentNudge: async (payload: {
     householdId: string;
     recipientId: string;

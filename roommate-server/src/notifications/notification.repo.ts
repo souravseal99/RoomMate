@@ -91,6 +91,43 @@ export class NotificationRepo {
     });
   }
 
+  static async findByIdForUser(notificationId: string, userId: string) {
+    return prisma.notification.findFirst({
+      where: {
+        notificationId,
+        userId,
+      },
+      select: {
+        notificationId: true,
+        type: true,
+      },
+    });
+  }
+
+  static async deleteByIdForUser(notificationId: string, userId: string) {
+    return prisma.notification.deleteMany({
+      where: {
+        notificationId,
+        userId,
+      },
+    });
+  }
+
+  static async deleteChoreNotifications(householdId: string, choreId: string) {
+    return prisma.notification.deleteMany({
+      where: {
+        householdId,
+        type: {
+          in: ['CHORE_ASSIGNED', 'CHORE_DUE_REMINDER', 'CHORE_NUDGE'],
+        },
+        metadata: {
+          path: ['choreId'],
+          equals: choreId,
+        },
+      },
+    });
+  }
+
   static async getHouseholdRecipients(householdId: string, excludeUserId?: string | null) {
     return prisma.householdMember.findMany({
       where: {

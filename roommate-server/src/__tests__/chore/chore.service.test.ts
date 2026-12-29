@@ -18,6 +18,7 @@ vi.mock('@src/notifications/notification.service', () => ({
   NotificationService: {
     notifyUser: vi.fn().mockResolvedValue({ created: true }),
     notifyHousehold: vi.fn().mockResolvedValue(undefined),
+    dissolveChoreNotifications: vi.fn().mockResolvedValue(0),
     createNudgeWithDailyLimit: vi.fn().mockResolvedValue({
       allowed: true,
       lastNudgedAt: '2026-12-29T08:00:00.000Z',

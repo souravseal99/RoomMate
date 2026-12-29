@@ -10,6 +10,7 @@ notificationRouter.get('/', NotificationController.list);
 notificationRouter.get('/stream', NotificationController.stream);
 notificationRouter.patch('/read-all', NotificationController.markAllRead);
 notificationRouter.patch('/:notificationId/read', NotificationController.markRead);
+notificationRouter.delete('/:notificationId', NotificationController.remove);
 notificationRouter.post('/payment-nudge', NotificationController.sendPaymentNudge);
 
 export default notificationRouter;

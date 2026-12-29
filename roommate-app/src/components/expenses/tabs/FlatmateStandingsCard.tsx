@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/utils/utils';
-import { toast } from 'sonner';
+import useHousehold from '@/hooks/useHousehold';
+import { useSendPaymentNudgeMutation } from '@/hooks/queries/useNotificationQueries';
 
 interface FlatmateStandingsCardProps {
   balances: BalanceEntry[];
@@ -77,9 +78,16 @@ export function FlatmateStandingsCard({
     });
   }, [householdMembers, balances, currentUserId]);
 
-  const handleNudge = (name: string, amount: number) => {
-    toast.success(`Payment nudge sent to ${name} (${formatCurrency(Math.abs(amount))})!`, {
-      icon: <Bell className="w-4 h-4 text-primary" />,
+  const { activeHouseholdId } = useHousehold();
+  const paymentNudgeMutation = useSendPaymentNudgeMutation();
+
+  const handleNudge = (recipientId: string, name: string, amount: number) => {
+    if (!activeHouseholdId || !recipientId) return;
+    paymentNudgeMutation.mutate({
+      householdId: activeHouseholdId,
+      recipientId,
+      recipientName: name,
+      amount: Math.abs(amount),
     });
   };
 
@@ -189,7 +197,7 @@ export function FlatmateStandingsCard({
                             amount: Math.abs(m.balance),
                           });
                         } else {
-                          handleNudge(m.name, m.balance);
+                          handleNudge(m.userId, m.name, m.balance);
                         }
                       }}
                       className="min-h-[44px] px-3 text-[11px] rounded-lg border-border/80 hover:bg-muted font-semibold flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 shadow-2xs"

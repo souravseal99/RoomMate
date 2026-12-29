@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { Wallet, ArrowRight, Building2, Zap, Users, Calendar, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { formatCurrency } from '@/utils/utils';
+import useHousehold from '@/hooks/useHousehold';
+import { useSendPaymentNudgeMutation } from '@/hooks/queries/useNotificationQueries';
 import type { BalanceEntry, OptimizedSettlement, RecentBill } from '@/types/expenseTypes';
 
 interface OdometerBalanceCardProps {
@@ -29,6 +30,8 @@ export function OdometerBalanceCard({
   onOpenSettleModal,
 }: OdometerBalanceCardProps) {
   const navigate = useNavigate();
+  const { activeHouseholdId } = useHousehold();
+  const paymentNudgeMutation = useSendPaymentNudgeMutation();
 
   const isNetPositive = expensesAmount >= -0.005;
   const isSettledNet = Math.abs(expensesAmount) < 0.005;
@@ -97,9 +100,13 @@ export function OdometerBalanceCard({
     return monthNames[new Date().getMonth()].toUpperCase();
   }, []);
 
-  const handleNudge = (name: string, amount: number) => {
-    toast.success(`Payment nudge sent to ${name} (${formatCurrency(Math.abs(amount))})!`, {
-      icon: <Bell className="w-4 h-4 text-primary" />,
+  const handleNudge = (recipientId: string, name: string, amount: number) => {
+    if (!activeHouseholdId || !recipientId) return;
+    paymentNudgeMutation.mutate({
+      householdId: activeHouseholdId,
+      recipientId,
+      recipientName: name,
+      amount: Math.abs(amount),
     });
   };
 
@@ -278,7 +285,7 @@ export function OdometerBalanceCard({
                               toUserId: entry.userId,
                             });
                           } else {
-                            handleNudge(entry.name, entry.balance);
+                            handleNudge(entry.userId, entry.name, entry.balance);
                           }
                         }}
                         className="w-full min-h-[28px] h-7 py-1 px-1.5 rounded-md bg-muted/20 hover:bg-muted border border-border text-foreground font-semibold text-[11px] flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"

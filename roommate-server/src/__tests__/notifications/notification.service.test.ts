@@ -19,6 +19,9 @@ vi.mock('@src/notifications/notification.repo', () => ({
     markRead: vi.fn(),
     markAllRead: vi.fn(),
     pruneOldRead: vi.fn(),
+    findByIdForUser: vi.fn(),
+    deleteByIdForUser: vi.fn(),
+    deleteChoreNotifications: vi.fn(),
     getHouseholdRecipients: vi.fn(),
   },
 }));
@@ -174,5 +177,37 @@ describe('NotificationService', () => {
     const deleted = await NotificationService.pruneOldRead(30);
     expect(deleted).toBe(7);
     expect(NotificationRepo.pruneOldRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks manual deletion of sticky nudge notifications', async () => {
+    vi.mocked(NotificationRepo.findByIdForUser).mockResolvedValue({
+      notificationId: 'n-sticky',
+      type: NotificationType.CHORE_NUDGE,
+    } as never);
+
+    const res = await NotificationService.deleteForUser('n-sticky', 'user-a');
+    expect(res.status).toBe(400);
+    expect(NotificationRepo.deleteByIdForUser).not.toHaveBeenCalled();
+  });
+
+  it('deletes regular notifications scoped to owner and updates unread count', async () => {
+    vi.mocked(NotificationRepo.findByIdForUser).mockResolvedValue({
+      notificationId: 'n-exp',
+      type: NotificationType.EXPENSE_ADDED,
+    } as never);
+    vi.mocked(NotificationRepo.deleteByIdForUser).mockResolvedValue({ count: 1 } as never);
+    vi.mocked(NotificationRepo.unreadCount).mockResolvedValue(2);
+
+    const res = await NotificationService.deleteForUser('n-exp', 'user-a');
+    expect(res.status).toBe(200);
+    expect(NotificationRepo.deleteByIdForUser).toHaveBeenCalledWith('n-exp', 'user-a');
+    expect(res.data?.unreadCount).toBe(2);
+  });
+
+  it('dissolves chore notifications when a chore completes', async () => {
+    vi.mocked(NotificationRepo.deleteChoreNotifications).mockResolvedValue({ count: 3 } as never);
+    const count = await NotificationService.dissolveChoreNotifications('h-1', 'c-1');
+    expect(count).toBe(3);
+    expect(NotificationRepo.deleteChoreNotifications).toHaveBeenCalledWith('h-1', 'c-1');
   });
 });

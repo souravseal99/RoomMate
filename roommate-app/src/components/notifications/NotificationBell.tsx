@@ -1,12 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ClipboardCheck, Receipt, Sparkles, Wallet, Clock } from 'lucide-react';
+import {
+  Bell,
+  CheckCheck,
+  ClipboardCheck,
+  Clock,
+  Pin,
+  Receipt,
+  Sparkles,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatTimeAgo } from '@/utils/utils';
 import {
+  useDeleteNotificationMutation,
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
   useNotificationsQuery,
@@ -48,6 +59,10 @@ function getDefaultRoute(type: NotificationType): string {
   }
 }
 
+function isStickyNudge(type: NotificationType): boolean {
+  return type === 'CHORE_NUDGE' || type === 'PAYMENT_NUDGE';
+}
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -56,9 +71,23 @@ export function NotificationBell() {
   const { data, isLoading } = useNotificationsQuery(true, 20);
   const markReadMutation = useMarkNotificationReadMutation();
   const markAllMutation = useMarkAllNotificationsReadMutation();
+  const deleteMutation = useDeleteNotificationMutation();
 
-  const items = data?.items ?? [];
+  const rawItems = data?.items ?? [];
+  const items = [...rawItems].sort((a, b) => {
+    const aSticky = isStickyNudge(a.type) ? 0 : 1;
+    const bSticky = isStickyNudge(b.type) ? 0 : 1;
+    return aSticky - bSticky;
+  });
   const unreadCount = data?.unreadCount ?? 0;
+
+  // Batched read receipt: 1 single PATCH when opening the bell (zero per-item scroll spam)
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen && unreadCount > 0 && !markAllMutation.isPending) {
+      markAllMutation.mutate();
+    }
+  };
 
   const handleItemClick = (item: NotificationItem) => {
     if (!item.readAt) {
@@ -71,7 +100,7 @@ export function NotificationBell() {
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -136,20 +165,21 @@ export function NotificationBell() {
               {items.map((item) => {
                 const Icon = getNotificationIcon(item.type);
                 const isUnread = !item.readAt;
+                const sticky = isStickyNudge(item.type);
                 return (
-                  <li key={item.notificationId}>
+                  <li key={item.notificationId} className="group flex items-stretch">
                     <button
                       type="button"
                       onClick={() => handleItemClick(item)}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
-                        isUnread
+                      className={`flex-1 min-w-0 text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
+                        sticky || isUnread
                           ? 'bg-primary/5 hover:bg-primary/10'
                           : 'bg-card hover:bg-surface-container-low'
                       }`}
                     >
                       <span
                         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                          isUnread
+                          sticky || isUnread
                             ? 'bg-primary/15 text-primary'
                             : 'bg-surface-container text-muted-foreground'
                         }`}
@@ -158,8 +188,17 @@ export function NotificationBell() {
                       </span>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-foreground truncate">
+                          <span className="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
                             {item.title}
+                            {sticky && (
+                              <Badge
+                                variant="secondary"
+                                className="px-1.5 py-0 text-[9px] font-semibold inline-flex items-center gap-0.5 shrink-0"
+                              >
+                                <Pin className="w-2.5 h-2.5" />
+                                Pinned
+                              </Badge>
+                            )}
                           </span>
                           <span className="text-[10px] text-muted-foreground shrink-0">
                             {formatTimeAgo(item.createdAt)}
@@ -174,6 +213,19 @@ export function NotificationBell() {
                         />
                       )}
                     </button>
+                    {!sticky && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${item.title}`}
+                        disabled={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(item.notificationId)}
+                        className="self-center mr-2 h-8 w-8 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
                   </li>
                 );
               })}

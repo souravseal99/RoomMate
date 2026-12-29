@@ -123,6 +123,7 @@ export class ChoreService {
     const assignedUserId = updatedChore.assignedToId || chore.assignedToId;
 
     if (transition?.kind === 'rollover' && (assignedUserId || userId)) {
+      void NotificationService.dissolveChoreNotifications(targetHouseholdId, updatedChore.choreId);
       void ActivityService.logActivity({
         householdId: targetHouseholdId,
         userId: assignedUserId || userId,
@@ -139,6 +140,7 @@ export class ChoreService {
         },
       });
     } else if (transition?.kind === 'complete-once' && assignedUserId) {
+      void NotificationService.dissolveChoreNotifications(targetHouseholdId, updatedChore.choreId);
       await ActivityService.removeChoreActivity(
         targetHouseholdId,
         updatedChore.choreId,

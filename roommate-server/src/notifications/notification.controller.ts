@@ -41,6 +41,20 @@ export class NotificationController {
     return response.status(status).json({ message, data });
   }
 
+  static async remove(request: Request, response: Response) {
+    const userId = request.user?.userId;
+    if (!userId) {
+      return response.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+    }
+
+    const notificationId = String(request.params.notificationId);
+    const { status, message, data } = await NotificationService.deleteForUser(
+      notificationId,
+      userId
+    );
+    return response.status(status).json({ message, data });
+  }
+
   static async sendPaymentNudge(request: Request, response: Response) {
     const userId = request.user?.userId;
     if (!userId) {

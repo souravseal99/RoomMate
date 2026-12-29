@@ -63,6 +63,29 @@ export function useMarkAllNotificationsReadMutation() {
   });
 }
 
+export function useDeleteNotificationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (notificationId: string) => notificationApi.remove(notificationId),
+    onSuccess: (result) => {
+      queryClient.setQueriesData<NotificationsListResponse>(
+        { queryKey: notificationKeys.all },
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            unreadCount: result.unreadCount,
+            items: prev.items.filter((item) => item.notificationId !== result.notificationId),
+          };
+        }
+      );
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Could not delete notification');
+    },
+  });
+}
+
 export function useSendPaymentNudgeMutation() {
   return useMutation({
     mutationFn: (payload: {

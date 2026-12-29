@@ -757,6 +757,19 @@ paths:
           schema: { type: string }
       responses:
         '200': { description: Marked read }
+  /notifications/{notificationId}:
+    delete:
+      tags: [Notifications]
+      summary: Delete a non-sticky notification owned by the signed-in user.
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Notification deleted }
+        '400': { description: Sticky nudge notifications cannot be deleted manually }
+        '404': { description: Notification not found }
   /notifications/payment-nudge:
     post:
       tags: [Notifications]
