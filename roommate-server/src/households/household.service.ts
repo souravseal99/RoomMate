@@ -104,16 +104,18 @@ export class HouseholdService {
   }
 
   static async delete(householdId: string, userId?: string) {
-    if (userId) {
-      const authz = await authorizeHouseholdMember(userId, householdId);
-      if (!authz.authorized) return authz.error;
+    if (!userId || !userId.trim()) {
+      return ApiResponse.error('Unauthorized', StatusCodes.UNAUTHORIZED);
+    }
 
-      if (authz.membership.role !== Role.ADMIN) {
-        return ApiResponse.error(
-          'Only space administrators can delete a household',
-          StatusCodes.FORBIDDEN
-        );
-      }
+    const authz = await authorizeHouseholdMember(userId, householdId);
+    if (!authz.authorized) return authz.error;
+
+    if (authz.membership.role !== Role.ADMIN) {
+      return ApiResponse.error(
+        'Only space administrators can delete a household',
+        StatusCodes.FORBIDDEN
+      );
     }
 
     const household: HouseholdDto | null = await HouseholdRepository.getHouseholdById(householdId);
