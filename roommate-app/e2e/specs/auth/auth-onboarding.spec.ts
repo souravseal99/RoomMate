@@ -1,7 +1,7 @@
-import { test, expect } from '../fixtures/test';
-import { buildTestUser } from '../fixtures/apiSeed';
-import { AuthPage } from '../pages/AuthPage';
-import { OnboardingPage } from '../pages/OnboardingPage';
+import { test, expect } from '../../fixtures/test';
+import { buildTestUser } from '../../fixtures/api/auth.api';
+import { AuthPage } from '../../pages/AuthPage';
+import { OnboardingPage } from '../../pages/OnboardingPage';
 
 test.describe('Core: Auth & Onboarding @core', () => {
   test('new user is guided through onboarding and lands on dashboard persistently', async ({

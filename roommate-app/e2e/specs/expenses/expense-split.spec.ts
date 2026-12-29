@@ -1,11 +1,8 @@
-import { test, expect } from '../fixtures/test';
-import {
-  createHouseholdViaApi,
-  markOnboardingCompletedViaApi,
-  registerUserViaApi,
-} from '../fixtures/apiSeed';
-import { AuthPage } from '../pages/AuthPage';
-import { ExpensesPage } from '../pages/ExpensesPage';
+import { test, expect } from '../../fixtures/test';
+import { markOnboardingCompletedViaApi, registerUserViaApi } from '../../fixtures/api/auth.api';
+import { createHouseholdViaApi } from '../../fixtures/api/household.api';
+import { AuthPage } from '../../pages/AuthPage';
+import { ExpensesPage } from '../../pages/ExpensesPage';
 
 test.describe('Core: Expense Split & INR Currency @core', () => {
   test('logged expense appears with INR formatting and classifies grocery keywords', async ({

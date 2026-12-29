@@ -1,14 +1,9 @@
-import { test, expect } from '../fixtures/test';
-import {
-  createChoreViaApi,
-  createHouseholdViaApi,
-  joinHouseholdViaApi,
-  markOnboardingCompletedViaApi,
-  nudgeChoreViaApi,
-  registerUserViaApi,
-} from '../fixtures/apiSeed';
-import { createIsolatedSession } from '../fixtures/multiUser';
-import { AuthPage } from '../pages/AuthPage';
+import { test, expect } from '../../fixtures/test';
+import { markOnboardingCompletedViaApi, registerUserViaApi } from '../../fixtures/api/auth.api';
+import { createHouseholdViaApi, joinHouseholdViaApi } from '../../fixtures/api/household.api';
+import { createChoreViaApi, nudgeChoreViaApi } from '../../fixtures/api/chore.api';
+import { createIsolatedSession } from '../../fixtures/multiUser';
+import { AuthPage } from '../../pages/AuthPage';
 
 test.describe('Core: Multi-User Chore Nudge Notification @core', () => {
   test('chore nudge from admin is visible to flatmate in an isolated session', async ({

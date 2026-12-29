@@ -8,7 +8,7 @@ export class OnboardingPage {
   }
 
   async clickContinue() {
-    await this.page.getByRole('button', { name: /continue/i }).click();
+    await this.page.getByRole('button', { name: /^continue$/i }).click();
   }
 
   async chooseCreateHousehold() {

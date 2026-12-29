@@ -1,13 +1,9 @@
-import { test, expect } from '../fixtures/test';
-import {
-  createExpenseViaApi,
-  createHouseholdViaApi,
-  joinHouseholdViaApi,
-  markOnboardingCompletedViaApi,
-  registerUserViaApi,
-} from '../fixtures/apiSeed';
-import { createIsolatedSession } from '../fixtures/multiUser';
-import { AuthPage } from '../pages/AuthPage';
+import { test, expect } from '../../fixtures/test';
+import { markOnboardingCompletedViaApi, registerUserViaApi } from '../../fixtures/api/auth.api';
+import { createHouseholdViaApi, joinHouseholdViaApi } from '../../fixtures/api/household.api';
+import { createExpenseViaApi } from '../../fixtures/api/expense.api';
+import { createIsolatedSession } from '../../fixtures/multiUser';
+import { AuthPage } from '../../pages/AuthPage';
 
 test.describe('Core: Multi-User Payment Nudge (Issue #195) @core', () => {
   test('clicking Nudge on Expenses sends payment reminder without opening settlement modal and enforces daily cooldown', async ({

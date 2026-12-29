@@ -20,13 +20,13 @@ export default defineConfig({
   projects: [
     {
       name: 'core',
-      testDir: './e2e/core',
+      testDir: './e2e/specs',
       grep: /@core/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'regression',
-      testDir: './e2e/regression',
+      testDir: './e2e/specs',
       grep: /@regression/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
