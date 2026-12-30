@@ -83,12 +83,12 @@ export function ExpensesTabBar({ activeTab, onTabChange, badgeCount = {} }: Expe
   };
 
   return (
-    <Card className="w-full bg-card rounded-2xl p-1.5 border-border shadow-xs overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
+    <Card className="w-full bg-card rounded-xl p-1 border border-border shadow-none overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
       <div
         role="tablist"
         aria-label="Expenses and settlement sections"
         aria-orientation="horizontal"
-        className="flex items-center gap-1.5 min-w-max pr-2"
+        className="flex items-center gap-1 min-w-max pr-1"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -116,21 +116,21 @@ export function ExpensesTabBar({ activeTab, onTabChange, badgeCount = {} }: Expe
                   inline: 'nearest',
                 });
               }}
-              className={`px-4 min-h-[44px] rounded-xl text-xs transition-all flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+              className={`rm-press px-4 min-h-11 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-sm font-bold border-b-2 border-primary-fixed-dim hover:bg-primary/90 hover:text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-surface-container-high hover:text-foreground font-semibold'
+                  ? 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-surface-container hover:text-foreground font-medium'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0 stroke-[2.2]" aria-hidden="true" />
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
               {typeof tab.badge === 'number' && tab.badge > 0 && (
                 <Badge
                   variant={isActive ? 'secondary' : 'outline'}
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none tabular-nums ${
+                  className={`px-1.5 py-0.5 rounded-full text-xs font-medium leading-none tabular-nums ${
                     isActive
-                      ? 'bg-primary-foreground text-primary'
-                      : 'bg-surface-container-high text-muted-foreground border-transparent'
+                      ? 'bg-primary-foreground text-primary border-transparent'
+                      : 'bg-surface-container text-muted-foreground border-transparent'
                   }`}
                 >
                   {tab.badge}

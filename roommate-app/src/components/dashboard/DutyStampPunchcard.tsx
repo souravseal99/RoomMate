@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { CheckCircle2, Clock, Flame, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -191,33 +190,21 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
   return (
     <Card
       aria-label="Duty Stamp Card & Rotation"
-      className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs select-none flex flex-col gap-3"
+      className="bg-card rounded-xl p-5 border border-border shadow-none select-none flex flex-col gap-3"
     >
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-2.5 !pb-2.5 space-y-0 gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
-            <CheckCircle2 className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
-          </div>
-          <CardTitle>
-            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
-              Duty Stamp Card
-            </h2>
-          </CardTitle>
-        </div>
-        <Badge
-          variant="outline"
-          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-mono shrink-0"
-        >
-          <Flame className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
+        <CardTitle>
+          <h2 className="text-base font-semibold tracking-tight text-foreground truncate">
+            Next chore
+          </h2>
+        </CardTitle>
+        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums shrink-0">
+          <Flame className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
           <span>{streakLabel}</span>
-        </Badge>
+        </span>
       </CardHeader>
 
       <CardContent className="p-0 space-y-3">
-        <p className="text-muted-foreground text-xs leading-relaxed font-body">
-          Rotational duties. Stamp complete to log duty verification.
-        </p>
-
         {hasNoChores ? (
           <div className="p-5 rounded-xl border border-dashed border-border bg-muted/20 text-center space-y-2">
             <CheckCircle2 className="w-7 h-7 text-muted-foreground/60 mx-auto" />

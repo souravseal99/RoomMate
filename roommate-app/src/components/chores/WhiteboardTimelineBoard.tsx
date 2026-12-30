@@ -107,7 +107,7 @@ export function WhiteboardTimelineBoard({
             return (
               <Card
                 key={chore.choreId}
-                className="bg-card p-4 sm:p-5 rounded-2xl border-border/70 shadow-xs hover:shadow-sm transition-all flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group"
+                className="bg-card p-4 sm:p-5 rounded-xl border border-border shadow-none transition-colors flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group"
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   {/* Tactile Stamp Circle */}
@@ -122,13 +122,13 @@ export function WhiteboardTimelineBoard({
                         ? `Only ${chore.assignedToName || 'the assignee'} or an admin can mark "${chore.description}"`
                         : `Mark ${chore.description} ${chore.completed ? 'incomplete' : 'complete'}`
                     }
-                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all shadow-2xs border ${
+                    className={`w-11 h-11 min-w-11 min-h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors border ${
                       enableChoreManagement
-                        ? 'cursor-pointer motion-safe:active:scale-90'
+                        ? 'rm-press cursor-pointer'
                         : 'opacity-50 cursor-not-allowed'
                     } ${
                       chore.completed
-                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        ? 'bg-primary text-primary-foreground border-primary'
                         : isSelf
                           ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary hover:text-primary-foreground'
                           : 'bg-surface-container text-muted-foreground border-border hover:bg-surface-container-high'
@@ -206,19 +206,19 @@ export function WhiteboardTimelineBoard({
                 </div>
 
                 {/* Card Action Controls */}
-                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => onRequestSwap(chore)}
                     disabled={!enableChoreManagement}
-                    className="px-3.5 min-h-[44px] rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border/60 transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                    className="rm-press px-3.5 min-h-11 rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-medium text-xs border border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 shadow-none"
                   >
                     <ArrowLeftRight
                       className="w-3.5 h-3.5 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    <span>Request Swap</span>
+                    <span>Swap</span>
                   </Button>
 
                   <Button
@@ -226,14 +226,14 @@ export function WhiteboardTimelineBoard({
                     variant={chore.completed ? 'outline' : 'default'}
                     onClick={() => onToggleChore(chore)}
                     disabled={!enableChoreManagement}
-                    className={`px-4 min-h-[44px] rounded-full font-bold text-xs transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs flex items-center gap-1.5 ${
+                    className={`rm-press px-4 min-h-11 rounded-lg font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-none flex items-center gap-1.5 ${
                       chore.completed
-                        ? 'bg-surface-container text-muted-foreground hover:bg-surface-container-high border-border/60'
-                        : 'bg-primary text-primary-foreground hover:bg-primary/90 border-b-2 border-primary-fixed-dim'
+                        ? 'bg-surface-container text-muted-foreground hover:bg-surface-container-high border border-border'
+                        : 'bg-primary text-primary-foreground hover:opacity-90'
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{chore.completed ? 'Undo' : 'Mark Done'}</span>
+                    <span>{chore.completed ? 'Undo' : 'Mark done'}</span>
                   </Button>
 
                   <Button
@@ -366,10 +366,8 @@ export function WhiteboardTimelineBoard({
       <div className="flex flex-col gap-3 pt-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <h2 className="font-display font-bold text-base sm:text-lg text-foreground">
-              Completed &amp; Accountable Log
-            </h2>
+            <CheckCircle2 className="w-4 h-4 text-primary" aria-hidden="true" />
+            <h2 className="font-semibold text-base text-foreground">Completed</h2>
           </div>
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
             PAST 48 HOURS
@@ -397,7 +395,7 @@ export function WhiteboardTimelineBoard({
                   title="Uncheck chore"
                   className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer motion-safe:active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed p-0 hover:bg-surface-container"
                 >
-                  <span className="w-8 h-8 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center shadow-xs">
+                  <span className="w-8 h-8 rounded-full bg-primary text-primary-foreground hover:opacity-90 flex items-center justify-center">
                     <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
                   </span>
                 </Button>

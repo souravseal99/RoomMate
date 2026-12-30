@@ -191,7 +191,7 @@ export default function Inventory() {
       />
 
       {!householdId ? (
-        <Card className="p-8 sm:p-10 gap-2 rounded-2xl border-border/80 text-center">
+        <Card className="p-8 sm:p-10 gap-2 rounded-xl border border-border shadow-none text-center">
           <Home className="w-9 h-9 text-muted-foreground/60 mx-auto" aria-hidden="true" />
           <h2 className="font-display font-bold text-base sm:text-lg text-foreground">
             Select or create a household first
@@ -263,7 +263,7 @@ export default function Inventory() {
           size="icon"
           onClick={handleOpenAddDrawer}
           aria-label="Add custom supply item"
-          className="fixed bottom-24 lg:bottom-8 right-4 sm:right-6 w-14 h-14 min-h-[56px] min-w-[56px] rounded-2xl shadow-xl z-40 motion-safe:active:scale-95 group cursor-pointer"
+          className="rm-press fixed bottom-24 lg:bottom-8 right-4 sm:right-6 w-14 h-14 min-h-14 min-w-14 rounded-xl shadow-md z-40 transition-opacity hover:opacity-90 group cursor-pointer"
         >
           <Plus
             className="w-7 h-7 stroke-[2.5] motion-safe:group-hover:rotate-90 motion-safe:transition-transform motion-safe:duration-200"

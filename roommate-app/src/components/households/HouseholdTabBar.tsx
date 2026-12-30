@@ -78,9 +78,9 @@ export function HouseholdTabBar({ activeTab, onTabChange }: HouseholdTabBarProps
   };
 
   return (
-    <div className="w-full bg-surface-container p-1 rounded-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth border border-border">
+    <div className="w-full bg-card p-1 rounded-xl overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth border border-border">
       <div
-        className="flex items-center gap-1 min-w-max pr-2"
+        className="flex items-center gap-1 min-w-max pr-1"
         role="tablist"
         aria-label="Household sections"
         aria-orientation="horizontal"
@@ -111,13 +111,13 @@ export function HouseholdTabBar({ activeTab, onTabChange }: HouseholdTabBarProps
                   inline: 'nearest',
                 });
               }}
-              className={`px-4 py-2 min-h-[44px] h-auto rounded-full text-xs transition-all flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+              className={`rm-press px-4 py-2 min-h-11 h-auto rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-sm font-bold border-b-2 border-primary-fixed-dim hover:bg-primary/90 hover:text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-surface-container-high hover:text-foreground font-semibold'
+                  ? 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-surface-container hover:text-foreground font-medium'
               }`}
             >
-              <Icon className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               <span>{tab.label}</span>
             </Button>
           );

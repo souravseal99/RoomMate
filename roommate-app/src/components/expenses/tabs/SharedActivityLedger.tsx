@@ -70,24 +70,19 @@ export function SharedActivityLedger({
   }, [expenses, searchQuery, selectedFilter]);
 
   return (
-    <Card className="@container w-full bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
+    <Card className="@container w-full bg-card rounded-xl shadow-none p-5 border border-border gap-4">
       {/* Header and Controls */}
-      <CardHeader className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-border/40 space-y-0">
-        <div>
-          <div className="flex items-center gap-2">
-            <CardTitle className="font-display font-extrabold text-lg text-foreground">
-              <h2>Shared Activity Ledger</h2>
-            </CardTitle>
-            <Badge
-              variant="outline"
-              className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-mono text-[10px] font-bold border-primary/25 tabular-nums"
-            >
-              {filteredExpenses.length} {filteredExpenses.length === 1 ? 'Record' : 'Records'}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Chronological communal spending events with immutable split tracing
-          </p>
+      <CardHeader className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-border space-y-0">
+        <div className="flex items-center gap-2">
+          <CardTitle className="font-semibold text-base text-foreground">
+            <h2>Shared ledger</h2>
+          </CardTitle>
+          <Badge
+            variant="outline"
+            className="px-2 py-0.5 rounded-full bg-surface-container text-muted-foreground text-xs font-medium border-transparent tabular-nums"
+          >
+            {filteredExpenses.length}
+          </Badge>
         </div>
 
         {/* Search & Category Filter Tabs */}
@@ -204,10 +199,10 @@ export function SharedActivityLedger({
                   {/* Right: Amount and Actions */}
                   <div className="flex items-center justify-between @lg:justify-end gap-3 @lg:gap-4 shrink-0 pl-13 @lg:pl-0 w-full @lg:w-auto">
                     <div className="text-left @lg:text-right">
-                      <div className="font-mono font-extrabold text-base text-foreground tabular-nums">
+                      <div className="font-semibold text-base text-foreground tabular-nums">
                         {formatCurrency(expense.amount)}
                       </div>
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {isPayer
                           ? 'You paid total'
                           : `Your share: ${formatCurrency(Number(perPersonShare))}`}

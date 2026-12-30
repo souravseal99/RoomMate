@@ -103,10 +103,10 @@ export default function Profile() {
   if (isLoading) {
     return (
       <div className="w-full max-w-[1360px] mx-auto space-y-6 py-8 motion-safe:animate-pulse">
-        <div className="h-44 w-full rounded-3xl bg-surface-container" />
+        <div className="h-36 w-full rounded-xl bg-surface-container" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 h-80 rounded-3xl bg-surface-container" />
-          <div className="lg:col-span-6 h-80 rounded-3xl bg-surface-container" />
+          <div className="lg:col-span-6 h-80 rounded-xl bg-surface-container" />
+          <div className="lg:col-span-6 h-80 rounded-xl bg-surface-container" />
         </div>
       </div>
     );
@@ -114,41 +114,41 @@ export default function Profile() {
 
   return (
     <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
-      <Card className="rounded-3xl p-6 sm:p-8 bg-card border-border shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="flex items-center gap-5 min-w-0">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border border-border shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div className="flex items-center gap-4 min-w-0">
           <div className="relative shrink-0">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-primary text-primary-foreground flex items-center justify-center font-display font-extrabold text-2xl sm:text-3xl shadow-md border-2 border-primary/20">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-display font-semibold text-2xl sm:text-3xl">
               {initials}
             </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-card flex items-center justify-center shadow-xs">
-              <Check className="w-3.5 h-3.5 text-white stroke-[3]" />
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary border-2 border-card flex items-center justify-center">
+              <Check className="w-3 h-3 text-primary-foreground stroke-[3]" aria-hidden="true" />
             </div>
           </div>
 
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="font-display font-black text-2xl sm:text-3xl text-foreground tracking-tight truncate">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-display font-semibold text-2xl sm:text-3xl text-foreground tracking-tight truncate">
                 {displayName}
               </h1>
               <Badge
                 variant="outline"
-                className="bg-primary/10 text-primary border-primary/20 text-xs font-bold px-2.5 py-0.5 rounded-full"
+                className="bg-surface-container text-foreground border-border text-xs font-medium px-2.5 py-0.5 rounded-full"
               >
-                Verified Flatmate
+                Verified
               </Badge>
             </div>
 
-            <p className="text-sm text-muted-foreground truncate font-medium">{displayEmail}</p>
+            <p className="text-sm text-muted-foreground truncate">{displayEmail}</p>
 
-            <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5 flex-wrap">
               <span className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-primary" />
+                <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                 <span>Member since {joinedDate}</span>
               </span>
-              <span>•</span>
+              <span>·</span>
               <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Good Standing</span>
+                <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <span>Good standing</span>
               </span>
             </div>
           </div>
@@ -157,48 +157,50 @@ export default function Profile() {
         <Button
           type="button"
           onClick={handleOpenEdit}
-          className="min-h-[44px] px-5 rounded-2xl bg-surface-container hover:bg-surface-container-high text-foreground font-bold text-xs sm:text-sm border border-border shadow-2xs transition-all cursor-pointer active:scale-95 flex items-center gap-2 shrink-0 self-start md:self-center"
+          className="rm-press min-h-11 px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-medium text-sm border border-border shadow-none transition-colors cursor-pointer flex items-center gap-2 shrink-0 self-start md:self-center"
         >
-          <Edit2 className="w-4 h-4 text-primary" />
-          <span>Edit Profile</span>
+          <Edit2 className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <span>Edit profile</span>
         </Button>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <Card className="rounded-2xl p-4 bg-card border-border shadow-2xs flex flex-col justify-between">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Chores Done</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="rounded-xl p-4 bg-card border border-border shadow-none flex flex-col justify-between">
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Chores done</span>
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-foreground font-display">
+            <span className="text-2xl sm:text-3xl font-semibold text-foreground font-display tabular-nums">
               {profile?.stats?.choresCompleted ?? 0}
             </span>
-            <span className="text-xs font-semibold text-emerald-600">Verified</span>
+            <span className="text-xs text-muted-foreground">verified</span>
           </div>
         </Card>
 
-        <Card className="rounded-2xl p-4 bg-card border-border shadow-2xs flex flex-col justify-between">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Home className="w-4 h-4 text-primary" />
-            <span>Active Spaces</span>
+        <Card className="rounded-xl p-4 bg-card border border-border shadow-none flex flex-col justify-between">
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <Home className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Active spaces</span>
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-foreground font-display">
+            <span className="text-2xl sm:text-3xl font-semibold text-foreground font-display tabular-nums">
               {profile?.stats?.spacesCount ?? profile?.households?.length ?? 1}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">Households</span>
+            <span className="text-xs text-muted-foreground">households</span>
           </div>
         </Card>
 
-        <Card className="rounded-2xl p-4 bg-card border-border shadow-2xs flex flex-col justify-between">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Shield className="w-4 h-4 text-primary" />
+        <Card className="rounded-xl p-4 bg-card border border-border shadow-none flex flex-col justify-between">
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <Shield className="w-4 h-4 text-primary" aria-hidden="true" />
             <span>Reputation</span>
           </span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-primary font-display">100%</span>
-            <span className="text-xs font-semibold text-primary">Reliable</span>
+            <span className="text-2xl sm:text-3xl font-semibold text-primary font-display tabular-nums">
+              100%
+            </span>
+            <span className="text-xs text-muted-foreground">reliable</span>
           </div>
         </Card>
       </div>

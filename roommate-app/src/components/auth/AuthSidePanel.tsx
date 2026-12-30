@@ -95,11 +95,10 @@ export function AuthSidePanel() {
     <section className="flex flex-col gap-6 max-w-lg" aria-label="About RoomMate">
       <div className="flex flex-col gap-2.5">
         <h1 className="rm-enter font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-foreground">
-          One calm home for shared living.
+          Split bills, track chores, share one pantry.
         </h1>
         <p className="rm-enter-fade text-base text-muted-foreground leading-relaxed max-w-[46ch]">
-          Bills, chores, and pantry staples in sync with your roommates. Tap below to try how it
-          works.
+          No spreadsheets or group-chat reminders. Tap below to try how a shared flat runs.
         </p>
       </div>
 

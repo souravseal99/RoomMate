@@ -135,33 +135,29 @@ export default function Settings() {
 
   return (
     <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
-      <Card className="rounded-3xl p-6 sm:p-8 bg-card border-border shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1.5 min-w-0">
+      <section className="pb-4 border-b border-border flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
+        <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="font-display font-black text-2xl sm:text-3xl text-foreground tracking-tight">
-              Settings &amp; Preferences
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-foreground tracking-tight">
+              Settings
             </h1>
             <Badge
               variant="outline"
-              className="bg-primary/10 text-primary border-primary/20 text-xs font-bold px-2.5 py-0.5 rounded-full"
+              className="bg-surface-container text-muted-foreground border-border text-xs font-medium px-2.5 py-0.5 rounded-full"
             >
-              Workspace v2.0.0
+              v2.0.0
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-            Customize visual themes, notification routing, financial currency, and ledger backups
-            for {householdName}.
+          <p className="text-sm text-muted-foreground">
+            Themes, notifications, currency, and backups for {householdName}.
           </p>
         </div>
 
-        <Badge
-          variant="secondary"
-          className="px-3 py-1.5 rounded-xl bg-surface-container text-foreground text-xs font-bold border border-border/60 shrink-0 flex items-center gap-1.5"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-primary" />
-          <span>Active Space: {householdName}</span>
-        </Badge>
-      </Card>
+        <span className="text-xs text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+          <span>Active: {householdName}</span>
+        </span>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 min-w-0 flex flex-col gap-6">
@@ -176,28 +172,23 @@ export default function Settings() {
             onToggle={handleToggleNotification}
           />
 
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
-            <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
-              <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 stroke-[2.2]" />
+          <Card className="rounded-xl p-5 bg-card border border-border shadow-none gap-4">
+            <div className="flex items-center gap-2.5 border-b border-border pb-3">
+              <span className="w-8 h-8 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-display font-bold text-base text-foreground">
-                  House Charter &amp; Etiquette Guidelines
-                </h2>
+                <h2 className="font-semibold text-base text-foreground">House charter</h2>
                 <p className="text-xs text-muted-foreground">
-                  Shared standards for frictionless co-living in {householdName}
+                  Shared standards for {householdName}
                 </p>
               </div>
             </div>
 
-            <div className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-1">
+            <div className="divide-y divide-border text-xs text-muted-foreground leading-relaxed">
               {HOUSE_CHARTER.map((rule) => (
-                <div
-                  key={rule.title}
-                  className="p-3 rounded-xl bg-surface-container-low border border-border/50 space-y-1"
-                >
-                  <p className="font-bold text-foreground">{rule.title}</p>
+                <div key={rule.title} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                  <p className="font-semibold text-foreground">{rule.title}</p>
                   <p>{rule.description}</p>
                 </div>
               ))}
@@ -213,9 +204,9 @@ export default function Settings() {
             onUpdate={handleUpdatePreference}
           />
 
-          <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
-            <div className="space-y-1 border-b border-border/50 pb-3">
-              <h2 className="font-display font-bold text-base text-foreground">Payment Handles</h2>
+          <Card className="rounded-xl p-5 bg-card border border-border shadow-none space-y-4">
+            <div className="space-y-1 border-b border-border pb-3">
+              <h2 className="font-semibold text-base text-foreground">Payment handles</h2>
               <p className="text-xs text-muted-foreground">
                 Save your UPI ID or PayPal.Me username on this device for quick payment links.
               </p>

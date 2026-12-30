@@ -24,6 +24,7 @@ import {
   type ExpensesTabId,
 } from '@/components/expenses';
 import { toast } from 'sonner';
+import { formatCurrency } from '@/utils/utils';
 
 export default function Expenses() {
   const { selectedHousehold, householdMembers, activeHouseholdId, activeHousehold } =
@@ -164,7 +165,7 @@ export default function Expenses() {
   return (
     <div className="w-full max-w-[1360px] mx-auto space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300 pb-16">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {`Expenses hub for ${householdName}. Net balance $${Math.abs(netBalance).toFixed(2)}. ${settlements.length} pending payback routes.`}
+        {`Expenses hub for ${householdName}. Net balance ${formatCurrency(Math.abs(netBalance))}. ${settlements.length} pending payback routes.`}
       </div>
 
       {/* 1. TOP OPERATIONAL SUB-HEADER */}
@@ -200,7 +201,7 @@ export default function Expenses() {
           role="tabpanel"
           aria-labelledby={activeTab}
           tabIndex={0}
-          className="transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-2xl"
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-xl"
         >
           {activeTab === 'tab-active-ledger' && (
             <ActiveLedgerTab
@@ -250,7 +251,7 @@ export default function Expenses() {
           type="button"
           aria-label="Log New Expense"
           onClick={() => setIsAddExpenseOpen(true)}
-          className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg border border-primary-foreground/20 hover:bg-primary/90 motion-safe:active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="rm-press w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:opacity-90 transition-opacity cursor-pointer min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Plus className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
         </button>

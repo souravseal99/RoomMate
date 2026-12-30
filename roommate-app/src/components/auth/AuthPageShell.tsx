@@ -78,7 +78,7 @@ export function AuthPageShell({ children }: Readonly<AuthPageShellProps>) {
       <footer className="w-full py-4">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 flex items-center justify-between text-xs text-muted-foreground">
           <span>RoomMate</span>
-          <span>Shared living, simplified</span>
+          <span>Made for flatmates, not spreadsheets</span>
         </div>
       </footer>
     </div>

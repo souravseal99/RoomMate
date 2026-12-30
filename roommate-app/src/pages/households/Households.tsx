@@ -126,7 +126,7 @@ export default function Households() {
         role="tabpanel"
         aria-labelledby={activeTab}
         tabIndex={0}
-        className="w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-2xl"
+        className="w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-xl"
       >
         {activeTab === 'tab-vitals' && (
           <OverviewVitalsTab
@@ -155,15 +155,15 @@ export default function Households() {
       {otherHouseholds.length > 0 && (
         <section
           aria-label="Other living spaces"
-          className="bg-card rounded-2xl p-5 border border-border space-y-4"
+          className="bg-card rounded-xl p-5 border border-border space-y-4"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-surface-container text-foreground flex items-center justify-center shrink-0">
-                <Building2 className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                <Building2 className="w-4 h-4" aria-hidden="true" />
               </div>
-              <h2 className="font-bold text-xs font-mono uppercase tracking-wider text-foreground tabular-nums">
-                Your Other Living Spaces ({otherHouseholds.length})
+              <h2 className="font-semibold text-sm text-foreground tabular-nums">
+                Other spaces ({otherHouseholds.length})
               </h2>
             </div>
 
@@ -172,7 +172,7 @@ export default function Households() {
               aria-expanded={showOtherSpaces}
               aria-controls="other-living-spaces-grid"
               onClick={() => setShowOtherSpaces((prev) => !prev)}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer min-h-[44px] px-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+              className="rm-press text-xs text-primary font-semibold hover:underline flex items-center gap-1 cursor-pointer min-h-11 px-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               <span>{showOtherSpaces ? 'Hide Spaces' : 'View Spaces'}</span>
               {showOtherSpaces ? (

@@ -113,54 +113,54 @@ export function CommunalPantryShelf({
   }, [items, searchQuery, filterTab, sortOption]);
 
   return (
-    <Card className="bg-card rounded-2xl border-border/80 shadow-xs overflow-hidden p-0 gap-0">
+    <Card className="bg-card rounded-xl border border-border shadow-none overflow-hidden p-0 gap-0">
       <h2 className="sr-only">Communal Pantry Shelf</h2>
       {/* View Controls Bar */}
-      <div className="p-4 sm:px-5 border-b border-border/60 flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-surface-container-low/40">
+      <div className="p-4 sm:px-5 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Segmented Filter Tabs */}
         <div
           role="group"
           aria-label="Filter pantry items by stock level"
-          className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container border border-border/50 text-xs shrink-0"
+          className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-surface-container border border-border text-xs shrink-0"
         >
           <Button
             type="button"
             variant="ghost"
             aria-pressed={filterTab === 'all'}
             onClick={() => setFilterTab('all')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
+            className={`rm-press px-3 min-h-11 shrink-0 rounded-md font-medium transition-colors cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'all'
-                ? 'bg-card text-foreground shadow-2xs'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-card text-foreground border border-border'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
             }`}
           >
-            All Items ({items.length})
+            All ({items.length})
           </Button>
           <Button
             type="button"
             variant="ghost"
             aria-pressed={filterTab === 'low'}
             onClick={() => setFilterTab('low')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
+            className={`rm-press px-3 min-h-11 shrink-0 rounded-md font-medium transition-colors cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'low'
-                ? 'bg-amber-100 text-amber-950 border border-amber-500/35 shadow-2xs hover:bg-amber-200/80 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
             }`}
           >
-            Running Low ({lowStockCount})
+            Low ({lowStockCount})
           </Button>
           <Button
             type="button"
             variant="ghost"
             aria-pressed={filterTab === 'out'}
             onClick={() => setFilterTab('out')}
-            className={`px-3 min-h-[44px] shrink-0 rounded-lg font-semibold motion-safe:transition-all cursor-pointer h-auto py-2 tabular-nums ${
+            className={`rm-press px-3 min-h-11 shrink-0 rounded-md font-medium transition-colors cursor-pointer h-auto py-2 tabular-nums ${
               filterTab === 'out'
-                ? 'bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90 hover:text-destructive-foreground'
+                : 'text-muted-foreground hover:text-foreground border border-transparent'
             }`}
           >
-            Out of Stock ({outOfStockCount})
+            Out ({outOfStockCount})
           </Button>
         </div>
 
@@ -275,44 +275,44 @@ export function CommunalPantryShelf({
                 {/* Left: Item Info + Gauge */}
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border ${
                       isOut
-                        ? 'bg-destructive/10 text-destructive border-destructive/20'
+                        ? 'bg-destructive/10 text-destructive border-destructive/25'
                         : isLow
-                          ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20'
-                          : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20'
+                          ? 'bg-primary/10 text-primary border-primary/25'
+                          : 'bg-surface-container text-muted-foreground border-border'
                     }`}
                     aria-hidden="true"
                   >
-                    <Package className="w-5 h-5 stroke-[2.2]" />
+                    <Package className="w-4 h-4" />
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-display font-semibold text-sm sm:text-base text-foreground truncate">
+                      <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
                         {item.name}
                       </h3>
 
                       {isOut ? (
                         <Badge
                           variant="destructive"
-                          className="px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums"
+                          className="px-2 py-0.5 rounded-md text-xs font-medium tabular-nums"
                         >
-                          Out of Stock (0 remaining)
+                          Out
                         </Badge>
                       ) : isLow ? (
                         <Badge
                           variant="outline"
-                          className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25 text-[11px] font-semibold tabular-nums"
+                          className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border-primary/25 text-xs font-medium tabular-nums"
                         >
-                          Running Low ({item.quantity} left · Min {item.lowThreshold})
+                          Low · min {item.lowThreshold}
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 text-[11px] font-semibold tabular-nums"
+                          className="px-2 py-0.5 rounded-md bg-surface-container text-muted-foreground border-border text-xs font-medium tabular-nums"
                         >
-                          In Stock ({item.quantity} left · Min {item.lowThreshold})
+                          OK · min {item.lowThreshold}
                         </Badge>
                       )}
                     </div>
@@ -325,17 +325,21 @@ export function CommunalPantryShelf({
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={gaugePercent}
-                        className="flex-1 h-2 rounded-full bg-surface-container overflow-hidden"
+                        className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden"
                       >
                         <div
-                          className={`h-full rounded-full motion-safe:transition-all motion-safe:duration-300 ${
-                            isOut ? 'bg-destructive' : isLow ? 'bg-amber-500' : 'bg-emerald-500'
+                          className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ${
+                            isOut
+                              ? 'bg-destructive'
+                              : isLow
+                                ? 'bg-primary'
+                                : 'bg-muted-foreground/50'
                           }`}
                           style={{ width: `${gaugePercent}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-muted-foreground font-medium shrink-0 tabular-nums">
-                        {gaugePercent}% of min
+                      <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
+                        {gaugePercent}%
                       </span>
                     </div>
 
@@ -415,19 +419,9 @@ export function CommunalPantryShelf({
       </div>
 
       {/* Subtle Domestic Memo Banner */}
-      <div className="px-4 sm:px-5 py-3.5 bg-surface-container-low border-t border-border/60 flex items-center gap-2 text-xs text-muted-foreground">
-        <Lightbulb
-          className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
-          aria-hidden="true"
-        />
-        <span>
-          <strong className="text-foreground font-semibold">Pantry Protocol:</strong> Tapping{' '}
-          <code className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[11px] text-foreground">
-            [-]
-          </code>{' '}
-          automatically triggers restock alerts when quantity drops below minimum threshold. Zero
-          manual spreadsheets.
-        </span>
+      <div className="px-4 sm:px-5 py-3 bg-surface-container/50 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
+        <Lightbulb className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+        <span>Dropping below the minimum triggers a restock alert automatically.</span>
       </div>
     </Card>
   );

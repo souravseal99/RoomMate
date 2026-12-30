@@ -16,7 +16,7 @@ export function AppFooter() {
             </>
           )}
         </div>
-        <span>Shared living, simplified</span>
+        <span>Made for flatmates, not spreadsheets</span>
       </div>
     </footer>
   );
