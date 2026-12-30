@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { pendingSquareUpCount } from '@/components/expenses/sundaySquareUp';
 import { Plus, AlertCircle } from 'lucide-react';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
@@ -18,6 +20,7 @@ import {
   AddExpenseDialog,
   QuickSettleModal,
   SundaySquareUpModal,
+  SundaySquareUpBanner,
   NetBalanceBannerSkeleton,
   RoommateBalancesSkeleton,
   ExpenseLedgerSkeleton,
@@ -26,6 +29,7 @@ import {
 import { toast } from 'sonner';
 
 export default function Expenses() {
+  const location = useLocation();
   const { selectedHousehold, householdMembers, activeHouseholdId, activeHousehold } =
     useHousehold();
   const { userId: authUserId } = useAuth();
@@ -35,7 +39,9 @@ export default function Expenses() {
   const householdName = selectedHousehold?.value || 'Household';
 
   // Tab State (4-tab contextual disclosure)
-  const [activeTab, setActiveTab] = useState<ExpensesTabId>('tab-active-ledger');
+  const [activeTab, setActiveTab] = useState<ExpensesTabId>(() =>
+    location.state?.squareUpReview === true ? 'tab-payback-routes' : 'tab-active-ledger'
+  );
 
   // Dialog States
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -51,7 +57,14 @@ export default function Expenses() {
 
   // Query Hooks
   const { data: expenses = [], isLoading: isExpensesLoading } = useExpensesQuery(householdId);
-  const { data: balancesData, isLoading: isBalancesLoading } = useExpenseBalancesQuery(householdId);
+  const {
+    data: balancesData,
+    isLoading: isBalancesLoading,
+    isSuccess: balancesReady,
+  } = useExpenseBalancesQuery(householdId);
+  const pendingSquareUp = balancesReady
+    ? pendingSquareUpCount(balancesData?.settlements)
+    : undefined;
   const deleteExpenseMutation = useDeleteExpenseMutation();
 
   const balances = balancesData?.balances || [];
@@ -166,6 +179,13 @@ export default function Expenses() {
         onOpenSundaySquareUp={() => setIsSundaySquareUpOpen(true)}
       />
 
+      <SundaySquareUpBanner
+        userId={currentUserId}
+        householdId={householdId}
+        pendingCount={pendingSquareUp ?? 0}
+        onSquareUp={() => setIsSundaySquareUpOpen(true)}
+      />
+
       {/* 2. 4-TAB CONTEXTUAL NAVIGATION BAR */}
       <ExpensesTabBar
         activeTab={activeTab}
@@ -263,6 +283,8 @@ export default function Expenses() {
         open={isSundaySquareUpOpen}
         onOpenChange={setIsSundaySquareUpOpen}
         householdName={householdName}
+        pendingCount={pendingSquareUp}
+        onReviewBalances={() => setActiveTab('tab-payback-routes')}
       />
     </div>
   );
