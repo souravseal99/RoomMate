@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDashboardQuery } from '@/hooks/queries/useDashboardQueries';
 import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
 import { useInventoryQuery } from '@/hooks/queries/useInventoryQueries';
@@ -17,13 +18,16 @@ import {
   SettlementModal,
   DashboardSkeleton,
 } from '@/components/dashboard';
-import { AddExpenseDialog } from '@/components/expenses';
+import { AddExpenseDialog, SundaySquareUpBanner, SundaySquareUpModal } from '@/components/expenses';
+import { pendingSquareUpCount } from '@/components/expenses/sundaySquareUp';
 import { AddChoreDialog } from '@/components/chores';
 
 export function Dashboard() {
+  const navigate = useNavigate();
   const { userId: authUserId } = useAuth();
   const currentUserId = authUserId || getCurrentUserId() || '';
   const [isSettleModalOpen, setIsSettleModalOpen] = useState(false);
+  const [isSundaySquareUpOpen, setIsSundaySquareUpOpen] = useState(false);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddChoreOpen, setIsAddChoreOpen] = useState(false);
   const [settleRecipient, setSettleRecipient] = useState<{
@@ -40,7 +44,11 @@ export function Dashboard() {
   const { activeHouseholdId, activeHousehold, householdMembers } = useHousehold();
   const { data: chores = [] } = useHouseholdChoresQuery(activeHouseholdId);
   const { data: inventory = [] } = useInventoryQuery(activeHouseholdId);
-  const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
+  const { data: balancesData, isSuccess: balancesReady } =
+    useExpenseBalancesQuery(activeHouseholdId);
+  const pendingSquareUp = balancesReady
+    ? pendingSquareUpCount(balancesData?.settlements)
+    : undefined;
   const { data: expenses = [] } = useExpensesQuery(activeHouseholdId);
 
   // Authenticated user's real net balance in the active household
@@ -197,6 +205,13 @@ export function Dashboard() {
         onOpenAddChore={() => setIsAddChoreOpen(true)}
       />
 
+      <SundaySquareUpBanner
+        userId={currentUserId}
+        householdId={activeHouseholdId || ''}
+        pendingCount={pendingSquareUp ?? 0}
+        onSquareUp={() => setIsSundaySquareUpOpen(true)}
+      />
+
       {/* 3. Balanced 2-Column Main Grid (7 Cols Left / 5 Cols Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start w-full">
         {/* Left Operational Wing (7 Cols on desktop) */}
@@ -239,6 +254,14 @@ export function Dashboard() {
         fromUserId={settleRecipient.fromUserId}
         toUserId={settleRecipient.toUserId}
         paymentMethod="Default House Checking"
+      />
+
+      <SundaySquareUpModal
+        open={isSundaySquareUpOpen}
+        onOpenChange={setIsSundaySquareUpOpen}
+        householdName={activeHousehold?.name || 'My Household'}
+        pendingCount={pendingSquareUp}
+        onReviewBalances={() => navigate('/expenses', { state: { squareUpReview: true } })}
       />
 
       {/* Inline Quick Action Dialogs (keep the user on the Dashboard) */}

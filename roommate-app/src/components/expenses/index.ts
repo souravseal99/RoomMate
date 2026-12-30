@@ -16,6 +16,7 @@ export {
 export { ExpensesSubHeader } from './ExpensesSubHeader';
 export { ExpensesTabBar, type ExpensesTabId } from './ExpensesTabBar';
 export { SundaySquareUpModal } from './SundaySquareUpModal';
+export { SundaySquareUpBanner } from './SundaySquareUpBanner';
 
 // Contextual Tabs
 export { ActiveLedgerTab } from './tabs/ActiveLedgerTab';
