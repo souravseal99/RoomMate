@@ -22,14 +22,14 @@ const BOARD_MODES: Array<{
     label: 'Q&A Mode',
     subtitle: 'Flatmate questions & forum',
     icon: <MessageSquare className="w-4 h-4" />,
-    badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+    badgeClass: 'bg-surface-container text-foreground border-border',
   },
   {
     id: 'NOTICE',
     label: 'Notice Mode',
     subtitle: 'House bulletin announcements',
     icon: <Megaphone className="w-4 h-4" />,
-    badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    badgeClass: 'bg-destructive/10 text-destructive border-destructive/20',
   },
 ];
 
@@ -74,7 +74,7 @@ export function KitchenTableModeMenu({
       </Button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-card border border-border shadow-md rounded-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
           <div className="space-y-1">
             {BOARD_MODES.map((mode) => {
               const isSelected = activeMode === mode.id;
@@ -86,25 +86,25 @@ export function KitchenTableModeMenu({
                     onSelectMode(mode.id);
                     setIsOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer text-left ${
+                  className={`w-full flex items-center gap-3 p-2.5 rounded-lg transition-colors cursor-pointer text-left ${
                     isSelected
-                      ? 'bg-muted/70 shadow-xs border border-border/60'
+                      ? 'bg-muted/70 border border-border'
                       : 'hover:bg-muted/40 border border-transparent'
                   }`}
                 >
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0 border ${mode.badgeClass}`}
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0 border ${mode.badgeClass}`}
                   >
                     {mode.icon}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs sm:text-sm text-foreground">
+                      <span className="font-semibold text-xs sm:text-sm text-foreground">
                         {mode.label}
                       </span>
                       {isSelected && <Check className="w-3.5 h-3.5 text-primary stroke-[2.5]" />}
                     </div>
-                    <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                    <p className="text-xs text-muted-foreground truncate leading-tight mt-0.5">
                       {mode.subtitle}
                     </p>
                   </div>

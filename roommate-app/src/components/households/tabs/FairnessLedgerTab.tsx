@@ -176,31 +176,31 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
   };
 
   return (
-    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
+    <Card className="@container bg-card rounded-xl p-5 shadow-none border border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
       {/* Header & Actions */}
       <CardHeader className="p-0 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-4 space-y-0">
         <div>
-          <CardTitle className="font-bold text-lg text-foreground font-display tracking-tight">
-            <h2>Household Ledger &amp; Parity Telemetry</h2>
+          <CardTitle className="font-semibold text-lg text-foreground font-display tracking-tight">
+            <h2>Shared expenses</h2>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Automated balance resolution based on real rent, utilities, and daily shared staples.
+            Track shared bills, utilities, and everyday household spending.
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           <Button
             type="button"
             onClick={handleRecordBill}
-            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border-b-2 border-primary-fixed-dim"
+            className="rm-press px-4 py-2 min-h-11 h-auto rounded-lg bg-primary text-primary-foreground font-semibold text-xs shadow-none hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Record Shared Bill</span>
+            <span>Add Expense</span>
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={handleExportCSV}
-            className="px-4 py-2 min-h-[44px] h-auto rounded-full bg-surface-container hover:bg-surface-container-high text-foreground font-semibold text-xs border-border motion-safe:active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="rm-press px-4 py-2 min-h-11 h-auto rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-medium text-xs border-border transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export CSV</span>
@@ -214,7 +214,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           {/* Metric 1: Communal Fairness Score */}
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                 Communal Fairness Score
               </span>
@@ -226,14 +226,14 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                   variant="outline"
                   className={`text-xs font-bold font-mono ${
                     fairnessScore >= 80
-                      ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
-                      : 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30'
+                      ? 'text-primary bg-primary/10 border-primary/25'
+                      : 'text-destructive bg-destructive/10 border-destructive/30'
                   }`}
                 >
                   {fairnessScore >= 80 ? 'Balanced' : 'Uneven Split'}
                 </Badge>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed tabular-nums">
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed tabular-nums">
                 Spend distribution across {householdMembers.length} active flatmate
                 {householdMembers.length === 1 ? '' : 's'}.
               </p>
@@ -243,7 +243,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           {/* Metric 2: Utilities Outlay */}
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
                 Utilities &amp; Bills Tracked
               </span>
@@ -252,11 +252,11 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                   {currencySymbol}
                   {utilitiesTotal.toFixed(2)}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-mono">
+                <span className="text-xs text-muted-foreground font-mono">
                   Electric + Internet + Gas
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
                 Aggregated communal infrastructure expenses recorded this cycle.
               </p>
             </CardContent>
@@ -265,7 +265,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
           {/* Metric 3: Staples & Pantry */}
           <Card className="bg-surface-container p-4 rounded-xl border-border/80 flex flex-col shadow-xs">
             <CardContent className="p-0 flex flex-col">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <Package className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
                 Shared Pantry &amp; Supplies
               </span>
@@ -281,7 +281,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                   Shared Items
                 </Badge>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
                 Groceries, dish soap, detergent pods, trash bags, and paper towels.
               </p>
             </CardContent>
@@ -304,7 +304,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                 <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-surface-container text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider border-b border-border">
+                      <tr className="bg-surface-container text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider border-b border-border">
                         <th scope="col" className="px-4 py-2.5 font-bold">
                           Item &amp; Category
                         </th>
@@ -353,7 +353,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                                   <span className="font-bold text-foreground truncate">
                                     {expense.description}
                                   </span>
-                                  <span className="text-muted-foreground text-[10px] font-mono truncate">
+                                  <span className="text-muted-foreground text-xs font-mono truncate">
                                     {dateFormatted} • {expense.category || 'Shared'}
                                   </span>
                                 </div>
@@ -370,9 +370,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                             </td>
                             <td
                               className={`px-4 py-3 text-right font-mono font-bold tabular-nums ${
-                                isYouPayer
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-destructive'
+                                isYouPayer ? 'text-primary' : 'text-destructive'
                               }`}
                             >
                               {isYouPayer ? '+' : '-'}
@@ -418,7 +416,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                               <span className="font-bold text-foreground truncate">
                                 {expense.description}
                               </span>
-                              <span className="text-muted-foreground text-[10px] font-mono truncate">
+                              <span className="text-muted-foreground text-xs font-mono truncate">
                                 {dateFormatted} • {expense.category || 'Shared'} •{' '}
                                 {isYouPayer
                                   ? `${name || 'You'} (You)`
@@ -432,10 +430,8 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
                               {(expense.amount || 0).toFixed(2)}
                             </div>
                             <div
-                              className={`text-[11px] font-mono font-bold tabular-nums ${
-                                isYouPayer
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-destructive'
+                              className={`text-xs font-mono font-bold tabular-nums ${
+                                isYouPayer ? 'text-primary' : 'text-destructive'
                               }`}
                             >
                               {isYouPayer ? '+' : '-'}
@@ -456,7 +452,7 @@ export function FairnessLedgerTab({ onRecordBill }: FairnessLedgerTabProps) {
               <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                 <Receipt className="w-8 h-8 text-primary/60 mb-1" aria-hidden="true" />
                 <span className="font-bold text-foreground">No Shared Bills Recorded Yet</span>
-                <span className="text-[11px] font-mono">
+                <span className="text-xs font-mono">
                   Use &quot;Record Shared Bill&quot; to log your first shared rent or utility
                   expense.
                 </span>

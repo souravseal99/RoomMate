@@ -28,7 +28,7 @@ export function DataDiagnosticsCard({
 }: Readonly<DataDiagnosticsCardProps>) {
   return (
     <>
-      <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
         <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
           <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Download className="w-4 h-4 stroke-[2.2]" />
@@ -52,9 +52,9 @@ export function DataDiagnosticsCard({
             variant="outline"
             disabled={isExportingCsv || !activeHouseholdId}
             onClick={() => onExport('csv')}
-            className="min-h-[44px] rounded-xl font-bold text-xs gap-2 border-border bg-card hover:bg-surface-container cursor-pointer active:scale-95"
+            className="min-h-11 rounded-xl font-bold text-xs gap-2 border-border bg-card hover:bg-surface-container cursor-pointer active:scale-95"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-primary" />
             <span>{isExportingCsv ? 'Exporting...' : 'Export CSV'}</span>
           </Button>
 
@@ -71,7 +71,7 @@ export function DataDiagnosticsCard({
         </div>
       </Card>
 
-      <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
         <div className="flex items-center justify-between border-b border-border/50 pb-3">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -90,9 +90,9 @@ export function DataDiagnosticsCard({
           {healthStatus && (
             <Badge
               variant="outline"
-              className={`text-[10px] font-bold ${
+              className={`text-xs font-semibold shrink-0 ${
                 healthStatus.status === 'healthy'
-                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                  ? 'bg-primary/10 text-primary border-primary/30'
                   : 'bg-destructive/10 text-destructive border-destructive/30'
               }`}
             >
@@ -102,26 +102,26 @@ export function DataDiagnosticsCard({
         </div>
 
         <div className="space-y-3 pt-1">
-          <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/50 flex items-center justify-between text-xs">
+          <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/50 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
               <p className="font-bold text-foreground">API Server Latency</p>
-              <p className="text-[11px] text-muted-foreground">Check connection responsiveness</p>
+              <p className="text-xs text-muted-foreground">Check connection responsiveness</p>
             </div>
             <Button
               type="button"
               variant="outline"
               disabled={isCheckingPing}
               onClick={onCheckPing}
-              className="min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer active:scale-95"
+              className="min-h-11 px-3 rounded-xl text-xs font-semibold cursor-pointer active:scale-95 shrink-0"
             >
               {isCheckingPing ? 'Pinging...' : 'Check Ping'}
             </Button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/50 flex items-center justify-between text-xs">
+          <div className="p-3.5 rounded-xl bg-surface-container-low border border-border/50 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
               <p className="font-bold text-foreground">Clear Local Cache</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Purge cached records &amp; reload fresh data
               </p>
             </div>
@@ -129,7 +129,7 @@ export function DataDiagnosticsCard({
               type="button"
               variant="outline"
               onClick={onClearCache}
-              className="min-h-[36px] px-3 rounded-lg text-xs font-semibold text-destructive hover:bg-destructive/10 border-border cursor-pointer active:scale-95"
+              className="min-h-11 px-3 rounded-xl text-xs font-semibold text-destructive hover:bg-destructive/10 border-border cursor-pointer active:scale-95 shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" />
               Purge &amp; Reload

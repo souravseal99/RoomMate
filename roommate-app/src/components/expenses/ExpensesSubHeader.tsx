@@ -48,10 +48,11 @@ export function ExpensesSubHeader({
 
         <Button
           type="button"
+          variant="outline"
           onClick={onOpenSundaySquareUp}
-          className="rm-press flex-1 sm:flex-initial px-4 min-h-11 bg-primary hover:opacity-90 text-primary-foreground font-semibold text-sm rounded-lg transition-opacity flex items-center justify-center gap-2 cursor-pointer shadow-none"
+          className="rm-press flex-1 sm:flex-initial px-4 min-h-11 bg-card hover:bg-surface-container text-foreground font-medium text-sm rounded-lg border-border transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-none"
         >
-          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          <RefreshCw className="w-4 h-4 text-primary" aria-hidden="true" />
           <span>Sunday Square-Up</span>
         </Button>
       </div>

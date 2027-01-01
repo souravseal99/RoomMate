@@ -69,22 +69,30 @@ export function AppHeader() {
     return currentPath.startsWith(item.path);
   };
 
+  const isSettingsActive = currentPath === '/settings';
+  const isProfileActive = isProfileMenuOpen || currentPath === '/profile';
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border transition-colors">
-      <div className="h-16 max-w-7xl mx-auto px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3">
+      <div className="min-h-[68px] max-w-[1220px] mx-auto px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3">
         {/* Left: Brand + Active Space Switcher */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 shrink-0 min-w-0">
           <Link
             to="/dashboard"
             className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
             aria-label="RoomMate Home"
           >
-            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
               <Home className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
             </div>
-            <span className="font-bold text-base tracking-tight text-foreground leading-none">
-              RoomMate
-            </span>
+            <div className="flex flex-col leading-tight min-w-0">
+              <span className="font-bold text-base tracking-tight text-foreground leading-none">
+                RoomMate
+              </span>
+              <span className="md:hidden text-xs text-muted-foreground truncate max-w-[120px] mt-0.5">
+                {householdName}
+              </span>
+            </div>
           </Link>
 
           <div className="relative shrink-0 hidden md:block" ref={spaceMenuRef}>
@@ -106,7 +114,7 @@ export function AppHeader() {
             </button>
 
             {isSpaceMenuOpen && (
-              <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-card border border-border shadow-md p-2 z-50 text-card-foreground">
+              <div className="absolute left-0 mt-2 w-72 rounded-xl bg-card border border-border shadow-md p-2 z-50 text-card-foreground">
                 <div className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
                   Your spaces
                 </div>
@@ -180,8 +188,21 @@ export function AppHeader() {
           })}
         </nav>
 
-        {/* Right: Notifications & Profile Menu */}
+        {/* Right: Settings, Notifications & Profile Menu */}
         <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            aria-current={isSettingsActive ? 'page' : undefined}
+            className={`w-11 h-11 rounded-full border inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              isSettingsActive
+                ? 'bg-primary-container border-primary/50 text-primary'
+                : 'bg-surface-container hover:bg-surface-container-high border-border text-foreground'
+            }`}
+          >
+            <Settings className="w-5 h-5" aria-hidden="true" />
+          </Link>
+
           <NotificationBell />
 
           <div className="relative" ref={profileMenuRef}>
@@ -190,20 +211,20 @@ export function AppHeader() {
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               aria-label="User Profile"
               aria-expanded={isProfileMenuOpen}
-              className={`min-h-11 flex items-center gap-2 pl-1.5 py-1 pr-3 border rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                isProfileMenuOpen || location.pathname === '/profile'
+              className={`min-h-11 min-w-11 flex items-center justify-center gap-2 p-0 sm:pl-1.5 sm:py-1 sm:pr-3 border rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                isProfileActive
                   ? 'bg-primary-container border-primary/50'
                   : 'bg-surface-container hover:bg-surface-container-high border-border'
               }`}
             >
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
                 {initials}
               </div>
               <div className="hidden sm:flex flex-col text-left leading-tight min-w-0">
                 <span className="text-xs font-semibold text-foreground truncate max-w-[110px]">
                   {displayName}
                 </span>
-                <span className="text-[11px] text-muted-foreground truncate max-w-[110px]">
+                <span className="text-xs text-muted-foreground truncate max-w-[110px]">
                   {hasActiveHousehold ? activeHousehold?.name || 'Member' : 'No space'}
                 </span>
               </div>
@@ -216,7 +237,7 @@ export function AppHeader() {
             </button>
 
             {isProfileMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-card border border-border shadow-md p-2 z-50 text-card-foreground">
+              <div className="absolute right-0 mt-2 w-64 rounded-xl bg-card border border-border shadow-md p-2 z-50 text-card-foreground">
                 <div className="p-2 flex items-center gap-2.5 border-b border-border pb-2.5 mb-1.5">
                   <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
                     {initials}
@@ -242,38 +263,6 @@ export function AppHeader() {
                   >
                     <User className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <span>Profile &amp; Security</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate('/households');
-                      setIsProfileMenuOpen(false);
-                    }}
-                    className={`w-full min-h-11 px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer text-left ${
-                      location.pathname === '/households'
-                        ? 'bg-primary-container text-foreground font-semibold'
-                        : 'hover:bg-surface-container text-foreground'
-                    }`}
-                  >
-                    <Building className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                    <span>My Spaces &amp; Households</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      navigate('/settings');
-                    }}
-                    className={`w-full min-h-11 px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer text-left ${
-                      location.pathname === '/settings'
-                        ? 'bg-primary-container text-foreground font-semibold'
-                        : 'hover:bg-surface-container text-foreground'
-                    }`}
-                  >
-                    <Settings className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                    <span>Settings &amp; UPI</span>
                   </button>
 
                   <div className="px-2.5 py-2 border-t border-b border-border my-1 space-y-1.5">

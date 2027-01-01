@@ -16,13 +16,13 @@ export function OtherSpaceCard({ household, onSwitch }: OtherSpaceCardProps) {
   const memberCount = members.length;
 
   return (
-    <Card className="bg-surface-container rounded-2xl p-0 group hover:shadow-md motion-safe:hover:-translate-y-0.5 transition-all duration-300 border-border/60 hover:border-primary/40 focus-within:border-primary/60">
+    <Card className="bg-surface-container rounded-xl p-0 group hover:shadow-md motion-safe:hover:-translate-y-0.5 transition-colors duration-300 border-border/60 hover:border-primary/40 focus-within:border-primary/60">
       <CardContent className="p-0">
         <button
           type="button"
           onClick={onSwitch}
           aria-label={`Switch to ${household.name}`}
-          className="w-full p-4 rounded-2xl flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+          className="w-full p-4 rounded-xl flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Monogram Badge */}
@@ -45,20 +45,20 @@ export function OtherSpaceCard({ household, onSwitch }: OtherSpaceCardProps) {
                     return (
                       <Avatar key={idx} className="w-5 h-5 border border-surface-container">
                         {avatar && <AvatarImage src={avatar} alt={name} className="object-cover" />}
-                        <AvatarFallback className="bg-surface text-[8px] font-bold text-foreground">
+                        <AvatarFallback className="bg-surface text-xs font-bold text-foreground">
                           {getInitials(name)}
                         </AvatarFallback>
                       </Avatar>
                     );
                   })}
                   {memberCount > 2 && (
-                    <div className="w-5 h-5 rounded-full bg-surface-container-high border border-surface-container flex items-center justify-center text-[8px] font-bold text-muted-foreground tabular-nums">
+                    <div className="w-5 h-5 rounded-full bg-surface-container-high border border-surface-container flex items-center justify-center text-xs font-bold text-muted-foreground tabular-nums">
                       +{memberCount - 2}
                     </div>
                   )}
                 </div>
 
-                <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1 tabular-nums">
+                <span className="text-xs text-muted-foreground font-medium flex items-center gap-1 tabular-nums">
                   <Users className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
                   {memberCount} {memberCount === 1 ? 'member' : 'members'}
                 </span>

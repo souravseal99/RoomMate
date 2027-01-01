@@ -56,7 +56,9 @@ export function ReceiptVaultTab({ expenses = [], householdMembers = [] }: Receip
   }, [expenses, householdMembers]);
 
   const handleUploadClick = () => {
-    toast.info('OCR receipt parser ready! Select an image or PDF to scan.');
+    toast.info(
+      'Receipt uploads are not enabled yet. Downloadable slips are generated from logged bills.'
+    );
   };
 
   const handleDownload = (receipt: StoredReceipt) => {

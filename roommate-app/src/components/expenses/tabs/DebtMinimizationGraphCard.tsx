@@ -25,34 +25,34 @@ export function DebtMinimizationGraphCard({
   const optimalHops = settlements.length;
 
   return (
-    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
-      <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/40 space-y-0">
+    <Card className="@container bg-card rounded-xl shadow-none p-5 border border-border gap-4">
+      <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/60 space-y-0">
         <div className="flex flex-wrap items-center gap-2.5">
-          <CardTitle className="font-display font-extrabold text-lg text-foreground">
-            <h2>Debt Minimization Graph</h2>
+          <CardTitle className="font-display font-semibold text-base text-foreground">
+            <h2>Suggested transfers</h2>
           </CardTitle>
           <Badge
             variant="outline"
-            className="px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary font-mono text-[10px] font-bold border-primary/25 tabular-nums"
+            className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium border-primary/25 tabular-nums"
           >
-            Optimal {optimalHops} {optimalHops === 1 ? 'Hop' : 'Hops'}
+            {optimalHops} {optimalHops === 1 ? 'transfer' : 'transfers'}
           </Badge>
         </div>
-        <span className="text-xs text-muted-foreground font-mono tabular-nums">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {optimalHops === 0
             ? 'All pairwise debts resolved'
-            : `All pairwise debts reduced to ${optimalHops} direct ${optimalHops === 1 ? 'path' : 'paths'}`}
+            : `${optimalHops} direct ${optimalHops === 1 ? 'transfer' : 'transfers'} settle open balances`}
         </span>
       </CardHeader>
 
       {/* Path List */}
       <CardContent className="p-0">
         {settlements.length === 0 ? (
-          <div className="py-8 px-4 text-center rounded-xl bg-surface-container/60 border border-dashed border-border/70 flex flex-col items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+          <div className="py-8 px-4 text-center rounded-xl bg-surface-container/60 border border-dashed border-border flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
             </div>
-            <p className="text-sm font-bold text-foreground font-display">All Debts Settled</p>
+            <p className="text-sm font-semibold text-foreground font-display">All Debts Settled</p>
             <p className="text-xs text-muted-foreground max-w-sm">
               Zero payback transfers are needed right now. New shared bills will automatically
               compute the fewest direct routes.

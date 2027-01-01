@@ -22,16 +22,14 @@ export function HouseholdAffiliationsCard({
   onSwitchHousehold,
 }: Readonly<HouseholdAffiliationsCardProps>) {
   return (
-    <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+    <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
       <div className="flex items-center justify-between border-b border-border/50 pb-3">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Home className="w-4 h-4 stroke-[2.2]" />
           </span>
           <div>
-            <h2 className="font-display font-bold text-base text-foreground">
-              Household Affiliations
-            </h2>
+            <h2 className="font-display font-bold text-base text-foreground">Your Household</h2>
             <p className="text-xs text-muted-foreground">Shared spaces you currently belong to</p>
           </div>
         </div>
@@ -45,7 +43,7 @@ export function HouseholdAffiliationsCard({
 
       <div className="space-y-3 pt-1">
         {households.length === 0 ? (
-          <div className="p-6 text-center text-muted-foreground text-xs bg-surface-container/30 rounded-2xl border border-dashed border-border/60">
+          <div className="p-6 text-center text-muted-foreground text-xs bg-surface-container/30 rounded-xl border border-dashed border-border/60">
             You are not a member of any household yet.
           </div>
         ) : (
@@ -54,7 +52,7 @@ export function HouseholdAffiliationsCard({
             return (
               <div
                 key={h.householdId}
-                className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isActive
                     ? 'bg-primary/10 border-primary/40 shadow-2xs'
                     : 'bg-surface-container-low border-border/60 hover:border-border'
@@ -68,7 +66,7 @@ export function HouseholdAffiliationsCard({
                     {isActive && (
                       <Badge
                         variant="default"
-                        className="bg-primary text-primary-foreground text-[10px] font-extrabold uppercase px-2 py-0.2 rounded-full"
+                        className="bg-primary text-primary-foreground text-xs font-semibold uppercase px-2 py-0.5 rounded-full"
                       >
                         Active
                       </Badge>
@@ -77,7 +75,7 @@ export function HouseholdAffiliationsCard({
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Badge
                       variant="secondary"
-                      className="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-md"
+                      className="text-xs uppercase font-semibold px-1.5 py-0.5 rounded-md"
                     >
                       {h.role}
                     </Badge>
@@ -91,7 +89,7 @@ export function HouseholdAffiliationsCard({
                     type="button"
                     variant="outline"
                     onClick={() => onSwitchHousehold(h.householdId)}
-                    className="min-h-[44px] px-3.5 rounded-xl bg-card hover:bg-surface-container text-foreground font-semibold text-xs border-border cursor-pointer active:scale-95 transition-all"
+                    className="min-h-11 px-3.5 rounded-xl bg-card hover:bg-surface-container text-foreground font-semibold text-xs border-border cursor-pointer active:scale-95 transition-colors shrink-0 self-start sm:self-center"
                   >
                     Switch Space
                   </Button>

@@ -82,7 +82,7 @@ export default function JoinHouseholdForm({ onSuccess, initialCode = '' }: Props
   };
 
   return (
-    <Card className="bg-surface-container border border-border p-5 flex flex-col h-full relative rounded-2xl select-none">
+    <Card className="bg-surface-container border border-border p-5 flex flex-col h-full relative rounded-xl select-none">
       <CardContent className="p-0 flex flex-col h-full">
         <div className="flex items-center justify-between mb-2">
           <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
@@ -124,7 +124,7 @@ export default function JoinHouseholdForm({ onSuccess, initialCode = '' }: Props
               <Button
                 type="submit"
                 disabled={joinMutation.isPending}
-                className="w-full min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2.5 rounded-xl active:scale-95 transition-all shadow-xs cursor-pointer border-b-2 border-primary-fixed-dim"
+                className="w-full min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2.5 rounded-xl active:scale-95 transition-colors shadow-xs cursor-pointer border-b-2 border-primary-fixed-dim"
               >
                 {joinMutation.isPending ? (
                   <>

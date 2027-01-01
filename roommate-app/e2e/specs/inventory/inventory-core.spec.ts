@@ -93,6 +93,18 @@ test.describe.serial('Core: Inventory & Shopping Cart @core', () => {
       await expect(sessionB.page.getByText(sharedCartItemName).first()).toBeVisible({
         timeout: 10_000,
       });
+
+      // IE3: Stitch Pantry V2 layout: Stock Health left of Cart on top (7/5), Pantry Ledger below full-width
+      await sessionA.page.setViewportSize({ width: 1280, height: 900 });
+      const stockBox = await sessionA.page
+        .getByLabel('Restock summary and quick staples')
+        .boundingBox();
+      const cartBox = await sessionA.page.getByLabel('In-store grocery checklist').boundingBox();
+      const shelfBox = await sessionA.page.getByText(sharedInventoryName).first().boundingBox();
+
+      expect(stockBox && cartBox && shelfBox).toBeTruthy();
+      expect(stockBox!.x).toBeLessThan(cartBox!.x);
+      expect(shelfBox!.y).toBeGreaterThan(stockBox!.y);
     } finally {
       await Promise.all([sessionA.close(), sessionB.close()]);
     }

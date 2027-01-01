@@ -74,6 +74,7 @@ export function QuickSettleModal({
     staleTime: 15000,
   });
 
+  const [fromUserId, setFromUserId] = useState<string>(currentUserId || '');
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
   const [wasOpen, setWasOpen] = useState(open);
@@ -85,20 +86,27 @@ export function QuickSettleModal({
     setWasOpen(open);
     if (open) {
       if (initialSettlement) {
+        setFromUserId(initialSettlement.fromUserId || currentUserId || '');
         setToUserId(initialSettlement.toUserId);
         setAmount(initialSettlement.amount);
       } else if (pendingSettlements.length > 0) {
         const userDebt = pendingSettlements.find((s) => s.fromUserId === currentUserId);
         if (userDebt) {
+          setFromUserId(userDebt.fromUserId);
           setToUserId(userDebt.toUserId);
           setAmount(userDebt.amount);
         } else {
           const firstOther = householdMembers.find(
             (m) => (m.userId || m.householdMemberId) !== currentUserId
           );
+          setFromUserId(currentUserId || '');
           setToUserId(firstOther?.userId || firstOther?.householdMemberId || '');
           setAmount(0);
         }
+      } else {
+        setFromUserId(currentUserId || '');
+        setToUserId('');
+        setAmount(0);
       }
     }
   }
@@ -115,20 +123,21 @@ export function QuickSettleModal({
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!householdId || !currentUserId || !toUserId || amount <= 0) {
+    const resolvedFromUserId = fromUserId || currentUserId;
+    if (!householdId || !resolvedFromUserId || !toUserId || amount <= 0) {
       toast.error('Please specify a valid amount and recipient');
       return;
     }
 
     try {
       await createSettlementMutation.mutateAsync({
-        fromUserId: currentUserId,
+        fromUserId: resolvedFromUserId,
         toUserId: toUserId,
         householdId: householdId,
         amount: Number(amount),
       });
 
-      toast.success(`Settlement recorded! You and ${payeeName} are all square.`);
+      toast.success(`Settlement recorded with ${payeeName}.`);
       onOpenChange(false);
     } catch (error: unknown) {
       const axiosError = error as { response?: { data?: { message?: string } } };

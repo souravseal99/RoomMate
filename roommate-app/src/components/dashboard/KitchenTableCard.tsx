@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UtensilsCrossed } from 'lucide-react';
+import { UtensilsCrossed, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import useHousehold from '@/hooks/useHousehold';
@@ -28,11 +28,13 @@ export function KitchenTableCard() {
   const { userId: authUserId } = useAuth();
   const userId = authUserId || getCurrentUserId();
 
-  const { data: kitchenTable } = useKitchenTableQuery(activeHouseholdId);
+  const { data: kitchenTable, isError, refetch } = useKitchenTableQuery(activeHouseholdId);
   const broadcastMutation = useBroadcastKitchenTableMutation();
   const rsvpMutation = useToggleKitchenTableRsvpMutation();
   const ackNoticeMutation = useAcknowledgeNoticeMutation();
   const replyQnaMutation = useReplyQnaMutation();
+
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const [activeMode, setActiveMode] = useState<KitchenTableMode>('CHEF');
   const [dishName, setDishName] = useState('');
@@ -44,11 +46,10 @@ export function KitchenTableCard() {
   const [qnaCategory, setQnaCategory] = useState('Borrow Item');
   const [replyInputText, setReplyInputText] = useState('');
 
-  // Sync form inputs when server data loads without an extra effect cycle.
+  // Sync meal form inputs when server data loads without overriding the default CHEF mode.
   const [prevTable, setPrevTable] = useState(kitchenTable);
   if (kitchenTable && kitchenTable !== prevTable) {
     setPrevTable(kitchenTable);
-    if (kitchenTable.activeMode) setActiveMode(kitchenTable.activeMode);
     if (kitchenTable.meal?.dishName) setDishName(kitchenTable.meal.dishName);
     if (kitchenTable.meal?.servingTime) setServingTime(kitchenTable.meal.servingTime);
     if (typeof kitchenTable.meal?.extraPlates === 'number') {
@@ -144,78 +145,117 @@ export function KitchenTableCard() {
   return (
     <Card
       id="kitchen-table-section"
-      aria-label="Commons & Kitchen Table Coordination"
-      className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs space-y-3.5 select-none relative scroll-mt-24"
+      aria-label="Kitchen table and dinner plans"
+      className="bg-card rounded-xl p-5 border border-border shadow-none space-y-3 relative scroll-mt-24 min-w-0"
     >
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0 relative">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <UtensilsCrossed className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
-          </div>
-          <CardTitle>
-            <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display truncate">
-              Kitchen Table
-            </h2>
-          </CardTitle>
-        </div>
+      <CardHeader className="p-0 flex flex-row items-center justify-between gap-2 space-y-0">
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-controls="kitchen-table-panel"
+          onClick={() => setIsExpanded((prev) => !prev)}
+          className="rm-press min-h-11 px-1 -ml-1 rounded-lg flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-w-0 flex-1"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <UtensilsCrossed className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <CardTitle>
+              <h2 className="text-base font-semibold tracking-tight text-foreground font-display truncate">
+                Kitchen Table
+              </h2>
+            </CardTitle>
+          </span>
+          <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground shrink-0">
+            {!isExpanded && <span className="hidden sm:inline">View plan</span>}
+            <ChevronDown
+              className={`w-4 h-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150 shrink-0 ${
+                isExpanded ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
 
-        <KitchenTableModeMenu activeMode={activeMode} onSelectMode={setActiveMode} />
+        {isExpanded && (
+          <KitchenTableModeMenu activeMode={activeMode} onSelectMode={setActiveMode} />
+        )}
       </CardHeader>
 
-      <CardContent className="p-0 space-y-3">
-        {activeMode === 'CHEF' && (
-          <ChefModePanel
-            dishName={dishName}
-            servingTime={servingTime}
-            extraPlates={extraPlates}
-            activeMeal={activeMeal}
-            attendingRsvps={attendingRsvps}
-            isChef={isChef}
-            isAttending={isAttending}
-            isBroadcasting={broadcastMutation.isPending}
-            isRsvpPending={rsvpMutation.isPending}
-            onDishNameChange={setDishName}
-            onServingTimeChange={setServingTime}
-            onExtraPlatesChange={setExtraPlates}
-            onChipClick={handleChipClick}
-            onBroadcast={handleBroadcastChef}
-            onToggleRsvp={handleToggleRsvp}
-          />
-        )}
+      {isExpanded && (
+        <CardContent
+          id="kitchen-table-panel"
+          className="p-0 pt-3 border-t border-border/60 space-y-3"
+        >
+          {isError ? (
+            <div role="alert" className="py-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-destructive">
+                Could not load Kitchen Table updates.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="rm-press min-h-11 px-3 rounded-lg border border-border bg-surface-container text-xs font-semibold text-foreground hover:bg-surface-container-high cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <>
+              {activeMode === 'CHEF' && (
+                <ChefModePanel
+                  dishName={dishName}
+                  servingTime={servingTime}
+                  extraPlates={extraPlates}
+                  activeMeal={activeMeal}
+                  attendingRsvps={attendingRsvps}
+                  isChef={isChef}
+                  isAttending={isAttending}
+                  isBroadcasting={broadcastMutation.isPending}
+                  isRsvpPending={rsvpMutation.isPending}
+                  onDishNameChange={setDishName}
+                  onServingTimeChange={setServingTime}
+                  onExtraPlatesChange={setExtraPlates}
+                  onChipClick={handleChipClick}
+                  onBroadcast={handleBroadcastChef}
+                  onToggleRsvp={handleToggleRsvp}
+                />
+              )}
 
-        {activeMode === 'NOTICE' && (
-          <NoticeModePanel
-            noticeTitle={noticeTitle}
-            noticeUrgency={noticeUrgency}
-            activeNotice={activeNotice}
-            ackCount={noticeAcks.length}
-            isUserAcked={isUserAcked}
-            isBroadcasting={broadcastMutation.isPending}
-            isAckPending={ackNoticeMutation.isPending}
-            onNoticeTitleChange={setNoticeTitle}
-            onUrgencyChange={setNoticeUrgency}
-            onBroadcast={handleBroadcastNotice}
-            onAcknowledge={handleAcknowledgeNotice}
-          />
-        )}
+              {activeMode === 'NOTICE' && (
+                <NoticeModePanel
+                  noticeTitle={noticeTitle}
+                  noticeUrgency={noticeUrgency}
+                  activeNotice={activeNotice}
+                  ackCount={noticeAcks.length}
+                  isUserAcked={isUserAcked}
+                  isBroadcasting={broadcastMutation.isPending}
+                  isAckPending={ackNoticeMutation.isPending}
+                  onNoticeTitleChange={setNoticeTitle}
+                  onUrgencyChange={setNoticeUrgency}
+                  onBroadcast={handleBroadcastNotice}
+                  onAcknowledge={handleAcknowledgeNotice}
+                />
+              )}
 
-        {activeMode === 'QNA' && (
-          <QnaModePanel
-            questionText={questionText}
-            qnaCategory={qnaCategory}
-            replyInputText={replyInputText}
-            activeQna={activeQna}
-            qnaReplies={qnaReplies}
-            isBroadcasting={broadcastMutation.isPending}
-            isReplyPending={replyQnaMutation.isPending}
-            onQuestionTextChange={setQuestionText}
-            onReplyInputChange={setReplyInputText}
-            onChipClick={handleQnaChipClick}
-            onBroadcast={handleBroadcastQna}
-            onSendReply={handleSendReply}
-          />
-        )}
-      </CardContent>
+              {activeMode === 'QNA' && (
+                <QnaModePanel
+                  questionText={questionText}
+                  qnaCategory={qnaCategory}
+                  replyInputText={replyInputText}
+                  activeQna={activeQna}
+                  qnaReplies={qnaReplies}
+                  isBroadcasting={broadcastMutation.isPending}
+                  isReplyPending={replyQnaMutation.isPending}
+                  onQuestionTextChange={setQuestionText}
+                  onReplyInputChange={setReplyInputText}
+                  onChipClick={handleQnaChipClick}
+                  onBroadcast={handleBroadcastQna}
+                  onSendReply={handleSendReply}
+                />
+              )}
+            </>
+          )}
+        </CardContent>
+      )}
     </Card>
   );
 }

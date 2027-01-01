@@ -23,6 +23,15 @@ import { NotificationPreferencesCard } from '@/components/settings/NotificationP
 import { LocalizationSettingsCard } from '@/components/settings/LocalizationSettingsCard';
 import { DataDiagnosticsCard } from '@/components/settings/DataDiagnosticsCard';
 
+type SettingsTab = 'all' | 'payments' | 'appearance' | 'house';
+
+const SETTINGS_TABS: Array<{ id: SettingsTab; label: string }> = [
+  { id: 'all', label: 'All Settings' },
+  { id: 'payments', label: 'Payments & Units' },
+  { id: 'appearance', label: 'Appearance & Alerts' },
+  { id: 'house', label: 'Charter & Data' },
+];
+
 export default function Settings() {
   const queryClient = useQueryClient();
   const { themeName, setTheme, availableThemes } = useTheme();
@@ -30,6 +39,7 @@ export default function Settings() {
   const activeHouseholdId = activeHousehold?.householdId || '';
   const householdName = activeHousehold?.name || 'Household';
 
+  const [activeTab, setActiveTab] = useState<SettingsTab>('all');
   const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
@@ -133,8 +143,13 @@ export default function Settings() {
     }, 500);
   };
 
+  const showPayments = activeTab === 'all' || activeTab === 'payments';
+  const showAppearance = activeTab === 'all' || activeTab === 'appearance';
+  const showHouse = activeTab === 'all' || activeTab === 'house';
+  const isFiltered = activeTab !== 'all';
+
   return (
-    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
+    <div className="w-full max-w-[1220px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in duration-300">
       <section className="pb-4 border-b border-border flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -159,99 +174,147 @@ export default function Settings() {
         </span>
       </section>
 
+      <div
+        role="tablist"
+        aria-label="Settings categories"
+        className="flex flex-wrap items-center gap-2"
+      >
+        {SETTINGS_TABS.map((tab) => {
+          const isSelected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveTab(tab.id)}
+              className={`min-h-11 px-4 rounded-xl text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-card text-muted-foreground border-border hover:bg-surface-container hover:text-foreground'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 min-w-0 flex flex-col gap-6">
-          <HouseholdPaymentDirectory />
-          <AppearanceThemeCard
-            themeName={themeName}
-            availableThemes={availableThemes}
-            onSelectTheme={setTheme}
-          />
-          <NotificationPreferencesCard
-            notifications={preferences.notifications}
-            onToggle={handleToggleNotification}
-          />
+        <div
+          className={`${isFiltered ? 'lg:col-span-8' : 'lg:col-span-7'} min-w-0 flex flex-col gap-6`}
+        >
+          {showPayments && <HouseholdPaymentDirectory />}
+          {showAppearance && (
+            <>
+              <AppearanceThemeCard
+                themeName={themeName}
+                availableThemes={availableThemes}
+                onSelectTheme={setTheme}
+              />
+              <NotificationPreferencesCard
+                notifications={preferences.notifications}
+                onToggle={handleToggleNotification}
+              />
+            </>
+          )}
 
-          <Card className="rounded-xl p-5 bg-card border border-border shadow-none gap-4">
-            <div className="flex items-center gap-2.5 border-b border-border pb-3">
-              <span className="w-8 h-8 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-semibold text-base text-foreground">House charter</h2>
-                <p className="text-xs text-muted-foreground">
-                  Shared standards for {householdName}
-                </p>
+          {showHouse && (
+            <Card className="rounded-xl p-5 bg-card border border-border shadow-none gap-4">
+              <div className="flex items-center gap-2.5 border-b border-border pb-3">
+                <span className="w-8 h-8 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0">
+                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-semibold text-base text-foreground">House charter</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Shared standards for {householdName}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="divide-y divide-border text-xs text-muted-foreground leading-relaxed">
-              {HOUSE_CHARTER.map((rule) => (
-                <div key={rule.title} className="py-3 first:pt-0 last:pb-0 space-y-1">
-                  <p className="font-semibold text-foreground">{rule.title}</p>
-                  <p>{rule.description}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
+              <div className="divide-y divide-border text-xs text-muted-foreground leading-relaxed">
+                {HOUSE_CHARTER.map((rule) => (
+                  <div key={rule.title} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                    <p className="font-semibold text-foreground">{rule.title}</p>
+                    <p>{rule.description}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
 
-        <div className="lg:col-span-5 min-w-0 flex flex-col gap-6">
-          <LocalizationSettingsCard
-            currency={preferences.currency}
-            dateFormat={preferences.dateFormat}
-            measurementUnit={preferences.measurementUnit}
-            onUpdate={handleUpdatePreference}
-          />
+        {(showPayments || showHouse) && (
+          <div
+            className={`${isFiltered ? 'lg:col-span-8' : 'lg:col-span-5'} min-w-0 flex flex-col gap-6`}
+          >
+            {showPayments && (
+              <>
+                <LocalizationSettingsCard
+                  currency={preferences.currency}
+                  dateFormat={preferences.dateFormat}
+                  measurementUnit={preferences.measurementUnit}
+                  onUpdate={handleUpdatePreference}
+                />
 
-          <Card className="rounded-xl p-5 bg-card border border-border shadow-none space-y-4">
-            <div className="space-y-1 border-b border-border pb-3">
-              <h2 className="font-semibold text-base text-foreground">Payment handles</h2>
-              <p className="text-xs text-muted-foreground">
-                Save your UPI ID or PayPal.Me username on this device for quick payment links.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(
-                [
-                  ['upiId', 'UPI ID', 'name@bank'],
-                  ['paypalUsername', 'PayPal.Me username', 'username'],
-                ] as const
-              ).map(([key, label, placeholder]) => (
-                <div className="space-y-1.5" key={key}>
-                  <Label htmlFor={key} className="text-xs font-semibold">
-                    {label}
-                  </Label>
-                  <Input
-                    id={key}
-                    value={preferences.paymentHandles?.[key] || ''}
-                    placeholder={placeholder}
-                    onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
-                    className="bg-surface-container-low border-input"
-                    maxLength={100}
-                  />
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-end">
-              <Button type="button" onClick={handleSavePaymentHandles}>
-                Save Payment Handles
-              </Button>
-            </div>
-          </Card>
+                <Card className="rounded-xl p-5 bg-card border border-border shadow-none space-y-4">
+                  <div className="space-y-1 border-b border-border pb-3">
+                    <h2 className="font-semibold text-base text-foreground">Payment handles</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Save your UPI ID or PayPal.Me username on this device for quick payment links.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(
+                      [
+                        ['upiId', 'UPI ID', 'name@bank'],
+                        ['paypalUsername', 'PayPal.Me username', 'username'],
+                      ] as const
+                    ).map(([key, label, placeholder]) => (
+                      <div className="space-y-1.5" key={key}>
+                        <Label htmlFor={key} className="text-xs font-semibold">
+                          {label}
+                        </Label>
+                        <Input
+                          id={key}
+                          value={preferences.paymentHandles?.[key] || ''}
+                          placeholder={placeholder}
+                          onChange={(event) => handlePaymentHandleChange(key, event.target.value)}
+                          className="min-h-11 bg-surface-container-low border-input"
+                          maxLength={100}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      onClick={handleSavePaymentHandles}
+                      className="min-h-11 rounded-xl"
+                    >
+                      Save Payment Handles
+                    </Button>
+                  </div>
+                </Card>
+              </>
+            )}
 
-          <DataDiagnosticsCard
-            householdName={householdName}
-            activeHouseholdId={activeHouseholdId}
-            isExportingCsv={isExportingCsv}
-            isExportingJson={isExportingJson}
-            isCheckingPing={isCheckingPing}
-            healthStatus={healthStatus}
-            onExport={handleExport}
-            onCheckPing={handleCheckPing}
-            onClearCache={handleClearCache}
-          />
-        </div>
+            {showHouse && (
+              <DataDiagnosticsCard
+                householdName={householdName}
+                activeHouseholdId={activeHouseholdId}
+                isExportingCsv={isExportingCsv}
+                isExportingJson={isExportingJson}
+                isCheckingPing={isCheckingPing}
+                healthStatus={healthStatus}
+                onExport={handleExport}
+                onCheckPing={handleCheckPing}
+                onClearCache={handleClearCache}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

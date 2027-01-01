@@ -43,9 +43,18 @@ export default function Inventory() {
   const [statusMessage, setStatusMessage] = useState('');
 
   // TanStack Queries
-  const { data: inventoryItems = [], isLoading: isInventoryLoading } =
-    useInventoryQuery(householdId);
-  const { data: cartItems = [], isLoading: isCartLoading } = useShoppingCartQuery(householdId);
+  const {
+    data: inventoryItems = [],
+    isLoading: isInventoryLoading,
+    isError: isInventoryError,
+    refetch: refetchInventory,
+  } = useInventoryQuery(householdId);
+  const {
+    data: cartItems = [],
+    isLoading: isCartLoading,
+    isError: isCartError,
+    refetch: refetchCart,
+  } = useShoppingCartQuery(householdId);
 
   // TanStack Mutations
   const updateInventoryMutation = useUpdateInventoryMutation();
@@ -64,22 +73,40 @@ export default function Inventory() {
   // Stepper quantity update handler with optimistic update
   const handleUpdateQuantity = (item: InventoryItem, delta: number) => {
     const newQty = Math.max(0, item.quantity + delta);
-    setStatusMessage(`${item.name} quantity updated to ${newQty}`);
-    updateInventoryMutation.mutate({
-      itemId: item.inventoryItemId,
-      householdId,
-      data: { quantity: newQty },
-    });
+    updateInventoryMutation.mutate(
+      {
+        itemId: item.inventoryItemId,
+        householdId,
+        data: { quantity: newQty },
+      },
+      {
+        onSuccess: () => {
+          setStatusMessage(`${item.name} quantity updated to ${newQty}`);
+        },
+        onError: () => {
+          setStatusMessage(`Failed to update ${item.name} quantity`);
+        },
+      }
+    );
   };
 
   // Add inventory item to shopping cart
   const handleAddPantryItemToCart = (item: InventoryItem) => {
-    setStatusMessage(`Added ${item.name} to shopping cart`);
-    addToCartMutation.mutate({
-      itemName: item.name,
-      quantity: 1,
-      householdId,
-    });
+    addToCartMutation.mutate(
+      {
+        itemName: item.name,
+        quantity: 1,
+        householdId,
+      },
+      {
+        onSuccess: () => {
+          setStatusMessage(`Added ${item.name} to shopping cart`);
+        },
+        onError: () => {
+          setStatusMessage(`Failed to add ${item.name} to shopping cart`);
+        },
+      }
+    );
   };
 
   // 1-Tap Sync All Low Stock Items to Cart
@@ -93,21 +120,34 @@ export default function Inventory() {
         setStatusMessage('Synced low stock pantry items to shopping cart');
         handleScrollToCart();
       },
+      onError: () => {
+        setStatusMessage('Failed to sync low stock items to shopping cart');
+      },
     });
   };
 
   // Quick-Pick Staple handler
-  const handleQuickAddStaple = (stapleName: string, quantity: number, _unit?: string) => {
+  const handleQuickAddStaple = (stapleName: string, quantity: number, unit?: string) => {
     if (!householdId) {
       toast.error('No active household selected');
       return;
     }
-    setStatusMessage(`Added ${stapleName} to shopping cart`);
-    addToCartMutation.mutate({
-      itemName: stapleName,
-      quantity,
-      householdId,
-    });
+    const itemName = unit ? `${stapleName} (${unit})` : stapleName;
+    addToCartMutation.mutate(
+      {
+        itemName,
+        quantity,
+        householdId,
+      },
+      {
+        onSuccess: () => {
+          setStatusMessage(`Added ${itemName} to shopping cart`);
+        },
+        onError: () => {
+          setStatusMessage(`Failed to add ${itemName} to shopping cart`);
+        },
+      }
+    );
   };
 
   // Inline one-off grocery item handler
@@ -116,22 +156,56 @@ export default function Inventory() {
       toast.error('No active household selected');
       return;
     }
-    setStatusMessage(`Added ${quantity} × ${itemName} to shopping cart`);
-    addToCartMutation.mutate({
-      itemName,
-      quantity,
-      householdId,
-    });
+    addToCartMutation.mutate(
+      {
+        itemName,
+        quantity,
+        householdId,
+      },
+      {
+        onSuccess: () => {
+          setStatusMessage(`Added ${quantity} × ${itemName} to shopping cart`);
+        },
+        onError: () => {
+          setStatusMessage(`Failed to add ${itemName} to shopping cart`);
+        },
+      }
+    );
   };
 
   // Delete cart item handler
   const handleDeleteCartItem = (cartItemId: string) => {
     if (!householdId) return;
-    setStatusMessage('Removed item from shopping cart');
-    deleteCartItemMutation.mutate({
-      cartItemId,
-      householdId,
-    });
+    const deletedItem = cartItems.find((item) => item.shoppingCartId === cartItemId);
+    deleteCartItemMutation.mutate(
+      {
+        cartItemId,
+        householdId,
+      },
+      {
+        onSuccess: () => {
+          setStatusMessage('Removed item from shopping cart');
+          if (deletedItem) {
+            toast('Removed from cart', {
+              description: deletedItem.itemName,
+              action: {
+                label: 'Undo',
+                onClick: () => {
+                  addToCartMutation.mutate({
+                    itemName: deletedItem.itemName,
+                    quantity: deletedItem.quantity,
+                    householdId,
+                  });
+                },
+              },
+            });
+          }
+        },
+        onError: () => {
+          setStatusMessage('Failed to remove item from shopping cart');
+        },
+      }
+    );
   };
 
   // Bulk Checkout handler
@@ -183,11 +257,18 @@ export default function Inventory() {
       <PantrySubHeader
         householdName={householdName}
         memberCount={householdId ? memberCount : undefined}
-        totalItemCount={householdId ? inventoryItems.length : undefined}
-        lowStockCount={householdId ? lowStockItems.length : undefined}
-        cartItemCount={cartItems.length}
+        totalItemCount={
+          householdId && !isInventoryLoading && !isInventoryError
+            ? inventoryItems.length
+            : undefined
+        }
+        lowStockCount={
+          householdId && !isInventoryLoading && !isInventoryError ? lowStockItems.length : undefined
+        }
+        cartItemCount={householdId ? cartItems.length : undefined}
         onAddCustomItem={handleOpenAddDrawer}
         onScrollToCart={handleScrollToCart}
+        disabled={!householdId}
       />
 
       {!householdId ? (
@@ -203,37 +284,40 @@ export default function Inventory() {
         </Card>
       ) : (
         <div className="space-y-6">
-          {/* 2. Top Command Apron (Unified Restock Command Strip & Quick Staples) */}
-          <RestockCommandApron
-            lowStockItems={lowStockItems}
-            isSyncing={syncLowStockMutation.isPending}
-            shopperName={shopperName}
-            onSyncAllToCart={handleSyncAllToCart}
-            onQuickAddStaple={handleQuickAddStaple}
-          />
-
-          {/* 3. 2-Column Co-Living Split (65% Pantry / 35% Shared Cart) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Communal Pantry Shelf (8 cols on desktop) */}
-            <div className="lg:col-span-8 min-w-0 flex flex-col gap-6">
-              {isInventoryLoading ? (
-                <InventoryPantrySkeleton />
-              ) : (
-                <CommunalPantryShelf
-                  items={inventoryItems}
-                  isLoading={isInventoryLoading}
-                  onUpdateQuantity={handleUpdateQuantity}
-                  onAddToCart={handleAddPantryItemToCart}
-                  onEditItem={handleEditItem}
-                  onAddNewItem={handleOpenAddDrawer}
+          {/* 1. Stitch Pantry V2 Top Row: 7-col Stock Health & Staples | 5-col Next Grocery Run (Cart) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-7 min-w-0 flex flex-col">
+              {!isInventoryLoading && !isInventoryError && (
+                <RestockCommandApron
+                  lowStockItems={lowStockItems}
+                  isSyncing={syncLowStockMutation.isPending}
+                  shopperName={shopperName}
+                  onSyncAllToCart={handleSyncAllToCart}
+                  onQuickAddStaple={handleQuickAddStaple}
                 />
               )}
             </div>
 
-            {/* Right Column: In-Store Shopping Checklist (4 cols on desktop) */}
-            <div ref={shoppingCardRef} className="lg:col-span-4 min-w-0 flex flex-col gap-6">
+            <div ref={shoppingCardRef} className="lg:col-span-5 min-w-0 flex flex-col">
               {isCartLoading ? (
                 <InventoryShoppingSkeleton />
+              ) : isCartError ? (
+                <Card
+                  role="alert"
+                  className="p-6 rounded-xl border border-border shadow-none text-center space-y-3"
+                >
+                  <p className="font-display font-semibold text-base text-destructive">
+                    Could not load shopping cart.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void refetchCart()}
+                    className="min-h-11 px-4 rounded-lg text-sm font-medium cursor-pointer"
+                  >
+                    Retry
+                  </Button>
+                </Card>
               ) : (
                 <InStoreShoppingCard
                   cartItems={cartItems}
@@ -253,17 +337,53 @@ export default function Inventory() {
               )}
             </div>
           </div>
+
+          {/* 2. Stitch Pantry V2 Full-Width Bottom Section: Tracked Supplies Ledger */}
+          <div className="w-full min-w-0">
+            {isInventoryLoading ? (
+              <InventoryPantrySkeleton />
+            ) : isInventoryError ? (
+              <Card
+                role="alert"
+                className="p-8 rounded-xl border border-border shadow-none text-center space-y-3"
+              >
+                <p className="font-display font-semibold text-base text-destructive">
+                  Could not load pantry items.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Please check your connection and try again.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void refetchInventory()}
+                  className="min-h-11 px-4 rounded-lg text-sm font-medium cursor-pointer"
+                >
+                  Retry
+                </Button>
+              </Card>
+            ) : (
+              <CommunalPantryShelf
+                items={inventoryItems}
+                isLoading={isInventoryLoading}
+                onUpdateQuantity={handleUpdateQuantity}
+                onAddToCart={handleAddPantryItemToCart}
+                onEditItem={handleEditItem}
+                onAddNewItem={handleOpenAddDrawer}
+              />
+            )}
+          </div>
         </div>
       )}
 
-      {/* Floating Action Button (FAB) for rapid addition on mobile */}
+      {/* Floating Action Button (mobile/tablet rapid addition only; header has Add item on desktop) */}
       {householdId && (
         <Button
           type="button"
           size="icon"
           onClick={handleOpenAddDrawer}
           aria-label="Add custom supply item"
-          className="rm-press fixed bottom-24 lg:bottom-8 right-4 sm:right-6 w-14 h-14 min-h-14 min-w-14 rounded-xl shadow-md z-40 transition-opacity hover:opacity-90 group cursor-pointer"
+          className="rm-press lg:hidden fixed bottom-24 right-4 sm:right-6 w-14 h-14 min-h-14 min-w-14 rounded-xl shadow-md z-40 transition-opacity hover:opacity-90 group cursor-pointer"
         >
           <Plus
             className="w-7 h-7 stroke-[2.5] motion-safe:group-hover:rotate-90 motion-safe:transition-transform motion-safe:duration-200"

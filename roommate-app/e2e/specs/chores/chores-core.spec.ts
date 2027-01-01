@@ -135,4 +135,60 @@ test.describe.serial('Core: Chores Essential Features @core', () => {
       await mateSession.close();
     }
   });
+
+  test('CE5: Stitch V2 Chores Refined B2 layout, real reminder, and modals', async ({
+    browser,
+    baseURL,
+  }) => {
+    const resolvedBaseURL = baseURL || 'http://localhost:5173';
+    const adminSession = await createIsolatedSession(browser, resolvedBaseURL);
+
+    try {
+      await adminSession.page.setViewportSize({ width: 1280, height: 900 });
+      const auth = new AuthPage(adminSession.page);
+      await auth.login(admin.email, admin.password);
+      await auth.expectOnDashboard();
+
+      await adminSession.page.goto('/chores');
+      await expect(adminSession.page.getByText(assignedChoreName).first()).toBeVisible({
+        timeout: 10_000,
+      });
+
+      // 1. Desktop 6/6 grid: Active House Board left | Fridge Magnet Standings above Pin a New Chore right
+      const boardBox = await adminSession.page
+        .getByText(/Due Today|Active House Board/i)
+        .first()
+        .boundingBox();
+      const standingsBox = await adminSession.page
+        .getByText(/Fridge Magnet Standings/i)
+        .first()
+        .boundingBox();
+      const pinBox = await adminSession.page
+        .getByText(/Pin a New Chore|Fast Task|Add a Chore/i)
+        .first()
+        .boundingBox();
+
+      expect(boardBox && standingsBox && pinBox).toBeTruthy();
+      expect(boardBox!.x).toBeLessThan(standingsBox!.x);
+      expect(standingsBox!.y).toBeLessThan(pinBox!.y);
+
+      // 2. Focus card exposes Send reminder for flatmate-assigned chore (not self)
+      const focusCard = adminSession.page.getByLabel('Focus chore');
+      await expect(focusCard).toBeVisible();
+      await expect(focusCard.getByRole('button', { name: /Send reminder/i })).toBeVisible();
+
+      // 3. Add chore & Duty charter modals open cleanly and close with Escape
+      await adminSession.page.getByRole('button', { name: /^Add chore$/i }).click();
+      await expect(adminSession.page.getByRole('dialog')).toBeVisible();
+      await adminSession.page.keyboard.press('Escape');
+      await expect(adminSession.page.getByRole('dialog')).not.toBeVisible();
+
+      await adminSession.page.getByRole('button', { name: /Duty charter/i }).click();
+      await expect(adminSession.page.getByRole('dialog')).toBeVisible();
+      await adminSession.page.keyboard.press('Escape');
+      await expect(adminSession.page.getByRole('dialog')).not.toBeVisible();
+    } finally {
+      await adminSession.close();
+    }
+  });
 });

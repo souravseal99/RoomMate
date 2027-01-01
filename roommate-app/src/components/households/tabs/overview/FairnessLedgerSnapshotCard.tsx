@@ -50,7 +50,7 @@ export function FairnessLedgerSnapshotCard({
   const isNetDebt = userBalance < -0.01;
 
   return (
-    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
+    <Card className="@container bg-card rounded-xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
       <CardHeader className="p-0 flex flex-row items-center justify-between gap-3 space-y-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-lg bg-secondary/10 border border-secondary/20 text-secondary flex items-center justify-center shrink-0">
@@ -60,12 +60,12 @@ export function FairnessLedgerSnapshotCard({
             <CardTitle className="font-bold text-sm text-foreground font-display leading-tight">
               <h2>Fairness &amp; Ledger Snapshot</h2>
             </CardTitle>
-            <p className="text-[11px] text-muted-foreground font-mono">Real-time domestic parity</p>
+            <p className="text-xs text-muted-foreground font-mono">Real-time domestic parity</p>
           </div>
         </div>
         <Badge
           variant="outline"
-          className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase shrink-0"
+          className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-xs font-bold uppercase shrink-0"
         >
           Current Cycle
         </Badge>
@@ -74,17 +74,13 @@ export function FairnessLedgerSnapshotCard({
       <CardContent className="p-0 flex flex-col gap-4">
         <div className="bg-surface-container p-4 rounded-xl flex flex-col @md:flex-row items-start @md:items-center justify-between gap-3">
           <div className="flex flex-col">
-            <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider">
               Your Personal Net Position
             </span>
             <div className="flex flex-wrap items-baseline gap-2 mt-1">
               <span
                 className={`font-display font-extrabold text-2xl sm:text-3xl tracking-tight font-mono tabular-nums ${
-                  isNetCredit
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : isNetDebt
-                      ? 'text-destructive'
-                      : 'text-foreground'
+                  isNetCredit ? 'text-primary' : isNetDebt ? 'text-destructive' : 'text-foreground'
                 }`}
               >
                 {isNetCredit
@@ -97,7 +93,7 @@ export function FairnessLedgerSnapshotCard({
                 variant="outline"
                 className={`font-mono text-xs font-bold uppercase tracking-wide ${
                   isNetCredit
-                    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+                    ? 'text-primary bg-primary/10 border-primary/25'
                     : isNetDebt
                       ? 'text-destructive bg-destructive/10 border-destructive/25'
                       : 'text-muted-foreground bg-muted border-border'
@@ -106,7 +102,7 @@ export function FairnessLedgerSnapshotCard({
                 {isNetCredit ? 'Net in Credit' : isNetDebt ? 'Net in Debt' : 'Settled Up'}
               </Badge>
             </div>
-            <span className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <span className="text-xs text-muted-foreground mt-0.5 font-mono">
               {isNetCredit
                 ? 'You have covered more communal expenses and are owed funds.'
                 : isNetDebt
@@ -118,7 +114,7 @@ export function FairnessLedgerSnapshotCard({
             <Button
               type="button"
               onClick={onOpenSettleModal}
-              className="bg-primary text-primary-foreground px-4 py-2 min-h-[44px] h-auto rounded-full font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-all text-center cursor-pointer border-b-2 border-primary-fixed-dim"
+              className="bg-primary text-primary-foreground px-4 py-2 min-h-[44px] h-auto rounded-full font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-colors text-center cursor-pointer border-b-2 border-primary-fixed-dim"
             >
               Settle Up
             </Button>
@@ -126,7 +122,7 @@ export function FairnessLedgerSnapshotCard({
               type="button"
               variant="outline"
               onClick={() => onNavigateTab('tab-fairness')}
-              className="bg-surface-container-high text-foreground hover:bg-surface-container px-4 py-2 min-h-[44px] h-auto rounded-full font-semibold text-xs transition-all text-center cursor-pointer motion-safe:active:scale-95 border-border"
+              className="bg-surface-container-high text-foreground hover:bg-surface-container px-4 py-2 min-h-[44px] h-auto rounded-full font-semibold text-xs transition-colors text-center cursor-pointer motion-safe:active:scale-95 border-border"
             >
               View Full Ledger
             </Button>
@@ -152,7 +148,7 @@ export function FairnessLedgerSnapshotCard({
                     </span>
                     <span
                       className={`font-mono font-bold tabular-nums shrink-0 ${
-                        isIncoming ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+                        isIncoming ? 'text-primary' : 'text-destructive'
                       }`}
                     >
                       {isIncoming ? '+' : '-'}
@@ -160,12 +156,12 @@ export function FairnessLedgerSnapshotCard({
                       {settlement.amount.toFixed(2)}
                     </span>
                   </div>
-                  <span className="text-[11px] text-muted-foreground font-mono">
+                  <span className="text-xs text-muted-foreground font-mono">
                     {isIncoming
                       ? `${settlement.fromName} owes you`
                       : `You owe ${settlement.toName}`}
                   </span>
-                  <span className="text-[9px] font-mono font-bold text-primary uppercase mt-1 inline-flex items-center gap-1">
+                  <span className="text-xs font-mono font-bold text-primary uppercase mt-1 inline-flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
                     Active calculation
                   </span>
@@ -185,7 +181,7 @@ export function FairnessLedgerSnapshotCard({
               <span className="font-bold text-xs text-foreground font-display">
                 Monthly Communal Outlay
               </span>
-              <p className="text-[10px] text-muted-foreground font-mono tabular-nums">
+              <p className="text-xs text-muted-foreground font-mono tabular-nums">
                 Total tracked: {currencySymbol}
                 {totalSpending.toFixed(2)}
               </p>
@@ -209,7 +205,7 @@ export function FairnessLedgerSnapshotCard({
                       <span className="font-semibold text-foreground truncate">
                         {entry.memberName} {entry.isYou ? '(You)' : ''}
                       </span>
-                      <span className="text-muted-foreground text-[10px] font-mono shrink-0 tabular-nums">
+                      <span className="text-muted-foreground text-xs font-mono shrink-0 tabular-nums">
                         • {entry.completedCount} chore{entry.completedCount === 1 ? '' : 's'}
                       </span>
                     </div>
@@ -227,7 +223,7 @@ export function FairnessLedgerSnapshotCard({
                     className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden"
                   >
                     <div
-                      className={`h-full rounded-full ${entry.color} motion-safe:transition-all`}
+                      className={`h-full rounded-full ${entry.color} motion-safe:transition-[width]`}
                       style={{ width: `${Math.max(2, entry.percentage)}%` }}
                     />
                   </div>

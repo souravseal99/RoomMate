@@ -33,7 +33,7 @@ export function LocalizationSettingsCard({
   onUpdate,
 }: Readonly<LocalizationSettingsCardProps>) {
   return (
-    <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+    <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
       <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
         <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Globe className="w-4 h-4 stroke-[2.2]" />
@@ -50,7 +50,7 @@ export function LocalizationSettingsCard({
         <div className="space-y-1.5 min-w-0">
           <Label className="text-xs font-bold text-foreground">Display Currency</Label>
           <Select value={currency} onValueChange={(val) => onUpdate('currency', val)}>
-            <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
+            <SelectTrigger className="w-full min-h-11 bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
               <SelectValue placeholder="Select currency" />
             </SelectTrigger>
             <SelectContent
@@ -69,7 +69,7 @@ export function LocalizationSettingsCard({
         <div className="space-y-1.5 min-w-0">
           <Label className="text-xs font-bold text-foreground">Date Format</Label>
           <Select value={dateFormat} onValueChange={(val) => onUpdate('dateFormat', val)}>
-            <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
+            <SelectTrigger className="w-full min-h-11 bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
               <SelectValue placeholder="Select date format" />
             </SelectTrigger>
             <SelectContent
@@ -89,7 +89,7 @@ export function LocalizationSettingsCard({
         <div className="space-y-1.5 min-w-0">
           <Label className="text-xs font-bold text-foreground">Pantry Units</Label>
           <Select value={measurementUnit} onValueChange={(val) => onUpdate('measurementUnit', val)}>
-            <SelectTrigger className="w-full min-h-[44px] bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
+            <SelectTrigger className="w-full min-h-11 bg-surface-container border-border rounded-xl text-sm sm:text-xs cursor-pointer">
               <SelectValue placeholder="Select units" />
             </SelectTrigger>
             <SelectContent

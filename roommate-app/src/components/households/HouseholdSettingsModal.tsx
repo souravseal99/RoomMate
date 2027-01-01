@@ -107,7 +107,7 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border border-border max-w-lg p-0 flex flex-col gap-0 shadow-xl rounded-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="bg-card text-foreground border border-border max-w-lg p-0 flex flex-col gap-0 shadow-xl rounded-xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader className="p-6 bg-surface-container border-b border-border/60 min-w-0">
           <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
             <Edit3 className="w-5 h-5 text-primary shrink-0" />
@@ -370,7 +370,7 @@ export default function HouseholdSettingsModal({ household, open, onOpenChange }
               <Button
                 type="submit"
                 disabled={updateMutation.isPending}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold active:scale-95 transition-all cursor-pointer min-h-[44px] rounded-xl border-b-2 border-primary-fixed-dim"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold active:scale-95 transition-colors cursor-pointer min-h-[44px] rounded-xl border-b-2 border-primary-fixed-dim"
               >
                 {updateMutation.isPending ? (
                   <>

@@ -6,7 +6,7 @@ export function CurrentSpaceHeroSkeleton() {
     <Card
       aria-busy="true"
       aria-label="Loading household hub"
-      className="w-full bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4"
+      className="w-full bg-card rounded-xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4"
     >
       <CardContent className="p-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-col gap-2 min-w-0 flex-1">
@@ -37,7 +37,7 @@ export function OtherSpacesGridSkeleton() {
       {[1, 2].map((i) => (
         <Card
           key={i}
-          className="bg-surface-container rounded-2xl p-4 flex items-center justify-between border-border/60 shadow-xs"
+          className="bg-surface-container rounded-xl p-4 flex items-center justify-between border-border/60 shadow-xs"
         >
           <CardContent className="p-0 flex items-center justify-between w-full">
             <div className="flex items-center gap-3.5">

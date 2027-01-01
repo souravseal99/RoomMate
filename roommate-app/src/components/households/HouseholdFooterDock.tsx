@@ -56,7 +56,7 @@ export function HouseholdFooterDock({ onSelectTab }: HouseholdFooterDockProps) {
   return (
     <Card
       aria-label="Quick Contextual Disclosure Dock"
-      className="w-full bg-card rounded-2xl p-4 shadow-xs border-border"
+      className="w-full bg-card rounded-xl p-4 shadow-xs border-border"
     >
       <span className="sr-only" role="status" aria-live="polite">
         {copied ? 'Household passkey copied to clipboard' : ''}
@@ -82,7 +82,7 @@ export function HouseholdFooterDock({ onSelectTab }: HouseholdFooterDockProps) {
               >
                 <span>{inviteCode}</span>
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-primary" />
                 ) : (
                   <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                 )}

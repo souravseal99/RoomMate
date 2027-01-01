@@ -33,7 +33,7 @@ export function EditProfileDialog({
 }: Readonly<EditProfileDialogProps>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-border rounded-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader className="text-left space-y-1 min-w-0">
           <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
             <User className="w-5 h-5 text-primary shrink-0" />
@@ -65,7 +65,7 @@ export function EditProfileDialog({
               value={displayEmail}
               className="min-h-[44px] bg-surface-container-low border-border/50 rounded-xl text-xs text-muted-foreground cursor-not-allowed"
             />
-            <p className="text-[11px] text-muted-foreground italic">
+            <p className="text-xs text-muted-foreground italic">
               Email is tied to your login credentials and cannot be edited directly.
             </p>
           </div>

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ShieldCheck, BadgeCheck, Shield, Users, UserPlus, Plus } from 'lucide-react';
+import { ShieldCheck, BadgeCheck, Users, UserPlus, Plus } from 'lucide-react';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
 import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
@@ -74,23 +74,21 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
     });
   }, [householdMembers, chores, email, authName]);
 
-  const supermajorityCount = Math.max(1, Math.ceil((householdMembers.length * 3) / 4));
-
   return (
-    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
+    <Card className="@container bg-card rounded-xl p-5 shadow-none border border-border flex flex-col gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
       {/* Header */}
       <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4 space-y-0">
         <div>
-          <CardTitle className="font-bold text-lg text-foreground font-display tracking-tight">
-            <h2>Flatmate Roster &amp; Governance</h2>
+          <CardTitle className="font-semibold text-lg text-foreground font-display tracking-tight">
+            <h2>People</h2>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Active leaseholders, chore distribution, and domestic governance consensus.
+            Active flatmates and chore progress in this space.
           </p>
         </div>
         <Badge
           variant="outline"
-          className="px-3 py-1.5 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase self-start tabular-nums"
+          className="px-3 py-1 rounded-full bg-primary/10 text-primary border-primary/25 text-xs font-medium self-start tabular-nums"
         >
           {householdMembers.length} / {targetRoommates} Slots Filled
         </Badge>
@@ -124,7 +122,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                             </span>
                             <Badge
                               variant="outline"
-                              className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded-full font-mono text-xs font-bold uppercase ${
                                 f.isAdmin
                                   ? 'bg-primary/10 text-primary border-primary/25'
                                   : 'bg-secondary/10 text-secondary border-secondary/25'
@@ -133,7 +131,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                               {f.role}
                             </Badge>
                           </div>
-                          <span className="text-[11px] text-muted-foreground truncate mt-0.5 font-mono">
+                          <span className="text-xs text-muted-foreground truncate mt-0.5 font-mono">
                             {f.joinedText}
                           </span>
                         </div>
@@ -154,7 +152,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                           {f.dutiesPending}
                         </strong>
                       </span>
-                      <span className="text-primary font-bold font-mono text-[11px]">
+                      <span className="text-primary font-bold font-mono text-xs">
                         {f.isAdmin ? 'Primary Admin' : 'Resident'}
                       </span>
                     </div>
@@ -182,12 +180,12 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                           </span>
                           <Badge
                             variant="outline"
-                            className="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase bg-surface-container text-muted-foreground border-border tabular-nums"
+                            className="px-2 py-0.5 rounded-full font-mono text-xs font-bold uppercase bg-surface-container text-muted-foreground border-border tabular-nums"
                           >
                             Slot #{householdMembers.length + idx + 1}
                           </Badge>
                         </div>
-                        <span className="text-[11px] text-muted-foreground font-mono truncate mt-0.5">
+                        <span className="text-xs text-muted-foreground font-mono truncate mt-0.5">
                           Capacity available for lease
                         </span>
                       </div>
@@ -195,7 +193,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                   </div>
 
                   <div className="flex items-center justify-between bg-card/60 p-2.5 rounded-lg text-xs border border-border/40 gap-2">
-                    <span className="text-[11px] text-muted-foreground truncate">
+                    <span className="text-xs text-muted-foreground truncate">
                       Share passkey or QR code to onboard
                     </span>
                     {onOpenInvite && (
@@ -203,7 +201,7 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
                         type="button"
                         size="sm"
                         onClick={onOpenInvite}
-                        className="px-3.5 py-1.5 min-h-[44px] h-auto rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1.5 hover:bg-primary/90 motion-safe:active:scale-95 transition-all cursor-pointer shadow-xs shrink-0"
+                        className="px-3.5 py-1.5 min-h-[44px] h-auto rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1.5 hover:bg-primary/90 motion-safe:active:scale-95 transition-colors cursor-pointer shadow-xs shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Invite</span>
@@ -218,28 +216,9 @@ export function RosterGovernanceTab({ onOpenInvite }: RosterGovernanceTabProps =
           <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
             <Users className="w-8 h-8 text-primary/60 mb-1" aria-hidden="true" />
             <span className="font-bold text-foreground">No Registered Roster</span>
-            <span className="text-[11px] font-mono">
-              Invite roommates to start tracking duties.
-            </span>
+            <span className="text-xs font-mono">Invite roommates to start tracking duties.</span>
           </div>
         )}
-
-        {/* Governance Consensus Protocol */}
-        <div className="bg-surface-container-low border border-border p-4 rounded-xl flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
-            <Shield className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-bold text-xs text-foreground font-display">
-              Governance Consensus Protocol
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed tabular-nums">
-              {activeHousehold?.name || 'This household'} operates under a supermajority consensus
-              rule ({supermajorityCount} of {householdMembers.length || 1} members) for lease
-              agreements, house policy updates, and communal asset expenditures.
-            </p>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );

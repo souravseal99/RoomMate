@@ -93,35 +93,51 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
       return;
     }
 
-    setStampedIds((prev) => new Set(prev).add(target.choreId));
-
     if (!activeHouseholdId) {
-      toast.success('Duty completed and verified!', {
-        icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
-      });
+      toast.error('Select a household before updating chores.');
       return;
     }
+
+    setStampedIds((prev) => new Set(prev).add(target.choreId));
 
     toggleChoreMutation.mutate(
       { choreId: target.choreId, householdId: activeHouseholdId, updates: { completed: true } },
       {
         onSuccess: (response: ChoreToggleResponse | undefined) => {
+          const undoAction = {
+            label: 'Undo',
+            onClick: () => {
+              toggleChoreMutation.mutate(
+                {
+                  choreId: target.choreId,
+                  householdId: activeHouseholdId,
+                  updates: { completed: false },
+                },
+                {
+                  onSuccess: () => releaseStampedId(target.choreId),
+                  onError: () => toast.error('Could not undo chore completion.'),
+                }
+              );
+            },
+          };
+
           if (response?.rolledOver && response?.nextDue) {
             const karmaSuffix = response.karmaEarned ? ` (+${response.karmaEarned} karma)` : '';
             toast.success(
-              `Duty completed! Next cycle: ${formatChoreDue(response.nextDue)}${karmaSuffix}`,
-              { icon: <Sparkles className="w-4 h-4 text-emerald-500" /> }
+              `Chore completed! Next due: ${formatChoreDue(response.nextDue)}${karmaSuffix}`,
+              { icon: <Sparkles className="w-4 h-4 text-primary" />, action: undoAction }
             );
             window.setTimeout(() => releaseStampedId(target.choreId), 1200);
             return;
           }
-          toast.success('Duty completed and verified!', {
-            icon: <Sparkles className="w-4 h-4 text-emerald-500" />,
+          toast.success('Chore completed!', {
+            icon: <Sparkles className="w-4 h-4 text-primary" />,
+            action: undoAction,
           });
         },
         onError: () => {
           releaseStampedId(target.choreId);
-          toast.error('Failed to stamp chore.');
+          toast.error('Failed to update chore.');
         },
       }
     );
@@ -129,38 +145,39 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
 
   const handleConfirmUnstamp = () => {
     if (!choreToUnstamp || !canManageChore(choreToUnstamp)) return;
+    if (!activeHouseholdId) {
+      toast.error('Select a household before updating chores.');
+      return;
+    }
     const { choreId, description } = choreToUnstamp;
 
     const finalizeUnstamp = () => {
       releaseStampedId(choreId);
-      toast.success(`Unstamped "${description}". Duty marked as pending.`, {
+      toast.success(`Marked "${description}" as pending.`, {
         icon: <RotateCcw className="w-4 h-4 text-primary" />,
       });
       setChoreToUnstamp(null);
     };
 
-    if (!activeHouseholdId) {
-      finalizeUnstamp();
-      return;
-    }
-
     toggleChoreMutation.mutate(
       { choreId, householdId: activeHouseholdId, updates: { completed: false } },
       {
         onSuccess: finalizeUnstamp,
-        onError: () => toast.error('Failed to unstamp duty. Please try again.'),
+        onError: () => toast.error('Failed to update chore. Please try again.'),
       }
     );
   };
 
-  const rhythmTotal = punchcardData?.rhythm.totalCount ?? fallbackChores.length;
-  const rhythmCompleted = punchcardData?.rhythm.completedCount ?? completedChores.length;
+  const rhythmTotal = Math.max(punchcardData?.rhythm.totalCount ?? 0, fallbackChores.length);
+  const rhythmCompleted = Math.max(
+    punchcardData?.rhythm.completedCount ?? 0,
+    completedChores.length
+  );
   const rhythmPercent =
-    punchcardData?.rhythm.rhythmPercent ??
-    (rhythmTotal > 0 ? Math.min(Math.round((rhythmCompleted / rhythmTotal) * 100), 100) : 0);
+    rhythmTotal > 0 ? Math.min(Math.round((rhythmCompleted / rhythmTotal) * 100), 100) : 0;
   const streakLabel =
     punchcardData?.streak.streakLabel ||
-    (rhythmCompleted > 0 ? `${rhythmCompleted}-Duty Streak` : 'House Streak');
+    (rhythmCompleted > 0 ? `${rhythmCompleted} Done` : 'No streak yet');
 
   const todayIndex = (new Date().getDay() + 6) % 7;
   const weekDays: WeekDayDutyMetric[] = useMemo(() => {
@@ -171,9 +188,9 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
       day,
       date: `fallback-${idx}`,
       isToday: idx === todayIndex,
-      status: idx < todayIndex ? 'completed' : idx === todayIndex ? 'pending' : 'rest',
-      completedCount: idx < todayIndex ? 1 : 0,
-      totalCount: 1,
+      status: idx === todayIndex ? 'pending' : 'rest',
+      completedCount: 0,
+      totalCount: 0,
     }));
   }, [punchcardData?.rhythm.weekDays, todayIndex]);
 
@@ -189,13 +206,13 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
 
   return (
     <Card
-      aria-label="Duty Stamp Card & Rotation"
-      className="bg-card rounded-xl p-5 border border-border shadow-none select-none flex flex-col gap-3"
+      aria-label="Household chores"
+      className="bg-card rounded-xl p-5 border border-border shadow-none flex flex-col gap-3 min-w-0"
     >
       <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
         <CardTitle>
           <h2 className="text-base font-semibold tracking-tight text-foreground truncate">
-            Next chore
+            Chores
           </h2>
         </CardTitle>
         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums shrink-0">
@@ -252,9 +269,9 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
               />
             ) : (
               <div className="p-2.5 px-3 rounded-xl bg-muted/20 border border-dashed border-border/60 flex items-center gap-2 text-muted-foreground">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500/70 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-primary/70 shrink-0" aria-hidden="true" />
                 <span className="text-xs">
-                  Complete your first chore to verify duty and flat rotation!
+                  Complete your first chore to start tracking progress.
                 </span>
               </div>
             )}

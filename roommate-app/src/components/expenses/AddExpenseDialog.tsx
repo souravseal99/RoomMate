@@ -41,12 +41,12 @@ import { toast } from 'sonner';
 import type { HouseholdMember } from '@/types/householdTypes';
 
 const CATEGORY_ICON_MAP: Record<string, { icon: typeof Sparkles; color: string }> = {
-  groceries: { icon: ShoppingCart, color: 'text-amber-500' },
-  utilities: { icon: Zap, color: 'text-sky-500' },
-  rent: { icon: Home, color: 'text-indigo-500' },
-  takeout: { icon: Utensils, color: 'text-orange-500' },
-  supplies: { icon: Package, color: 'text-purple-500' },
-  cleaning: { icon: Sparkles, color: 'text-emerald-500' },
+  groceries: { icon: ShoppingCart, color: 'text-primary' },
+  utilities: { icon: Zap, color: 'text-primary' },
+  rent: { icon: Home, color: 'text-primary' },
+  takeout: { icon: Utensils, color: 'text-primary' },
+  supplies: { icon: Package, color: 'text-primary' },
+  cleaning: { icon: Sparkles, color: 'text-primary' },
 };
 
 interface AddExpenseDialogProps {
@@ -202,9 +202,9 @@ export function AddExpenseDialog({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono"
+                className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground tabular-nums"
               >
-                $
+                {formatCurrency(0).replace(/[\d.,\s]/g, '') || '$'}
               </span>
               <Input
                 id={amountInputId}
@@ -337,7 +337,7 @@ export function AddExpenseDialog({
                   }
                   setIsSplitEqually((prev) => !prev);
                 }}
-                className="min-h-[36px] px-2 text-xs font-bold text-primary hover:underline cursor-pointer rounded-md"
+                className="min-h-11 px-2 text-xs font-semibold text-primary hover:underline cursor-pointer rounded-md inline-flex items-center"
               >
                 {isSplitEqually ? 'Customize Split' : 'Split with Everyone'}
               </button>
@@ -373,7 +373,7 @@ export function AddExpenseDialog({
                           : 'bg-surface-container text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >
-                      <span className="w-4 h-4 rounded-full bg-surface text-[10px] font-bold flex items-center justify-center border text-foreground">
+                      <span className="w-5 h-5 rounded-full bg-surface text-xs font-semibold flex items-center justify-center border text-foreground">
                         {getInitials(name)}
                       </span>
                       <span>{name}</span>
@@ -397,7 +397,7 @@ export function AddExpenseDialog({
             <Button
               type="submit"
               disabled={isSubmitting || createExpenseMutation.isPending}
-              className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-[0.98] transition-all"
+              className="rm-press min-h-11 bg-primary hover:opacity-90 text-primary-foreground font-semibold text-sm px-5 cursor-pointer transition-opacity rounded-lg"
             >
               {createExpenseMutation.isPending ? 'Saving...' : 'Save Expense'}
             </Button>

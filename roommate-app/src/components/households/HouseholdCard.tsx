@@ -70,7 +70,7 @@ export default function HouseholdCard({
   return (
     <Card
       onClick={handleCardClick}
-      className={`group relative bg-card border p-5 rounded-2xl transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between min-h-[190px] select-none ${
+      className={`group relative bg-card border p-5 rounded-xl transition-colors duration-200 cursor-pointer overflow-hidden flex flex-col justify-between min-h-[190px] select-none ${
         isActive
           ? 'border-primary ring-2 ring-primary shadow-md shadow-primary/20'
           : 'border-border shadow-xs hover:border-primary/60 hover:-translate-y-1'
@@ -78,7 +78,7 @@ export default function HouseholdCard({
     >
       {/* Top Banner / Active Tag */}
       {isActive && (
-        <div className="absolute top-0 right-0 bg-primary text-primary-foreground font-bold text-[10px] px-2.5 py-0.5 rounded-bl-md uppercase tracking-wider shadow-xs font-mono">
+        <div className="absolute top-0 right-0 bg-primary text-primary-foreground font-bold text-xs px-2.5 py-0.5 rounded-bl-md uppercase tracking-wider shadow-xs font-mono">
           Active Space
         </div>
       )}
@@ -95,7 +95,7 @@ export default function HouseholdCard({
           <div className="flex items-center gap-2 mb-3">
             <Badge
               variant={isAdmin ? 'default' : 'outline'}
-              className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider font-mono"
+              className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider font-mono"
             >
               {isAdmin ? 'Admin' : 'Member'}
             </Badge>
@@ -161,11 +161,11 @@ export default function HouseholdCard({
             variant="ghost"
             size="sm"
             onClick={handleCopyCode}
-            className="text-xs font-bold text-primary hover:bg-surface-container px-3 min-h-[44px] h-auto rounded-xl cursor-pointer active:scale-95 transition-all"
+            className="text-xs font-bold text-primary hover:bg-surface-container px-3 min-h-[44px] h-auto rounded-xl cursor-pointer active:scale-95 transition-colors"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" />
+                <Check className="w-3.5 h-3.5 mr-1 text-primary" />
                 <span>Copied</span>
               </>
             ) : (
@@ -181,7 +181,7 @@ export default function HouseholdCard({
             variant="outline"
             size="sm"
             onClick={() => onOpenRoster(household)}
-            className="text-xs font-bold bg-surface hover:bg-surface-container-high border-border text-foreground px-3.5 min-h-[44px] h-auto rounded-xl active:scale-95 transition-all cursor-pointer"
+            className="text-xs font-bold bg-surface hover:bg-surface-container-high border-border text-foreground px-3.5 min-h-[44px] h-auto rounded-xl active:scale-95 transition-colors cursor-pointer"
           >
             Roommates
           </Button>

@@ -97,7 +97,7 @@ export default function HouseholdPaymentDirectory() {
     'Household member';
 
   return (
-    <Card className="rounded-3xl p-6 bg-card border-border shadow-xs space-y-4">
+    <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none space-y-4">
       <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
         <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Wallet className="w-4 h-4" />
@@ -129,11 +129,13 @@ export default function HouseholdPaymentDirectory() {
                 placeholder={ownEntry?.upiId || 'name@bank'}
                 autoComplete="off"
                 maxLength={100}
+                className="min-h-11"
               />
               <Button
                 type="button"
                 onClick={() => saveMutation.mutate()}
                 disabled={!upiId.trim() || saveMutation.isPending}
+                className="min-h-11 rounded-xl shrink-0"
               >
                 {saveMutation.isPending ? 'Saving…' : ownEntry ? 'Update ID' : 'Save ID'}
               </Button>
@@ -165,7 +167,7 @@ export default function HouseholdPaymentDirectory() {
                 </Button>
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Only you can edit, confirm, or remove your entry. Other members see it only after
               confirmation. Confirmation is self-attestation, not bank verification.
             </p>

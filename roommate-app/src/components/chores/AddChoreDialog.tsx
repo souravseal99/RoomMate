@@ -50,12 +50,12 @@ const choreSchema = z.object({
 type ChoreFormData = z.infer<typeof choreSchema>;
 
 const PRESET_TASKS = [
-  { label: 'Take Out Trash', icon: Trash2, color: 'text-amber-500' },
-  { label: 'Wash Dishes', icon: Utensils, color: 'text-sky-500' },
+  { label: 'Take Out Trash', icon: Trash2, color: 'text-primary' },
+  { label: 'Wash Dishes', icon: Utensils, color: 'text-primary' },
   { label: 'Clean Kitchen', icon: Sparkles, color: 'text-primary' },
-  { label: 'Vacuum Living Room', icon: Wind, color: 'text-indigo-500' },
-  { label: 'Wipe Counters', icon: Layers, color: 'text-emerald-500' },
-  { label: 'Mop Floors', icon: Droplets, color: 'text-blue-500' },
+  { label: 'Vacuum Living Room', icon: Wind, color: 'text-primary' },
+  { label: 'Wipe Counters', icon: Layers, color: 'text-primary' },
+  { label: 'Mop Floors', icon: Droplets, color: 'text-primary' },
 ];
 
 interface AddChoreDialogProps {

@@ -40,8 +40,8 @@ export function DutyRhythmTracker({
   return (
     <div className="bg-card border border-border p-3 rounded-xl space-y-2">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-xs text-foreground font-display">Flat Duty Rhythm</span>
-        <span className="text-emerald-600 dark:text-emerald-400 font-semibold font-mono tabular-nums">
+        <span className="font-semibold text-xs text-foreground font-display">Weekly rhythm</span>
+        <span className="text-primary font-semibold tabular-nums">
           {rhythmCompleted} of {rhythmTotal} done ({rhythmPercent}%)
         </span>
       </div>
@@ -60,9 +60,9 @@ export function DutyRhythmTracker({
                 key={`day-${dayMetric.date || dayMetric.day}-${idx}`}
                 title={`${dayMetric.date || dayMetric.day}: ${dayMetric.completedCount}/${dayMetric.totalCount} completed (${dayMetric.status})`}
                 className={cn(
-                  'flex flex-col items-center gap-1 p-1 rounded-lg border transition-all',
+                  'flex flex-col items-center gap-1 p-1 rounded-lg border transition-colors',
                   dayMetric.isToday
-                    ? 'bg-primary/5 border-primary/40 shadow-xs'
+                    ? 'bg-primary/5 border-primary/40'
                     : isCompleted
                       ? 'bg-card border-border'
                       : isMissed
@@ -72,7 +72,7 @@ export function DutyRhythmTracker({
               >
                 <span
                   className={cn(
-                    'text-[9px] font-mono',
+                    'text-xs',
                     dayMetric.isToday
                       ? 'text-primary font-bold'
                       : isMissed
@@ -88,7 +88,7 @@ export function DutyRhythmTracker({
                     isPending
                       ? 'bg-primary motion-safe:animate-pulse'
                       : isCompleted
-                        ? 'bg-emerald-500'
+                        ? 'bg-primary'
                         : isMissed
                           ? 'bg-destructive'
                           : isRest
@@ -102,9 +102,9 @@ export function DutyRhythmTracker({
         </div>
       </div>
 
-      <div className="pt-1.5 flex items-center justify-between text-[11px] text-muted-foreground border-t border-border/60">
+      <div className="pt-1.5 flex items-center justify-between text-xs text-muted-foreground border-t border-border/60">
         <span className="truncate pr-2">Next: {nextSummary}</span>
-        <span className="text-foreground font-semibold shrink-0 font-mono">{nextDueLabel}</span>
+        <span className="text-foreground font-semibold shrink-0">{nextDueLabel}</span>
       </div>
     </div>
   );

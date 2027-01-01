@@ -30,7 +30,7 @@ export function DeleteAccountDialog({
 }: Readonly<DeleteAccountDialogProps>) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-destructive/30 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <AlertDialogContent className="sm:max-w-[420px] bg-card text-card-foreground border-destructive/30 rounded-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <AlertDialogHeader className="text-left space-y-2">
           <AlertDialogTitle className="text-lg font-bold text-destructive flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-destructive" />

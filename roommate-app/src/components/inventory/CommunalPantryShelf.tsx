@@ -202,15 +202,15 @@ export function CommunalPantryShelf({
               <SelectContent
                 position="popper"
                 align="end"
-                className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+                className="bg-popover text-popover-foreground border-border rounded-xl shadow-none"
               >
-                <SelectItem value="urgency" className="min-h-[40px] cursor-pointer text-xs">
+                <SelectItem value="urgency" className="min-h-11 cursor-pointer text-xs">
                   Sort: Urgency
                 </SelectItem>
-                <SelectItem value="name" className="min-h-[40px] cursor-pointer text-xs">
+                <SelectItem value="name" className="min-h-11 cursor-pointer text-xs">
                   Sort: Name (A-Z)
                 </SelectItem>
-                <SelectItem value="recent" className="min-h-[40px] cursor-pointer text-xs">
+                <SelectItem value="recent" className="min-h-11 cursor-pointer text-xs">
                   Sort: Recently Updated
                 </SelectItem>
               </SelectContent>
@@ -245,11 +245,23 @@ export function CommunalPantryShelf({
                 ? 'Try adjusting your search terms or filter tab.'
                 : 'Start tracking domestic supplies by adding your first household staple.'}
             </p>
-            {!(searchQuery || filterTab !== 'all') && (
+            {searchQuery || filterTab !== 'all' ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilterTab('all');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 min-h-11 border-border bg-card hover:bg-surface-container text-foreground text-xs font-medium rounded-lg shadow-none cursor-pointer"
+              >
+                Clear search &amp; filters
+              </Button>
+            ) : (
               <Button
                 type="button"
                 onClick={onAddNewItem}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-xs motion-safe:transition-all cursor-pointer motion-safe:active:scale-95"
+                className="rm-press inline-flex items-center gap-1.5 px-4 min-h-11 bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold rounded-lg shadow-none transition-opacity cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add First Supply</span>
@@ -344,7 +356,7 @@ export function CommunalPantryShelf({
                     </div>
 
                     {/* Metadata: Last Restocked / Updated */}
-                    <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
                       <History
                         className="w-3.5 h-3.5 text-muted-foreground/70"
                         aria-hidden="true"
@@ -371,7 +383,7 @@ export function CommunalPantryShelf({
 
                     <span
                       aria-label={`${item.name} quantity: ${item.quantity}`}
-                      className="w-9 text-center text-xs sm:text-sm font-bold text-foreground tabular-nums select-none"
+                      className="min-w-9 px-1 text-center text-xs sm:text-sm font-bold text-foreground tabular-nums"
                     >
                       {item.quantity}
                     </span>

@@ -6,9 +6,10 @@ interface PantrySubHeaderProps {
   memberCount?: number;
   totalItemCount?: number;
   lowStockCount?: number;
-  cartItemCount: number;
+  cartItemCount?: number;
   onAddCustomItem: () => void;
   onScrollToCart?: () => void;
+  disabled?: boolean;
 }
 
 export function PantrySubHeader({
@@ -19,6 +20,7 @@ export function PantrySubHeader({
   cartItemCount,
   onAddCustomItem,
   onScrollToCart,
+  disabled = false,
 }: PantrySubHeaderProps) {
   const hasMembers = typeof memberCount === 'number' && memberCount > 0;
 
@@ -41,26 +43,30 @@ export function PantrySubHeader({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onAddCustomItem}
-          className="rm-press flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-card hover:bg-surface-container border border-border text-foreground font-medium text-sm shadow-none transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
-          <span>Add item</span>
-        </Button>
+      {!disabled && (
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onAddCustomItem}
+            className="rm-press flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-card hover:bg-surface-container border border-border text-foreground font-medium text-sm shadow-none transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <span>Add item</span>
+          </Button>
 
-        <Button
-          type="button"
-          onClick={onScrollToCart}
-          className="rm-press flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-primary hover:opacity-90 text-primary-foreground font-semibold text-sm shadow-none transition-opacity cursor-pointer tabular-nums"
-        >
-          <ShoppingCart className="w-4 h-4" aria-hidden="true" />
-          <span>Cart ({cartItemCount})</span>
-        </Button>
-      </div>
+          {typeof cartItemCount === 'number' && (
+            <Button
+              type="button"
+              onClick={onScrollToCart}
+              className="rm-press flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-primary hover:opacity-90 text-primary-foreground font-semibold text-sm shadow-none transition-opacity cursor-pointer tabular-nums"
+            >
+              <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+              <span>Cart ({cartItemCount})</span>
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

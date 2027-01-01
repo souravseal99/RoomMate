@@ -14,7 +14,7 @@ export function AppearanceThemeCard({
   onSelectTheme,
 }: Readonly<AppearanceThemeCardProps>) {
   return (
-    <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+    <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
       <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
         <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Palette className="w-4 h-4 stroke-[2.2]" />
@@ -37,9 +37,9 @@ export function AppearanceThemeCard({
               key={theme.name}
               type="button"
               onClick={() => onSelectTheme(theme.name)}
-              className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-3 ${
+              className={`min-h-11 p-3.5 rounded-xl border text-left transition-colors cursor-pointer active:scale-95 flex flex-col justify-between gap-3 ${
                 isSelected
-                  ? 'bg-primary/10 border-primary shadow-xs'
+                  ? 'bg-primary/10 border-primary'
                   : 'bg-surface-container-low border-border/60 hover:bg-surface-container'
               }`}
             >
@@ -58,7 +58,7 @@ export function AppearanceThemeCard({
                 <p className="font-display font-bold text-xs text-foreground leading-tight">
                   {theme.label}
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{theme.fontLabel}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{theme.fontLabel}</p>
               </div>
             </button>
           );

@@ -13,27 +13,27 @@ export function HouseholdTabBar({ activeTab, onTabChange }: HouseholdTabBarProps
   const tabs = [
     {
       id: 'tab-vitals' as const,
-      label: 'Overview & Living Vitals',
+      label: 'Overview',
       icon: Gauge,
     },
     {
       id: 'tab-fairness' as const,
-      label: 'Fairness & Ledger',
+      label: 'Expenses',
       icon: Scale,
     },
     {
       id: 'tab-roster' as const,
-      label: 'Roster & Governance',
+      label: 'People',
       icon: Users,
     },
     {
       id: 'tab-invites' as const,
-      label: 'Invites & Networks',
+      label: 'Invites',
       icon: Share2,
     },
     {
       id: 'tab-offboarding' as const,
-      label: 'Departure & Exit',
+      label: 'Exit',
       icon: LogOut,
     },
   ];

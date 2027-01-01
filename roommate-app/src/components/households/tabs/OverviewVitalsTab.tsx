@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { Send } from 'lucide-react';
 import { toast } from 'sonner';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
-import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
+import { useHouseholdChoresQuery, useNudgeChoreMutation } from '@/hooks/queries/useChoreQueries';
 import { useInventoryQuery } from '@/hooks/queries/useInventoryQueries';
 import { useExpenseBalancesQuery, useExpensesQuery } from '@/hooks/queries/useExpenseQueries';
 import { useAddLowStockToCartMutation } from '@/hooks/queries/useShoppingCartQueries';
@@ -30,11 +29,36 @@ export function OverviewVitalsTab({
   const { activeHousehold, activeHouseholdId, householdMembers } = useHousehold();
   const { email, name } = useAuth();
 
-  const { data: chores = [] } = useHouseholdChoresQuery(activeHouseholdId);
-  const { data: inventory = [] } = useInventoryQuery(activeHouseholdId || undefined);
-  const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
-  const { data: expenses = [] } = useExpensesQuery(activeHouseholdId);
+  const {
+    data: chores = [],
+    isError: isChoresError,
+    refetch: refetchChores,
+  } = useHouseholdChoresQuery(activeHouseholdId);
+  const {
+    data: inventory = [],
+    isError: isInventoryError,
+    refetch: refetchInventory,
+  } = useInventoryQuery(activeHouseholdId || undefined);
+  const {
+    data: balancesData,
+    isError: isBalancesError,
+    refetch: refetchBalances,
+  } = useExpenseBalancesQuery(activeHouseholdId);
+  const {
+    data: expenses = [],
+    isError: isExpensesError,
+    refetch: refetchExpenses,
+  } = useExpensesQuery(activeHouseholdId);
   const addLowStockMutation = useAddLowStockToCartMutation();
+  const nudgeChoreMutation = useNudgeChoreMutation();
+
+  const hasOverviewError = isChoresError || isInventoryError || isBalancesError || isExpensesError;
+  const handleRetryOverview = () => {
+    void refetchChores();
+    void refetchInventory();
+    void refetchBalances();
+    void refetchExpenses();
+  };
 
   const currentMember = useMemo(
     () =>
@@ -49,8 +73,7 @@ export function OverviewVitalsTab({
   const currentUserId = currentMember?.userId;
   const totalTasks = chores.length;
   const completedTasks = chores.filter((c) => c.completed).length;
-  const completionPercentage =
-    totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+  const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   const upNextChore = useMemo(() => {
     const pending = chores.filter((c) => !c.completed);
@@ -124,19 +147,16 @@ export function OverviewVitalsTab({
     [householdMembers, expenses, totalSpending, chores, currentUserId, name]
   );
 
-  const handleRemindChore = async () => {
-    if (!upNextChore) return;
-    const targetName = upNextChore.assignedToName || 'Roommate';
-    const nudgeMsg = `Hey ${targetName}! Friendly reminder to knock out "${upNextChore.description}" for our household.`;
-    try {
-      await navigator.clipboard.writeText(nudgeMsg);
-      toast.success(`Copied reminder for ${targetName} to clipboard`, {
-        description: `"${upNextChore.description}"`,
-        icon: <Send className="w-4 h-4 text-primary" />,
-      });
-    } catch {
-      toast.error('Unable to copy reminder to clipboard.');
+  const handleRemindChore = () => {
+    if (!upNextChore || !upNextChore.assignedToId || upNextChore.assignedToId === currentUserId) {
+      return;
     }
+    const targetName = upNextChore.assignedToName || 'Roommate';
+    nudgeChoreMutation.mutate({
+      choreId: upNextChore.choreId,
+      householdId: activeHouseholdId || undefined,
+      targetName,
+    });
   };
 
   const handlePushCart = () => {
@@ -149,10 +169,33 @@ export function OverviewVitalsTab({
           } to shared cart`
         );
       },
+      onError: () => {
+        toast.error('Could not add low-stock items to cart. Please try again.');
+      },
     });
   };
 
   const currencySymbol = getCurrencySymbol(activeHousehold?.settings?.currency);
+
+  if (hasOverviewError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-xl border border-border bg-card p-6 text-center space-y-3"
+      >
+        <p className="font-display font-semibold text-base text-destructive">
+          Could not load household overview.
+        </p>
+        <button
+          type="button"
+          onClick={handleRetryOverview}
+          className="rm-press min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold cursor-pointer hover:opacity-90"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full motion-safe:animate-in motion-safe:fade-in duration-200">
@@ -163,6 +206,8 @@ export function OverviewVitalsTab({
           completionPercentage={completionPercentage}
           upNextChore={upNextChore}
           recentlyCompleted={recentlyCompleted}
+          currentUserId={currentUserId}
+          isReminding={nudgeChoreMutation.isPending}
           onRemindChore={handleRemindChore}
         />
         <PantryReservesCard

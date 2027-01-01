@@ -160,4 +160,62 @@ test.describe.serial('Core: Dashboard Essential Features @core', () => {
       await session.close();
     }
   });
+
+  test('E5: Stitch V2 Dashboard prototype defaults (collapsed Kitchen Table, Chef mode, order, modals)', async ({
+    browser,
+    baseURL,
+  }) => {
+    const resolvedBaseURL = baseURL || 'http://localhost:5173';
+    const session = await createIsolatedSession(browser, resolvedBaseURL);
+
+    try {
+      await session.page.setViewportSize({ width: 1280, height: 900 });
+      const auth = new AuthPage(session.page);
+      await auth.login(userA.email, userA.password);
+      await auth.expectOnDashboard();
+
+      // 1. Kitchen Table starts COLLAPSED per Stitch prototype (aria-expanded="false")
+      const kitchenToggle = session.page.getByRole('button', { name: /Kitchen Table/i });
+      await expect(kitchenToggle).toBeVisible({ timeout: 10_000 });
+      await expect(kitchenToggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(session.page.locator('#kitchen-table-panel')).toHaveCount(0);
+
+      // 2. Clicking toggle expands Kitchen Table in CHEF mode by default
+      await kitchenToggle.click();
+      await expect(kitchenToggle).toHaveAttribute('aria-expanded', 'true');
+      const kitchenPanel = session.page.locator('#kitchen-table-panel');
+      await expect(kitchenPanel).toBeVisible();
+      await expect(kitchenPanel.getByPlaceholder(/dish|pasta|curry|dinner/i).first()).toBeVisible();
+
+      // 3. Desktop hierarchy matches Stitch V2: Kitchen Table above grid, Chores | House Ledger | Pantry
+      const kitchenBox = await session.page.locator('#kitchen-table-section').boundingBox();
+      const choresBox = await session.page
+        .getByRole('heading', { name: /^Chores$/i })
+        .boundingBox();
+      const ledgerBox = await session.page
+        .getByRole('heading', { name: /^House Ledger$/i })
+        .boundingBox();
+      const pantryBox = await session.page
+        .getByRole('heading', { name: /^Pantry$/i })
+        .boundingBox();
+
+      expect(kitchenBox && choresBox && ledgerBox && pantryBox).toBeTruthy();
+      expect(kitchenBox!.y).toBeLessThan(choresBox!.y);
+      expect(choresBox!.x).toBeLessThan(ledgerBox!.x);
+      expect(ledgerBox!.x).toBeLessThan(pantryBox!.x);
+
+      // 4. Quick action modals open cleanly from header
+      await session.page.getByRole('button', { name: /Add expense/i }).click();
+      await expect(session.page.getByRole('dialog')).toBeVisible();
+      await session.page.keyboard.press('Escape');
+      await expect(session.page.getByRole('dialog')).not.toBeVisible();
+
+      await session.page.getByRole('button', { name: /Add chore/i }).click();
+      await expect(session.page.getByRole('dialog')).toBeVisible();
+      await session.page.keyboard.press('Escape');
+      await expect(session.page.getByRole('dialog')).not.toBeVisible();
+    } finally {
+      await session.close();
+    }
+  });
 });

@@ -49,7 +49,7 @@ export function NotificationPreferencesCard({
   onToggle,
 }: Readonly<NotificationPreferencesCardProps>) {
   return (
-    <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+    <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
       <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
         <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Bell className="w-4 h-4 stroke-[2.2]" />
@@ -74,7 +74,7 @@ export function NotificationPreferencesCard({
           >
             <div className="space-y-0.5">
               <Label className="text-xs font-bold text-foreground">{item.label}</Label>
-              <p className="text-[11px] text-muted-foreground">{item.description}</p>
+              <p className="text-xs text-muted-foreground">{item.description}</p>
             </div>
             <Switch checked={notifications[item.key]} onCheckedChange={() => onToggle(item.key)} />
           </div>

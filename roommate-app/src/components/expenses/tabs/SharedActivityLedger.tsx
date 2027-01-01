@@ -121,7 +121,7 @@ export function SharedActivityLedger({
                   aria-pressed={isActive}
                   variant="ghost"
                   onClick={() => setSelectedFilter(filter)}
-                  className={`h-9 min-h-[36px] min-w-[56px] px-3.5 rounded-lg text-xs whitespace-nowrap border motion-safe:transition-colors cursor-pointer shrink-0 ${
+                  className={`min-h-11 min-w-[56px] px-3.5 rounded-lg text-xs whitespace-nowrap border motion-safe:transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-card text-foreground font-bold shadow-xs border-border/60 hover:bg-card'
                       : 'bg-transparent text-muted-foreground font-medium border-transparent hover:text-foreground hover:bg-surface-container-high/70'
@@ -139,8 +139,14 @@ export function SharedActivityLedger({
       <CardContent className="p-0">
         {filteredExpenses.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground text-xs space-y-1">
-            <p className="font-semibold text-foreground">No matching expenses found</p>
-            <p>Try clearing your search query or log a new bill using the dock above.</p>
+            <p className="font-semibold text-foreground">
+              {expenses.length === 0 ? 'No shared expenses yet' : 'No matching expenses found'}
+            </p>
+            <p>
+              {expenses.length === 0
+                ? 'Log your first shared bill using the form above.'
+                : 'Try clearing your search query or switching filters.'}
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-border/40 overflow-hidden">
@@ -149,7 +155,7 @@ export function SharedActivityLedger({
               const payerName = isPayer ? 'You' : expense.paidBy?.name || 'Unknown';
               const splitCount = Math.max(1, expense.splits?.length || 1);
               const perPersonShare = (expense.amount / splitCount).toFixed(2);
-              const formattedDate = new Date(expense.createdAt).toLocaleDateString('en-US', {
+              const formattedDate = new Date(expense.createdAt).toLocaleDateString(undefined, {
                 month: 'short',
                 day: 'numeric',
               });

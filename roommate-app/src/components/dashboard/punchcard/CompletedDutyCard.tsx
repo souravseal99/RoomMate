@@ -18,24 +18,13 @@ export function CompletedDutyCard({
     <>
       <div className="flex items-start gap-2.5 min-w-0">
         <div className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center text-muted-foreground mt-0.5 shrink-0 group-hover:border-primary/40 transition-colors">
-          <CheckCheck
-            className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-            aria-hidden="true"
-          />
+          <CheckCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-[10px] font-mono">
-              {formatCompletedTime(chore.completedAt || chore.nextDue)} ·{' '}
-              {chore.assignedToName || 'Flatmate'}
-            </span>
-            <Badge
-              variant="outline"
-              className="text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400 font-mono border-0 p-0"
-            >
-              Verified
-            </Badge>
-          </div>
+          <span className="text-muted-foreground text-xs block truncate">
+            {formatCompletedTime(chore.completedAt || chore.nextDue)} ·{' '}
+            {chore.assignedToName || 'Flatmate'}
+          </span>
           <h3 className="font-medium text-xs text-muted-foreground line-through mt-0.5 tracking-tight truncate">
             {chore.description}
           </h3>
@@ -44,14 +33,14 @@ export function CompletedDutyCard({
       <div className="flex flex-col items-end gap-1 shrink-0">
         <Badge
           variant="outline"
-          className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/20 px-2 py-0.5 rounded shrink-0 font-mono inline-flex items-center gap-1"
+          className="text-xs font-medium text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded shrink-0 inline-flex items-center gap-1"
         >
-          <span>VERIFIED</span>
+          <span>Done</span>
           <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
         </Badge>
         {canManage && (
-          <span className="text-[9px] font-semibold tracking-wider uppercase text-muted-foreground group-hover:text-primary transition-colors font-mono">
-            Click to unstamp
+          <span className="text-xs font-medium text-muted-foreground group-hover:text-primary transition-colors">
+            Undo
           </span>
         )}
       </div>

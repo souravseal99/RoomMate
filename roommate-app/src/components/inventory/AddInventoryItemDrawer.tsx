@@ -107,13 +107,17 @@ export default function AddInventoryItemDrawer({
       }
       form.reset();
       onOpenChange(false);
-    } catch {
-      // Error handled by mutation
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      form.setError('root', {
+        message: err?.response?.data?.message || 'Could not save pantry item. Please try again.',
+      });
     }
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
   const currentItemName = form.watch('name');
+  const rootError = form.formState.errors.root?.message;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -134,12 +138,21 @@ export default function AddInventoryItemDrawer({
             </SheetDescription>
           </SheetHeader>
 
+          {rootError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+            >
+              {rootError}
+            </div>
+          )}
+
           {/* Preset Chips (only when creating new) */}
           {!isEditing && (
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Quick
-                Suggestions
+                suggestions
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((preset) => {
@@ -154,7 +167,7 @@ export default function AddInventoryItemDrawer({
                       onClick={() => {
                         form.setValue('name', preset.name, { shouldValidate: true });
                       }}
-                      className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border motion-safe:transition-all cursor-pointer motion-safe:active:scale-95 flex items-center justify-center ${
+                      className={`rm-press min-h-11 px-3.5 py-2 rounded-lg text-xs font-medium border motion-safe:transition-colors cursor-pointer flex items-center justify-center ${
                         isSelected
                           ? 'bg-primary/10 border-primary/40 text-primary'
                           : 'bg-muted/40 hover:bg-muted border-border text-foreground'

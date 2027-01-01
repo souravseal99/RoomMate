@@ -42,13 +42,13 @@ export function ProfileSecurityCard({
 }: Readonly<ProfileSecurityCardProps>) {
   return (
     <>
-      <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
         <div className="flex items-center gap-2.5 border-b border-border/50 pb-3">
           <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <KeyRound className="w-4 h-4 stroke-[2.2]" />
           </span>
           <div>
-            <h2 className="font-display font-bold text-base text-foreground">Change Password</h2>
+            <h2 className="font-display font-bold text-base text-foreground">Update Password</h2>
             <p className="text-xs text-muted-foreground">
               Update your credentials for secure flatmate access
             </p>
@@ -103,21 +103,23 @@ export function ProfileSecurityCard({
           <Button
             type="submit"
             disabled={isChangingPassword || !currentPassword || !newPassword}
-            className="w-full min-h-[44px] rounded-xl font-bold text-xs sm:text-sm mt-2 transition-all cursor-pointer active:scale-95"
+            className="w-full min-h-11 rounded-xl font-bold text-xs sm:text-sm mt-2 transition-colors cursor-pointer active:scale-95"
           >
             {isChangingPassword ? 'Updating Password...' : 'Save New Password'}
           </Button>
         </form>
       </Card>
 
-      <Card className="rounded-3xl p-6 bg-card border-border shadow-xs gap-4">
-        <div className="flex items-center justify-between border-b border-border/50 pb-3">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border-border shadow-none gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-3">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Laptop className="w-4 h-4 stroke-[2.2]" />
             </span>
             <div>
-              <h2 className="font-display font-bold text-base text-foreground">Active Sessions</h2>
+              <h2 className="font-display font-bold text-base text-foreground">
+                Signed-In Devices
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Devices authenticated with your account
               </p>
@@ -130,7 +132,7 @@ export function ProfileSecurityCard({
               variant="outline"
               onClick={onRevokeOtherSessions}
               disabled={isRevokingSessions}
-              className="min-h-[36px] px-3 rounded-lg text-xs font-semibold text-destructive hover:bg-destructive/10 border-border cursor-pointer active:scale-95"
+              className="min-h-11 px-3 rounded-xl text-xs font-semibold text-destructive hover:bg-destructive/10 border-border cursor-pointer active:scale-95 shrink-0"
             >
               <LogOut className="w-3.5 h-3.5 mr-1" />
               Sign Out Other
@@ -155,7 +157,7 @@ export function ProfileSecurityCard({
                     <p className="font-semibold text-foreground">
                       {idx === 0 ? 'Current Browser Session' : 'Active Session'}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Logged in {new Date(s.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -163,7 +165,7 @@ export function ProfileSecurityCard({
                 {idx === 0 && (
                   <Badge
                     variant="outline"
-                    className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px] font-bold"
+                    className="bg-primary/10 text-primary border-primary/30 text-xs font-semibold shrink-0"
                   >
                     Active Now
                   </Badge>
@@ -174,10 +176,10 @@ export function ProfileSecurityCard({
         </div>
       </Card>
 
-      <Card className="rounded-3xl p-6 bg-card border-destructive/30 shadow-xs gap-3">
+      <Card className="rounded-xl p-5 sm:p-6 bg-card border-destructive/30 shadow-none gap-3">
         <div className="flex items-center gap-2 text-destructive">
           <AlertTriangle className="w-5 h-5 shrink-0" />
-          <h2 className="font-display font-bold text-base">Danger Zone</h2>
+          <h2 className="font-display font-bold text-base">Close Account</h2>
         </div>
         <p className="text-xs text-muted-foreground">
           Permanently delete your user profile and remove your access from shared living spaces.
@@ -187,7 +189,7 @@ export function ProfileSecurityCard({
           type="button"
           variant="outline"
           onClick={onOpenDeleteAccount}
-          className="min-h-[44px] px-4 rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10 text-xs font-bold transition-all cursor-pointer active:scale-95"
+          className="min-h-11 px-4 rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10 text-xs font-bold transition-colors cursor-pointer active:scale-95"
         >
           <Trash2 className="w-4 h-4 mr-1.5" />
           Delete Account

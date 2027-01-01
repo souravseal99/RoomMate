@@ -41,18 +41,18 @@ export function CurrentSpaceHeroCard({
       })
     : null;
 
-  const handleCopyPasskey = async () => {
+  const handleCopyInviteCode = async () => {
     if (!inviteCode) {
-      toast.info('Passkey is not available yet.');
+      toast.info('Invite code is not available yet.');
       return;
     }
     try {
       await navigator.clipboard.writeText(inviteCode);
       setCopied(true);
-      toast.success('Household passkey copied to clipboard!');
+      toast.success('Invite code copied to clipboard!');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Unable to copy passkey automatically.');
+      toast.error('Unable to copy invite code automatically.');
     }
   };
 
@@ -77,19 +77,19 @@ export function CurrentSpaceHeroCard({
 
   return (
     <Card
-      aria-label="Household Identity & Fast Actions"
-      className="@container w-full bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4"
+      aria-label="Household identity and quick actions"
+      className="@container w-full bg-card rounded-xl p-5 shadow-none border border-border flex flex-col gap-4"
     >
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? 'Household passkey copied to clipboard' : ''}
+        {copied ? 'Invite code copied to clipboard' : ''}
       </span>
-      <CardContent className="p-0 flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-4">
+      <CardContent className="p-0 flex flex-col gap-4">
         {/* Household Meta Group */}
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-[10px] font-bold uppercase tracking-wider tabular-nums"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border-primary/25 text-xs font-medium tabular-nums"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full bg-primary motion-safe:animate-pulse"
@@ -99,19 +99,18 @@ export function CurrentSpaceHeroCard({
             </Badge>
             <Badge
               variant="outline"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-foreground border-border font-mono text-[10px] font-bold uppercase tracking-wider tabular-nums"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-foreground border-border text-xs font-medium tabular-nums"
             >
-              {displayMembers.length} Active{' '}
-              {displayMembers.length === 1 ? 'Flatmate' : 'Flatmates'}
+              {displayMembers.length} {displayMembers.length === 1 ? 'Flatmate' : 'Flatmates'}
             </Badge>
           </div>
 
-          <h1 className="font-bold text-2xl sm:text-3xl text-foreground font-display tracking-tight leading-tight break-words">
+          <h1 className="font-semibold text-2xl text-foreground font-display tracking-tight leading-tight break-words">
             {household.name}
-            {unitText ? ` ${unitText}` : ''} — Household Hub
+            {unitText ? ` ${unitText}` : ''}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-y-1 gap-x-2.5 text-xs text-muted-foreground font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-y-1 gap-x-2.5 text-xs text-muted-foreground tabular-nums">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
               {tenureDays !== null
@@ -125,19 +124,19 @@ export function CurrentSpaceHeroCard({
               </>
             )}
             <span aria-hidden="true">•</span>
-            <span className="text-primary font-bold">{rolloverText}</span>
+            <span className="text-primary font-semibold">{rolloverText}</span>
           </div>
         </div>
 
-        {/* Fast Actions & Passkey Pill */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+        {/* Fast Actions & Invite Code Pill */}
+        <div className="flex flex-col gap-2.5 pt-3 border-t border-border/60">
           {inviteCode && (
-            <div className="flex items-center bg-surface-container pl-3.5 pr-1 py-1 min-h-[44px] rounded-full gap-2 border border-border/80 shadow-xs">
-              <div className="flex flex-col">
-                <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase leading-none">
-                  Passkey
+            <div className="flex items-center justify-between bg-surface-container pl-3.5 pr-1 py-1 min-h-11 rounded-lg gap-2 border border-border">
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-medium text-muted-foreground leading-none">
+                  Invite code
                 </span>
-                <span className="font-mono font-bold text-xs text-foreground tracking-wider mt-0.5 select-all">
+                <span className="font-mono font-semibold text-xs text-foreground tracking-wider mt-0.5 select-all truncate">
                   {inviteCode}
                 </span>
               </div>
@@ -145,39 +144,40 @@ export function CurrentSpaceHeroCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={handleCopyPasskey}
-                aria-label={copied ? 'Passkey copied' : 'Copy household passkey'}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-surface-container-high hover:bg-surface-container-highest text-foreground flex items-center justify-center transition-colors cursor-pointer p-0 motion-safe:active:scale-95"
+                onClick={handleCopyInviteCode}
+                aria-label={copied ? 'Invite code copied' : 'Copy invite code'}
+                className="w-11 h-11 min-w-11 min-h-11 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-foreground flex items-center justify-center transition-colors cursor-pointer p-0 shrink-0"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <Check className="w-4 h-4 text-primary" aria-hidden="true" />
                 ) : (
-                  <Copy className="w-4 h-4 text-muted-foreground" />
+                  <Copy className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                 )}
               </Button>
             </div>
           )}
 
-          <Button
-            type="button"
-            onClick={onOpenInvite}
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 min-h-[44px] h-auto rounded-full font-bold text-xs shadow-xs hover:bg-primary/90 motion-safe:active:scale-95 transition-all cursor-pointer border-b-2 border-primary-fixed-dim"
-          >
-            <QrCode className="w-4 h-4" aria-hidden="true" />
-            <span>Scan to Join</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={onOpenInvite}
+              className="rm-press flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-2 min-h-11 h-auto rounded-lg font-semibold text-sm shadow-none hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <QrCode className="w-4 h-4" aria-hidden="true" />
+              <span>Invite</span>
+            </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={onOpenSettings}
-            aria-label="Open space settings"
-            className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-surface-container hover:bg-surface-container-high text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors border-border cursor-pointer motion-safe:active:scale-95 shadow-xs"
-            title="Space Settings"
-          >
-            <Settings className="w-4 h-4" aria-hidden="true" />
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={onOpenSettings}
+              aria-label="Open space settings"
+              className="rm-press w-11 h-11 min-h-11 min-w-11 rounded-lg bg-surface-container hover:bg-surface-container-high text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors border-border cursor-pointer shadow-none shrink-0"
+            >
+              <Settings className="w-4 h-4" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

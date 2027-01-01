@@ -189,21 +189,21 @@ export function InStoreShoppingCard({
 
   return (
     <aside className="w-full" aria-label="In-store grocery checklist">
-      <Card className="rounded-2xl border-border/80 shadow-xs overflow-hidden lg:sticky lg:top-24 flex flex-col p-0 gap-0">
+      <Card className="rounded-xl border border-border shadow-none overflow-hidden flex flex-col p-0 gap-0 h-full">
         {/* Checklist Header */}
         <div className="px-4 sm:px-5 py-4 border-b border-border/60 bg-muted/40 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0"
+              className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0"
               aria-hidden="true"
             >
               <ShoppingCart className="w-4 h-4 stroke-[2.2]" />
             </span>
             <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm sm:text-base text-foreground leading-tight">
+              <h2 className="font-display font-semibold text-base text-foreground leading-tight">
                 In-Store Grocery Run
               </h2>
-              <span className="text-[11px] text-muted-foreground tabular-nums block truncate">
+              <span className="text-xs text-muted-foreground tabular-nums block truncate">
                 {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'} queued for{' '}
                 {householdName}
               </span>
@@ -211,9 +211,9 @@ export function InStoreShoppingCard({
           </div>
 
           {/* Assigned Flatmate Pill */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted text-xs font-medium text-foreground border border-border/50 shrink-0">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted text-xs font-medium text-foreground border border-border/60 shrink-0">
             <Avatar className="w-5 h-5">
-              <AvatarFallback className="bg-secondary text-secondary-foreground text-[10px] font-bold">
+              <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-semibold">
                 {shopperInitials}
               </AvatarFallback>
             </Avatar>
@@ -222,7 +222,7 @@ export function InStoreShoppingCard({
         </div>
 
         {/* Tap-to-Cross Checklist Rows */}
-        <div className="divide-y divide-border/50 p-2 text-sm max-h-[380px] overflow-y-auto [scrollbar-width:thin]">
+        <div className="divide-y divide-border/50 p-2 text-sm lg:max-h-[380px] lg:overflow-y-auto [scrollbar-width:thin]">
           {isLoading ? (
             <div role="status" className="p-8 text-center text-muted-foreground text-xs space-y-2">
               <div
@@ -235,7 +235,7 @@ export function InStoreShoppingCard({
             <div className="p-8 text-center text-muted-foreground space-y-1">
               <CheckCircle2 className="w-8 h-8 text-primary/40 mx-auto" aria-hidden="true" />
               <p className="text-xs font-bold text-foreground">Shopping cart is clear</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Sync low stock supplies or add items below for your next store run.
               </p>
             </div>
@@ -249,7 +249,7 @@ export function InStoreShoppingCard({
                 >
                   <label
                     htmlFor={`cart-item-${item.shoppingCartId}`}
-                    className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] py-1 cursor-pointer select-none"
+                    className="flex items-center gap-3 min-w-0 flex-1 min-h-11 py-1 cursor-pointer"
                   >
                     <Checkbox
                       id={`cart-item-${item.shoppingCartId}`}
@@ -321,7 +321,7 @@ export function InStoreShoppingCard({
                 disabled={inlineQuantity <= CART_ITEM_QUANTITY.MIN}
                 onClick={() => setInlineQuantity((q) => clampQuantity(q - 1))}
                 aria-label="Decrease quantity"
-                className="h-11 w-10 min-h-[44px] min-w-[40px] rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-11 w-11 min-h-11 min-w-11 rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Minus className="w-3.5 h-3.5" aria-hidden="true" />
               </Button>
@@ -333,7 +333,7 @@ export function InStoreShoppingCard({
                 value={inlineQuantity}
                 onChange={(e) => handleQuantityChange(e.target.value)}
                 onFocus={(e) => e.currentTarget.select()}
-                className="w-11 min-h-[44px] h-11 px-1 text-center text-sm font-semibold tabular-nums border-0 rounded-none bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                className="w-11 min-h-11 h-11 px-1 text-center text-sm font-semibold tabular-nums border-0 rounded-none bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
               />
               <Button
                 type="button"
@@ -342,7 +342,7 @@ export function InStoreShoppingCard({
                 disabled={inlineQuantity >= CART_ITEM_QUANTITY.MAX}
                 onClick={() => setInlineQuantity((q) => clampQuantity(q + 1))}
                 aria-label="Increase quantity"
-                className="h-11 w-10 min-h-[44px] min-w-[40px] rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-11 w-11 min-h-11 min-w-11 rounded-none text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               </Button>
@@ -374,7 +374,7 @@ export function InStoreShoppingCard({
             </div>
             <span className="font-semibold text-primary">Confirmed at checkout</span>
           </div>
-          <p className="text-[11px] text-muted-foreground text-center">
+          <p className="text-xs text-muted-foreground text-center">
             Enter the actual receipt total before recording the shared expense.
           </p>
         </div>
@@ -405,7 +405,7 @@ export function InStoreShoppingCard({
       </Card>
 
       <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl border-border bg-card p-5 sm:p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="sm:max-w-md rounded-xl border-border bg-card p-5 sm:p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
           <DialogHeader className="min-w-0">
             <DialogTitle className="font-display text-lg font-bold">
               Complete grocery checkout

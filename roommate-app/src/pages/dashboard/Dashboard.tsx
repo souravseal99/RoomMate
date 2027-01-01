@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronDown, Plus, CheckSquare } from 'lucide-react';
+import { Plus, CheckSquare } from 'lucide-react';
 import { useDashboardQuery } from '@/hooks/queries/useDashboardQueries';
 import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
 import { useInventoryQuery } from '@/hooks/queries/useInventoryQueries';
@@ -37,11 +37,31 @@ export function Dashboard() {
     amount: 0,
   });
 
-  const { isLoading, isError } = useDashboardQuery();
+  const { isLoading, isError, refetch } = useDashboardQuery();
   const { activeHouseholdId, activeHousehold, householdMembers } = useHousehold();
-  const { data: chores = [] } = useHouseholdChoresQuery(activeHouseholdId);
-  const { data: inventory = [] } = useInventoryQuery(activeHouseholdId);
-  const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
+  const {
+    data: chores = [],
+    isError: isChoresError,
+    refetch: refetchChores,
+  } = useHouseholdChoresQuery(activeHouseholdId);
+  const {
+    data: inventory = [],
+    isError: isInventoryError,
+    refetch: refetchInventory,
+  } = useInventoryQuery(activeHouseholdId);
+  const {
+    data: balancesData,
+    isError: isBalancesError,
+    refetch: refetchBalances,
+  } = useExpenseBalancesQuery(activeHouseholdId);
+
+  const hasAnyError = isError || isChoresError || isInventoryError || isBalancesError;
+  const handleRetryAll = () => {
+    void refetch();
+    void refetchChores();
+    void refetchInventory();
+    void refetchBalances();
+  };
 
   const balances = balancesData?.balances;
 
@@ -123,18 +143,25 @@ export function Dashboard() {
     );
   }
 
-  if (isError) {
+  if (hasAnyError) {
     return (
       <div
         role="alert"
         className="w-full max-w-7xl mx-auto py-12 text-center space-y-3 rounded-xl bg-card border border-border p-6"
       >
-        <p className="text-destructive font-bold text-base font-display">
+        <p className="text-destructive font-semibold text-base font-display">
           Failed to load dashboard metrics.
         </p>
-        <p className="text-muted-foreground text-xs font-mono">
+        <p className="text-muted-foreground text-xs">
           Please make sure the server is reachable and try again.
         </p>
+        <button
+          type="button"
+          onClick={handleRetryAll}
+          className="rm-press min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -170,12 +197,10 @@ export function Dashboard() {
   return (
     <div className="w-full max-w-7xl mx-auto py-1 sm:py-2 space-y-5">
       <div className="sr-only" aria-live="polite">
-        {`Dashboard loaded for ${activeHousehold?.name || 'your household'}. Net balance ${
-          currentMemberBalance >= 0 ? 'credit' : 'owed'
-        } ${formattedNetBalance}. ${lowStockItems.length} low stock items.`}
+        {`Dashboard loaded for ${activeHousehold?.name || 'your household'}. ${balanceDirection} ${formattedNetBalance}. ${lowStockItems.length} low stock items.`}
       </div>
 
-      {/* 1. Option A Header Strip (no heavy hero banner, no duplicate KPI tiles) */}
+      {/* 1. Balanced Editorial Header Strip (mobile-first reflow) */}
       <section
         aria-label="Household overview"
         className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-4 border-b border-border"
@@ -195,7 +220,6 @@ export function Dashboard() {
                     : 'text-foreground'
               }`}
             >
-              {currentMemberBalance < 0 ? '-' : ''}
               {formattedNetBalance}
             </span>
             {memberCount > 0 && (
@@ -237,11 +261,22 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* 2. Calm Editorial 2-Column Grid (7 Cols Left / 5 Cols Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full">
-        {/* Left Wing (7 Cols): Balances & Activity */}
-        <div className="lg:col-span-7 min-w-0 space-y-5">
+      {/* 2. Kitchen Table & Dinner Plans (matches Stitch V2 Refined B2 hierarchy right below header) */}
+      <section aria-label="Kitchen table and dinner plans" className="w-full min-w-0">
+        <KitchenTableCard />
+      </section>
+
+      {/* 3. Stitch V2 Refined B2 Grid: 1 col mobile -> 2 col tablet -> 3 balanced cols desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 items-start w-full">
+        {/* Column 1 (4 cols): Chores */}
+        <div className="lg:col-span-4 min-w-0">
+          <DutyStampPunchcard urgentChore={nextChore} />
+        </div>
+
+        {/* Column 2 (4 cols): House Ledger */}
+        <div className="lg:col-span-4 min-w-0">
           <OdometerBalanceCard
+            currentUserId={currentUserId}
             expensesAmount={currentMemberBalance}
             balances={balancesData?.balances || []}
             settlements={balancesData?.settlements || []}
@@ -250,31 +285,15 @@ export function Dashboard() {
             budgetTotal={balancesData?.budget?.total ?? 0}
             onOpenSettleModal={(target) => handleOpenSettle(target)}
           />
+        </div>
+
+        {/* Column 3 (4 cols): Pantry + Activity */}
+        <div className="md:col-span-2 lg:col-span-4 min-w-0 space-y-5">
+          <PantryFuelGauges />
 
           <ActivityFeedSection />
         </div>
-
-        {/* Right Wing (5 Cols): Next Chore & Pantry Low Stock */}
-        <div className="lg:col-span-5 min-w-0 space-y-5">
-          <DutyStampPunchcard urgentChore={nextChore} />
-
-          <PantryFuelGauges />
-        </div>
       </div>
-
-      {/* 3. Progressive disclosure for secondary coordination */}
-      <details className="group border-t border-border pt-2">
-        <summary className="list-none cursor-pointer min-h-11 px-1 py-2 flex items-center justify-between gap-3 text-sm font-medium text-foreground rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span>Kitchen table and dinner plans</span>
-          <ChevronDown
-            className="w-4 h-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-180 shrink-0"
-            aria-hidden="true"
-          />
-        </summary>
-        <div className="pt-2">
-          <KitchenTableCard />
-        </div>
-      </details>
 
       {/* Inline Settlement Dialog Modal */}
       <SettlementModal

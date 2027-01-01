@@ -26,7 +26,7 @@ export function PantryReservesCard({
   onPushCart,
 }: Readonly<PantryReservesCardProps>) {
   return (
-    <Card className="@container bg-card rounded-2xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
+    <Card className="@container bg-card rounded-xl p-5 sm:p-6 shadow-xs border-border flex flex-col gap-4">
       <CardHeader className="p-0 flex flex-row items-center justify-between gap-3 space-y-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -42,7 +42,7 @@ export function PantryReservesCard({
             <CardTitle className="font-bold text-sm text-foreground font-display leading-tight">
               <h2>Pantry &amp; Supplies</h2>
             </CardTitle>
-            <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
+            <p className="text-xs text-muted-foreground font-mono tabular-nums">
               {lowStockItems.length > 0
                 ? `${lowStockItems.length} item${
                     lowStockItems.length === 1 ? '' : 's'
@@ -54,14 +54,14 @@ export function PantryReservesCard({
         {lowStockItems.length > 0 ? (
           <Badge
             variant="outline"
-            className="px-2.5 py-1 rounded-full bg-destructive/10 text-destructive border-destructive/25 font-mono text-[10px] font-bold uppercase shrink-0"
+            className="px-2.5 py-1 rounded-full bg-destructive/10 text-destructive border-destructive/25 font-mono text-xs font-bold uppercase shrink-0"
           >
             Low Reserves
           </Badge>
         ) : (
           <Badge
             variant="outline"
-            className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 font-mono text-[10px] font-bold uppercase shrink-0"
+            className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border-primary/25 font-mono text-xs font-bold uppercase shrink-0"
           >
             Stocked
           </Badge>
@@ -100,11 +100,11 @@ export function PantryReservesCard({
                     className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden"
                   >
                     <div
-                      className="bg-destructive h-full rounded-full motion-safe:transition-all"
+                      className="bg-destructive h-full rounded-full motion-safe:transition-[width]"
                       style={{ width: `${barWidth}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-muted-foreground text-[10px] font-mono tabular-nums">
+                  <div className="flex justify-between text-muted-foreground text-xs font-mono tabular-nums">
                     <span>
                       Threshold: {threshold} {thresholdUnit} min reserve
                     </span>
@@ -118,7 +118,7 @@ export function PantryReservesCard({
               type="button"
               onClick={onPushCart}
               disabled={isPushingToCart}
-              className="w-full min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm motion-safe:active:scale-95 transition-all cursor-pointer border-b-2 border-primary-fixed-dim disabled:opacity-50 mt-1"
+              className="w-full min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm motion-safe:active:scale-95 transition-colors cursor-pointer border-b-2 border-primary-fixed-dim disabled:opacity-50 mt-1"
             >
               {isPushingToCart ? (
                 <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -135,9 +135,7 @@ export function PantryReservesCard({
           <div className="bg-surface-container rounded-xl p-4 text-center flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
             <Package className="w-6 h-6 text-primary mb-1" aria-hidden="true" />
             <span className="font-bold text-foreground">Pantry Fully Stocked</span>
-            <span className="text-[11px]">
-              No supplies are currently below their minimum reserves.
-            </span>
+            <span className="text-xs">No supplies are currently below their minimum reserves.</span>
           </div>
         )}
       </CardContent>

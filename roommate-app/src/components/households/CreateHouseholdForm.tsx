@@ -127,7 +127,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 flex flex-col flex-1">
           {/* Classic Suggestion Grid */}
           <div className="space-y-2">
-            <span className="text-[11px] uppercase tracking-widest font-bold text-muted-foreground font-mono">
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground font-mono">
               Pick a classic:
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -139,7 +139,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     type="button"
                     variant={isSelected ? 'default' : 'outline'}
                     onClick={() => handleChipClick(name)}
-                    className={`px-3 py-2.5 min-h-[44px] h-auto rounded-xl text-xs sm:text-sm font-bold text-left flex justify-between items-center transition-all cursor-pointer shadow-xs active:scale-95 group ${
+                    className={`px-3 py-2.5 min-h-[44px] h-auto rounded-xl text-xs sm:text-sm font-bold text-left flex justify-between items-center transition-colors cursor-pointer shadow-xs active:scale-95 group ${
                       isSelected
                         ? 'bg-primary/10 border-2 border-primary text-primary hover:bg-primary/15'
                         : 'bg-surface-container border-border text-foreground hover:border-primary/50 hover:bg-surface-container-high'
@@ -163,7 +163,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
           <div className="space-y-1.5">
             <label
               htmlFor="household-name"
-              className="text-[11px] uppercase tracking-widest font-bold text-muted-foreground block font-mono"
+              className="text-xs uppercase tracking-widest font-bold text-muted-foreground block font-mono"
             >
               Or type your own
             </label>
@@ -208,12 +208,12 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                 <span className="text-xs font-bold text-foreground">Living Space Essentials</span>
                 <Badge
                   variant="outline"
-                  className="text-[9px] font-mono font-bold uppercase tracking-wider bg-primary/10 text-primary border-primary/20 px-1.5 py-0.2"
+                  className="text-xs font-mono font-bold uppercase tracking-wider bg-primary/10 text-primary border-primary/20 px-1.5 py-0.2"
                 >
                   Optional
                 </Badge>
               </div>
-              <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium">
                 <span>{showEssentials ? 'Hide' : 'Configure now'}</span>
                 {showEssentials ? (
                   <ChevronUp className="w-3.5 h-3.5" />
@@ -225,7 +225,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
 
             {showEssentials && (
               <div className="p-3.5 pt-2 border-t border-border/60 space-y-3 bg-card/60">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Personalize your flat vitals. You can update these anytime in space settings.
                 </p>
 
@@ -236,7 +236,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.unitOrApt"
                     render={({ field }) => (
                       <FormItem>
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Unit / Apt #
                         </label>
                         <FormControl>
@@ -256,7 +256,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.targetRoommates"
                     render={({ field }) => (
                       <FormItem className="min-w-0">
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Target Capacity (Roommates)
                         </label>
                         <Select
@@ -293,7 +293,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.billingCycleDay"
                     render={({ field }) => (
                       <FormItem className="min-w-0">
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Billing Rollover Day
                         </label>
                         <Select
@@ -342,7 +342,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.trashDay"
                     render={({ field }) => (
                       <FormItem className="min-w-0">
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Trash Pickup Night
                         </label>
                         <Select value={field.value ?? 'Wednesday'} onValueChange={field.onChange}>
@@ -380,7 +380,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.wifiSsid"
                     render={({ field }) => (
                       <FormItem>
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Wi-Fi Network Name
                         </label>
                         <FormControl>
@@ -400,7 +400,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                     name="settings.wifiPassword"
                     render={({ field }) => (
                       <FormItem>
-                        <label className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider block">
+                        <label className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider block">
                           Wi-Fi Password
                         </label>
                         <FormControl>
@@ -422,7 +422,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
           {/* Connected Roommates Recommendation Preview */}
           {suggestedMembers.length > 0 && (
             <div className="space-y-1.5 pt-0.5">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 font-mono">
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 font-mono">
                 <Users className="w-3.5 h-3.5 text-primary" /> Your connected flatmates:
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -430,11 +430,11 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
                   <Badge
                     key={member.userId}
                     variant="outline"
-                    className="bg-surface-container-low border-border px-2.5 py-1 text-[11px] font-semibold rounded-lg text-foreground flex items-center gap-1.5 shadow-xs"
+                    className="bg-surface-container-low border-border px-2.5 py-1 text-xs font-semibold rounded-lg text-foreground flex items-center gap-1.5 shadow-xs"
                     title={`From ${member.sharedHouseholds.join(', ')}`}
                   >
                     <Avatar className="w-4 h-4">
-                      <AvatarFallback className="bg-surface text-[9px] font-bold text-foreground">
+                      <AvatarFallback className="bg-surface text-xs font-bold text-foreground">
                         {getInitials(member.name)}
                       </AvatarFallback>
                     </Avatar>
@@ -450,7 +450,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
             <Button
               type="submit"
               disabled={createMutation.isPending}
-              className="w-full min-h-[48px] h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-extrabold text-sm sm:text-base flex items-center justify-between px-5 shadow-sm active:scale-[0.98] transition-all cursor-pointer border-b-2 border-primary-fixed-dim"
+              className="w-full min-h-[48px] h-12 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-extrabold text-sm sm:text-base flex items-center justify-between px-5 shadow-sm active:scale-[0.98] transition-colors cursor-pointer border-b-2 border-primary-fixed-dim"
             >
               {createMutation.isPending ? (
                 <div className="flex items-center gap-2 mx-auto">
@@ -479,7 +479,7 @@ export default function CreateHouseholdForm({ onSuccess, onSwitchToJoin }: Props
               </p>
             )}
 
-            <p className="text-center text-[10px] sm:text-[11px] text-muted-foreground/80 max-w-xs mx-auto leading-normal">
+            <p className="text-center text-xs sm:text-xs text-muted-foreground/80 max-w-xs mx-auto leading-normal">
               By creating a household, you agree to our Shared Space Guidelines.
             </p>
           </div>

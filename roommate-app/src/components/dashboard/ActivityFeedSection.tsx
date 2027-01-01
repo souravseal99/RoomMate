@@ -45,7 +45,12 @@ export function ActivityFeedSection() {
   const [filter, setFilter] = useState<'all' | 'expense' | 'chore'>('all');
   const [openPickerId, setOpenPickerId] = useState<string | null>(null);
 
-  const { data: activities = [], isLoading } = useActivityFeedQuery(householdId, filter);
+  const {
+    data: activities = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useActivityFeedQuery(householdId, filter);
   const toggleReactionMutation = useToggleReactionMutation(householdId);
 
   const handleSelectEmoji = (activityId: string, emoji: string) => {
@@ -138,7 +143,7 @@ export function ActivityFeedSection() {
     if (item.type === 'CHORE_COMPLETED') {
       return (
         <div className="flex items-center gap-1.5 text-xs mt-0.5">
-          <span className="text-primary font-medium">Duty completed</span>
+          <span className="text-primary font-medium">Chore completed</span>
           <span className="text-muted-foreground">·</span>
           <span className="text-muted-foreground tabular-nums">{timeStr}</span>
         </div>
@@ -158,9 +163,11 @@ export function ActivityFeedSection() {
     }
 
     if (item.type === 'SETTLEMENT') {
-      const method = item.metadata?.method || 'Payment settled';
+      const rawMethod = item.metadata?.method || '';
+      const method =
+        !rawMethod || rawMethod.toLowerCase().includes('ach') ? 'Off-app payment' : rawMethod;
       return (
-        <p className="text-muted-foreground text-[11px] mt-0.5">
+        <p className="text-muted-foreground text-xs mt-0.5">
           {timeStr} · {method}
         </p>
       );
@@ -169,7 +176,7 @@ export function ActivityFeedSection() {
     // Expense
     const notes = item.metadata?.category || item.description || 'Shared expense';
     return (
-      <p className="text-muted-foreground text-[11px] mt-0.5">
+      <p className="text-muted-foreground text-xs mt-0.5">
         {timeStr} · {notes}
       </p>
     );
@@ -178,11 +185,11 @@ export function ActivityFeedSection() {
   return (
     <Card
       id="activity-pulse-feed"
-      aria-label="Household Pulse Activity Feed"
-      className="bg-card rounded-xl p-5 border border-border shadow-none space-y-3 select-none"
+      aria-label="Household activity"
+      className="bg-card rounded-xl p-5 border border-border shadow-none space-y-3 min-w-0"
     >
       {/* Header with Segmented Filter Tabs */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
+      <CardHeader className="p-0 flex flex-wrap items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
         <CardTitle>
           <h2 className="text-base font-semibold tracking-tight text-foreground truncate">
             Activity
@@ -201,7 +208,7 @@ export function ActivityFeedSection() {
               aria-pressed={filter === tab}
               onClick={() => setFilter(tab)}
               className={cn(
-                'px-2.5 min-h-8 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer',
+                'px-3 min-h-11 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer',
                 filter === tab
                   ? 'bg-card text-foreground border border-border'
                   : 'text-muted-foreground hover:text-foreground border border-transparent'
@@ -220,14 +227,28 @@ export function ActivityFeedSection() {
             <div className="py-8 text-center text-xs text-muted-foreground">
               Loading household activity...
             </div>
+          ) : isError ? (
+            <div role="alert" className="py-6 text-center space-y-2">
+              <p className="text-xs font-medium text-destructive">
+                Could not load recent activity.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="rm-press min-h-11 px-4 rounded-lg border border-border bg-surface-container text-xs font-semibold text-foreground hover:bg-surface-container-high cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
           ) : filteredItems.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
               No recent household activities found.
             </div>
           ) : (
             filteredItems.map((item, idx) => {
-              const displayEmoji = item.userReactedEmoji || item.dominantEmoji || '❤️';
+              const displayEmoji = item.userReactedEmoji || item.dominantEmoji;
               const reactionCount = item.totalReactionCount;
+              const hasReactions = reactionCount > 0 && Boolean(displayEmoji);
               const userInitial = (item.user?.name || 'F').charAt(0).toUpperCase();
 
               return (
@@ -262,17 +283,31 @@ export function ActivityFeedSection() {
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          aria-label={`Reaction ${displayEmoji} ${reactionCount}. Click to pick or change emoji reaction.`}
+                          aria-label={
+                            hasReactions
+                              ? `Reaction ${displayEmoji} ${reactionCount}. Click to pick or change emoji reaction.`
+                              : 'Add emoji reaction'
+                          }
                           className={cn(
-                            'rm-press min-h-11 h-auto px-2.5 py-1 text-xs rounded-full border transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer',
+                            'rm-press min-h-11 min-w-11 h-auto px-2.5 py-1 text-xs rounded-full border transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer',
                             item.userReacted
                               ? 'bg-primary/10 border-primary/40 text-primary font-semibold hover:bg-primary/20'
                               : 'bg-card border-border hover:bg-surface-container text-foreground'
                           )}
                         >
-                          <span className="text-sm leading-none">{displayEmoji}</span>
-                          <span className="text-xs font-bold tabular-nums">{reactionCount}</span>
-                          <SmilePlus className="w-3 h-3 opacity-40 hover:opacity-100 transition-opacity ml-0.5" />
+                          {hasReactions ? (
+                            <>
+                              <span className="text-sm leading-none">{displayEmoji}</span>
+                              <span className="text-xs font-bold tabular-nums">
+                                {reactionCount}
+                              </span>
+                            </>
+                          ) : (
+                            <SmilePlus
+                              className="w-4 h-4 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
                         </button>
                       </PopoverTrigger>
 

@@ -108,13 +108,13 @@ export function SpendCapsBudgetsTab({
       category: 'Communal Cleaning & Supplies',
       spent: bucketTotals.supplies,
       cap: Math.round(totalBudgetCap * 0.15),
-      color: 'bg-amber-600',
+      color: 'bg-primary/70',
     },
     {
       category: 'Takeout & Social Dining',
       spent: bucketTotals.takeout,
       cap: Math.round(totalBudgetCap * 0.15),
-      color: 'bg-emerald-600',
+      color: 'bg-secondary/70',
     },
     ...(bucketTotals.other > 0
       ? [
@@ -134,69 +134,61 @@ export function SpendCapsBudgetsTab({
     <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Header Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
-            Monthly Shared Outlay
-          </span>
-          <div className="font-display font-extrabold text-2xl text-foreground font-mono tabular-nums">
+        <Card className="bg-card rounded-xl p-5 border border-border shadow-none gap-1">
+          <span className="text-xs text-muted-foreground font-medium">Spent this month</span>
+          <div className="font-display font-semibold text-2xl text-foreground tabular-nums">
             {formatCurrency(totalSpent)}
           </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             Combined spend across {memberCount} {memberCount === 1 ? 'flatmate' : 'flatmates'}
           </span>
         </Card>
 
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
-            Fair Share Target
-          </span>
-          <div className="font-display font-extrabold text-2xl text-primary font-mono tabular-nums">
+        <Card className="bg-card rounded-xl p-5 border border-border shadow-none gap-1">
+          <span className="text-xs text-muted-foreground font-medium">Your share</span>
+          <div className="font-display font-semibold text-2xl text-primary tabular-nums">
             {formatCurrency(perTenantShare)}
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            Per-tenant equalized domestic quota
-          </span>
+          <span className="text-xs text-muted-foreground">Equal 1/{memberCount} split</span>
         </Card>
 
-        <Card className="bg-card rounded-2xl p-5 border-border shadow-xs gap-1">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold font-mono">
-            Cap Health
-          </span>
+        <Card className="bg-card rounded-xl p-5 border border-border shadow-none gap-1">
+          <span className="text-xs text-muted-foreground font-medium">Monthly cap</span>
           <div
-            className={`font-display font-extrabold text-2xl font-mono tabular-nums ${
+            className={`font-display font-semibold text-2xl tabular-nums ${
               !hasBudgetCap
                 ? 'text-foreground'
                 : utilizationPercentage >= 90
                   ? 'text-destructive'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-primary'
             }`}
           >
-            {hasBudgetCap ? `${utilizationPercentage}% Utilized` : 'Not Set'}
+            {hasBudgetCap ? `${utilizationPercentage}% used` : 'Not set'}
           </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {hasBudgetCap
-              ? `${formatCurrency(bufferRemaining)} buffer remaining in cycle`
-              : 'Configure a monthly cap in Household Settings'}
+              ? `${formatCurrency(bufferRemaining)} remaining this cycle`
+              : 'Configure a monthly cap in Space settings'}
           </span>
         </Card>
       </div>
 
       {/* 2. Category Budget Progress Meters */}
-      <Card className="bg-card rounded-2xl p-5 sm:p-6 border-border shadow-xs gap-5">
-        <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/40 space-y-0">
+      <Card className="bg-card rounded-xl p-5 border border-border shadow-none gap-5">
+        <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/60 space-y-0">
           <div>
-            <CardTitle className="font-display font-extrabold text-lg text-foreground">
-              <h2>Category Spend Allocations</h2>
+            <CardTitle className="font-display font-semibold text-base text-foreground">
+              <h2>Category spend breakdown</h2>
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Progress against monthly flatmate expenditure thresholds
+              Actual share of recorded household expenses
             </p>
           </div>
           <Badge
             variant="outline"
-            className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-surface-container border-border/50 text-foreground tabular-nums self-start sm:self-auto"
+            className="text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container border-border text-foreground tabular-nums self-start sm:self-auto"
           >
-            Cycle Cap: {hasBudgetCap ? formatCurrency(totalBudgetCap) : 'Not set'}
+            Cap: {hasBudgetCap ? formatCurrency(totalBudgetCap) : 'Not set'}
           </Badge>
         </CardHeader>
 

@@ -20,24 +20,24 @@ export function ExpensesTabBar({ activeTab, onTabChange, badgeCount = {} }: Expe
   const tabs = [
     {
       id: 'tab-active-ledger' as ExpensesTabId,
-      label: 'Active Ledger',
+      label: 'Ledger',
       icon: Receipt,
       badge: badgeCount.ledgerCount,
     },
     {
       id: 'tab-payback-routes' as ExpensesTabId,
-      label: 'Payback Routes & Graph',
+      label: 'Transfers',
       icon: GitFork,
       badge: badgeCount.debtsCount,
     },
     {
       id: 'tab-spend-caps' as ExpensesTabId,
-      label: 'Spend Caps & Budgets',
+      label: 'Budgets',
       icon: PieChart,
     },
     {
       id: 'tab-receipts' as ExpensesTabId,
-      label: 'Receipts Vault',
+      label: 'Receipts',
       icon: FileText,
       badge: badgeCount.receiptsCount,
     },

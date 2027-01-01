@@ -11,8 +11,14 @@ import { useSendPaymentNudgeMutation } from '@/hooks/queries/useNotificationQuer
 import type { BalanceEntry, OptimizedSettlement, RecentBill } from '@/types/expenseTypes';
 
 interface OdometerBalanceCardProps {
+  currentUserId?: string;
   expensesAmount?: number;
-  onOpenSettleModal?: (recipient?: { name: string; amount: number; toUserId?: string }) => void;
+  onOpenSettleModal?: (recipient?: {
+    name: string;
+    amount: number;
+    fromUserId?: string;
+    toUserId?: string;
+  }) => void;
   balances?: BalanceEntry[];
   settlements?: OptimizedSettlement[];
   recentBills?: RecentBill[];
@@ -21,6 +27,7 @@ interface OdometerBalanceCardProps {
 }
 
 export function OdometerBalanceCard({
+  currentUserId = '',
   balances = [],
   recentBills = [],
   budgetSpent = 0,
@@ -30,66 +37,26 @@ export function OdometerBalanceCard({
   const { activeHouseholdId } = useHousehold();
   const paymentNudgeMutation = useSendPaymentNudgeMutation();
 
-  // Active Billing Cycle & Formatted Current Date (e.g. "1st Nov(11), 26" & "Nov 1 - 30 Cycle")
   const billingCycle = useMemo(() => {
     const now = new Date();
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    const month = monthNames[now.getMonth()];
+    const monthShort = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(now);
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-
-    const day = now.getDate();
-    const getOrdinalSuffix = (d: number) => {
-      if (d >= 11 && d <= 13) return 'th';
-      switch (d % 10) {
-        case 1:
-          return 'st';
-        case 2:
-          return 'nd';
-        case 3:
-          return 'rd';
-        default:
-          return 'th';
-      }
-    };
-
-    const currentDate = `${day}${getOrdinalSuffix(day)} ${month}(${now.getMonth() + 1}), ${String(now.getFullYear()).slice(-2)}`;
+    const currentDate = new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(now);
 
     return {
       currentDate,
-      range: `${month} 1 - ${lastDay} Cycle`,
+      range: `${monthShort} 1 - ${lastDay} cycle`,
     };
   }, []);
 
-  const currentMonthName = useMemo(() => {
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return monthNames[new Date().getMonth()].toUpperCase();
-  }, []);
+  const currentMonthName = useMemo(
+    () => new Intl.DateTimeFormat(undefined, { month: 'short' }).format(new Date()),
+    []
+  );
 
   const handleNudge = (recipientId: string, name: string, amount: number) => {
     if (!activeHouseholdId || !recipientId) return;
@@ -116,8 +83,8 @@ export function OdometerBalanceCard({
 
   return (
     <Card
-      aria-label="Active House Ledger & Financial Clarity"
-      className="rounded-xl p-5 border border-border shadow-none flex flex-col gap-4 bg-card select-none"
+      aria-label="House ledger"
+      className="rounded-xl p-5 border border-border shadow-none flex flex-col gap-4 bg-card min-w-0"
     >
       {/* 1. Top Header */}
       <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
@@ -193,7 +160,7 @@ export function OdometerBalanceCard({
                         {formatted}
                       </span>
 
-                      {isOwes && (
+                      {isOwes && entry.userId !== currentUserId && (
                         <Button
                           type="button"
                           variant="outline"
@@ -244,30 +211,22 @@ export function OdometerBalanceCard({
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-xs sm:text-[13px] text-foreground leading-none tracking-tight font-sans">
-                            {bill.description}
-                          </p>
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-medium font-sans">
-                            <span className="w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center">
-                              {bill.payerInitial}
-                            </span>
-                            <span>{bill.payerName} (Payer)</span>
-                          </span>
-                        </div>
-                        <p className="text-muted-foreground text-xs mt-1 font-sans">
-                          Auto-split {bill.splitCount} ways
+                        <p className="font-semibold text-sm text-foreground leading-snug truncate">
+                          {bill.description}
+                        </p>
+                        <p className="text-muted-foreground text-xs mt-0.5 truncate">
+                          Paid by {bill.payerName} · {bill.splitCount} ways
                           {bill.createdAt
-                            ? ` · ${new Date(bill.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+                            ? ` · ${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(bill.createdAt))}`
                             : ''}
                         </p>
                       </div>
                     </div>
                     <div className="text-left sm:text-right shrink-0 pl-10 sm:pl-0 flex sm:block items-baseline gap-2">
-                      <span className="font-mono font-bold text-foreground text-xs sm:text-[13px] block tabular-nums">
+                      <span className="font-semibold text-foreground text-sm block tabular-nums">
                         {formatCurrency(bill.userShare)}
                       </span>
-                      <span className="font-mono text-[10px] text-muted-foreground block tabular-nums">
+                      <span className="text-xs text-muted-foreground block tabular-nums">
                         {formatCurrency(bill.totalAmount)} total
                       </span>
                     </div>
@@ -297,7 +256,7 @@ export function OdometerBalanceCard({
               <button
                 type="button"
                 onClick={() => navigate('/settings')}
-                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                className="min-h-11 px-2 -mr-2 rounded-lg text-xs font-semibold text-primary hover:underline cursor-pointer inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 No budget set · Configure
               </button>
@@ -322,8 +281,8 @@ export function OdometerBalanceCard({
       </CardContent>
 
       {/* 5. FOOTER LINK & CYCLE NOTE */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground pt-3 font-mono border-t border-border/60">
-        <span className="text-[11px] text-muted-foreground font-mono">{billingCycle.range}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-3 border-t border-border/60">
+        <span className="text-xs text-muted-foreground">{billingCycle.range}</span>
         <Button
           type="button"
           variant="ghost"

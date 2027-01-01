@@ -41,7 +41,7 @@ export default function DeleteHouseholdModal({ household, open, onOpenChange }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border border-border max-w-md p-0 overflow-hidden shadow-xl rounded-2xl select-none">
+      <DialogContent className="bg-card text-foreground border border-border max-w-md p-0 overflow-hidden shadow-xl rounded-xl select-none">
         <DialogHeader className="p-6 bg-destructive/10 border-b border-border/60">
           <DialogTitle className="text-xl font-bold text-destructive flex items-center gap-2">
             <AlertOctagon className="w-5 h-5" />
@@ -84,7 +84,7 @@ export default function DeleteHouseholdModal({ household, open, onOpenChange }: 
             variant="destructive"
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
-            className="min-h-[44px] bg-destructive hover:opacity-90 text-white font-bold active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 rounded-xl"
+            className="min-h-[44px] bg-destructive hover:opacity-90 text-white font-bold active:scale-95 transition-colors cursor-pointer flex items-center gap-1.5 rounded-xl"
           >
             {deleteMutation.isPending ? (
               <>
