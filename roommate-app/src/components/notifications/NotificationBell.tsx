@@ -68,7 +68,7 @@ export function NotificationBell() {
   const navigate = useNavigate();
 
   useNotificationStream(true);
-  const { data, isLoading } = useNotificationsQuery(true, 20);
+  const { data, isLoading, isError, refetch } = useNotificationsQuery(true, 20);
   const markReadMutation = useMarkNotificationReadMutation();
   const markAllMutation = useMarkAllNotificationsReadMutation();
   const deleteMutation = useDeleteNotificationMutation();
@@ -107,15 +107,15 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
-          className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all relative cursor-pointer active:scale-95 shadow-xs ${
+          className={`w-11 h-11 rounded-full border inline-flex items-center justify-center transition-colors relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             open
-              ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
-              : 'bg-surface-container-low hover:bg-surface-container-high border-border/50 text-muted-foreground hover:text-foreground'
+              ? 'bg-primary-container border-primary/50 text-primary'
+              : 'bg-surface-container hover:bg-surface-container-high border-border text-foreground'
           }`}
         >
-          <Bell className="w-4 h-4" />
+          <Bell className="w-5 h-5" aria-hidden="true" />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold flex items-center justify-center rounded-full bg-primary text-primary-foreground border-2 border-background">
+            <Badge className="absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 text-xs font-bold flex items-center justify-center rounded-full bg-primary text-primary-foreground border-2 border-background leading-none">
               {unreadCount > 9 ? '9+' : unreadCount}
             </Badge>
           )}
@@ -125,12 +125,12 @@ export function NotificationBell() {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 sm:w-96 p-0 rounded-2xl bg-card border-border shadow-xl overflow-hidden"
+        className="w-80 sm:w-96 max-w-[calc(100vw-2rem)] p-0 rounded-xl bg-card border-border shadow-xl overflow-hidden"
       >
         <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between gap-2">
           <div>
             <h3 className="font-display font-bold text-sm text-foreground">Notifications</h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
             </p>
           </div>
@@ -141,7 +141,7 @@ export function NotificationBell() {
               size="sm"
               disabled={markAllMutation.isPending}
               onClick={() => markAllMutation.mutate()}
-              className="h-8 px-2.5 text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10 cursor-pointer"
+              className="min-h-11 px-3 text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10 cursor-pointer"
             >
               <CheckCheck className="w-3.5 h-3.5 mr-1" />
               Mark all read
@@ -154,13 +154,27 @@ export function NotificationBell() {
             <div className="p-6 text-center text-xs text-muted-foreground">
               Loading notifications…
             </div>
+          ) : isError ? (
+            <div className="p-6 text-center flex flex-col items-center gap-3">
+              <p className="text-xs font-semibold text-destructive">
+                Could not load notifications.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void refetch()}
+                className="min-h-11 px-4 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Retry
+              </Button>
+            </div>
           ) : items.length === 0 ? (
             <div className="p-8 text-center flex flex-col items-center gap-2">
               <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-muted-foreground">
                 <Bell className="w-4 h-4" />
               </div>
               <p className="text-xs font-semibold text-foreground">You&apos;re all caught up!</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 New expenses, nudges, and reminders will show up here.
               </p>
             </div>
@@ -197,14 +211,14 @@ export function NotificationBell() {
                             {sticky && (
                               <Badge
                                 variant="secondary"
-                                className="px-1.5 py-0 text-[9px] font-semibold inline-flex items-center gap-0.5 shrink-0"
+                                className="px-1.5 py-0 text-xs font-semibold inline-flex items-center gap-0.5 shrink-0"
                               >
                                 <Pin className="w-2.5 h-2.5" />
                                 Pinned
                               </Badge>
                             )}
                           </span>
-                          <span className="text-[10px] text-muted-foreground shrink-0">
+                          <span className="text-xs text-muted-foreground shrink-0">
                             {formatTimeAgo(item.createdAt)}
                           </span>
                         </div>
@@ -225,7 +239,7 @@ export function NotificationBell() {
                         aria-label={`Delete ${item.title}`}
                         disabled={deleteMutation.isPending}
                         onClick={() => deleteMutation.mutate(item.notificationId)}
-                        className="self-center mr-2 h-8 w-8 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+                        className="self-center mr-1 min-w-11 min-h-11 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>

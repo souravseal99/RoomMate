@@ -38,7 +38,7 @@ const CHARTER_RULES = [
 export function DutyCharterModal({ open, memberCount = 0, onClose }: DutyCharterModalProps) {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-full max-w-lg bg-card rounded-2xl p-6 shadow-xl border-border flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
+      <DialogContent className="w-full max-w-lg bg-card rounded-xl p-6 shadow-xl border-border flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
         {/* Header */}
         <DialogHeader className="p-0 border-b border-border/50 pb-3 text-left">
           <div className="flex items-center gap-2.5">
@@ -78,11 +78,8 @@ export function DutyCharterModal({ open, memberCount = 0, onClose }: DutyCharter
 
         {/* Footer */}
         <DialogFooter className="flex flex-row items-center justify-between pt-2 border-t border-border/50 sm:justify-between">
-          <span className="text-[11px] text-muted-foreground italic flex items-center gap-1 tabular-nums">
-            <CheckCircle
-              className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-              aria-hidden="true"
-            />
+          <span className="text-xs text-muted-foreground italic flex items-center gap-1 tabular-nums">
+            <CheckCircle className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             {memberCount > 0
               ? `Shared across ${memberCount} ${memberCount === 1 ? 'flatmate' : 'flatmates'}`
               : 'Household shared standard'}
@@ -90,7 +87,7 @@ export function DutyCharterModal({ open, memberCount = 0, onClose }: DutyCharter
           <Button
             type="button"
             onClick={onClose}
-            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs border-b-2 border-primary-fixed-dim transition-all cursor-pointer motion-safe:active:scale-95"
+            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs border-b-2 border-primary-fixed-dim transition-colors cursor-pointer motion-safe:active:scale-95"
           >
             Understood
           </Button>

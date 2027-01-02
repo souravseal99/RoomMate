@@ -297,12 +297,16 @@ export function Chores() {
       <div
         aria-busy="true"
         aria-label="Loading household chores"
-        className="w-full max-w-[1360px] mx-auto space-y-6 py-6"
+        className="w-full max-w-[1220px] mx-auto space-y-6 py-6"
       >
-        <div className="h-14 w-full rounded-2xl bg-surface-container motion-safe:animate-pulse" />
+        <div className="h-14 w-full rounded-xl bg-surface-container motion-safe:animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-6 h-44 rounded-xl bg-surface-container motion-safe:animate-pulse" />
+          <div className="lg:col-span-6 h-44 rounded-xl bg-surface-container motion-safe:animate-pulse" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 h-96 rounded-2xl bg-surface-container motion-safe:animate-pulse" />
-          <div className="lg:col-span-4 h-96 rounded-2xl bg-surface-container motion-safe:animate-pulse" />
+          <div className="lg:col-span-6 h-96 rounded-xl bg-surface-container motion-safe:animate-pulse" />
+          <div className="lg:col-span-6 h-96 rounded-xl bg-surface-container motion-safe:animate-pulse" />
         </div>
       </div>
     );
@@ -340,6 +344,11 @@ export function Chores() {
 
   const focusChore =
     overdueChores[0] || filteredTodayChores[0] || filteredUpcomingChores[0] || null;
+  const focusDueLabel = overdueChores[0]
+    ? 'Overdue'
+    : filteredTodayChores[0]
+      ? 'Due Today'
+      : 'Upcoming';
   const focusProgressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const canRemindFocus = Boolean(focusChore?.assignedToId && focusChore.assignedToId !== userId);
 
@@ -381,7 +390,7 @@ export function Chores() {
                     Your Next Duty
                   </span>
                   <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                    Due Today
+                    {focusDueLabel}
                   </span>
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold text-foreground truncate">

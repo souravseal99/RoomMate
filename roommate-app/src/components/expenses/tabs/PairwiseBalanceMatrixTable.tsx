@@ -85,7 +85,7 @@ export function PairwiseBalanceMatrixTable({
   }, [householdMembers, balances, currentUserId]);
 
   return (
-    <Card className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border gap-4">
+    <Card className="@container bg-card rounded-xl shadow-xs p-5 sm:p-6 border-border gap-4">
       <CardHeader className="p-0 flex flex-row items-center justify-between pb-2 border-b border-border/40 space-y-0">
         <div>
           <CardTitle
@@ -116,7 +116,7 @@ export function PairwiseBalanceMatrixTable({
             >
               <Table className="w-full text-left text-xs">
                 <TableHeader className="sticky top-0 bg-card z-10">
-                  <TableRow className="border-b border-border/40 text-muted-foreground font-mono text-[11px] uppercase">
+                  <TableRow className="border-b border-border/40 text-muted-foreground font-mono text-xs uppercase">
                     <TableHead scope="col" className="py-2.5 px-3 font-semibold">
                       Flatmate
                     </TableHead>
@@ -156,15 +156,15 @@ export function PairwiseBalanceMatrixTable({
 
                         <TableCell className="py-3 px-3 text-muted-foreground">
                           {owesYou ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+                            <span className="inline-flex items-center gap-1 text-primary font-semibold text-xs">
                               They <ArrowRight className="w-3 h-3" aria-hidden="true" /> You
                             </span>
                           ) : youOwe ? (
-                            <span className="inline-flex items-center gap-1 text-destructive font-semibold text-[11px]">
+                            <span className="inline-flex items-center gap-1 text-destructive font-semibold text-xs">
                               You <ArrowRight className="w-3 h-3" aria-hidden="true" /> Them
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-muted-foreground text-[11px]">
+                            <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
                               <Check className="w-3 h-3" aria-hidden="true" /> Balanced
                             </span>
                           )}
@@ -174,7 +174,7 @@ export function PairwiseBalanceMatrixTable({
                           <span
                             className={`font-mono font-bold tabular-nums ${
                               owesYou
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-primary'
                                 : youOwe
                                   ? 'text-destructive'
                                   : 'text-muted-foreground'
@@ -190,7 +190,7 @@ export function PairwiseBalanceMatrixTable({
 
                         <TableCell className="py-3 px-3 text-right">
                           {isSettled ? (
-                            <span className="text-[11px] font-mono text-muted-foreground">
+                            <span className="text-xs font-mono text-muted-foreground">
                               All Square
                             </span>
                           ) : (
@@ -206,7 +206,7 @@ export function PairwiseBalanceMatrixTable({
                                   amount: netAmount,
                                 })
                               }
-                              className="px-3 min-h-[44px] rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-bold text-xs transition-all cursor-pointer motion-safe:active:scale-95 border-border/50 h-auto py-1.5"
+                              className="px-3 min-h-[44px] rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-bold text-xs transition-colors cursor-pointer motion-safe:active:scale-95 border-border/50 h-auto py-1.5"
                             >
                               Settle Up
                             </Button>
@@ -239,9 +239,9 @@ export function PairwiseBalanceMatrixTable({
                       </Avatar>
                       <div className="min-w-0">
                         <p className="font-bold text-foreground truncate">{memberName}</p>
-                        <p className="text-[11px] font-mono">
+                        <p className="text-xs font-mono">
                           {owesYou ? (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                            <span className="text-primary font-semibold">
                               They owe you +{formatCurrency(netAmount)}
                             </span>
                           ) : youOwe ? (
@@ -259,9 +259,7 @@ export function PairwiseBalanceMatrixTable({
 
                     <div className="shrink-0">
                       {isSettled ? (
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          All Square
-                        </span>
+                        <span className="text-xs font-mono text-muted-foreground">All Square</span>
                       ) : (
                         <Button
                           type="button"
@@ -275,7 +273,7 @@ export function PairwiseBalanceMatrixTable({
                               amount: netAmount,
                             })
                           }
-                          className="px-3 min-h-[44px] rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-bold text-xs transition-all cursor-pointer motion-safe:active:scale-95 border-border/50"
+                          className="px-3 min-h-[44px] rounded-lg bg-surface-container hover:bg-surface-container-high text-foreground font-bold text-xs transition-colors cursor-pointer motion-safe:active:scale-95 border-border/50"
                         >
                           Settle Up
                         </Button>

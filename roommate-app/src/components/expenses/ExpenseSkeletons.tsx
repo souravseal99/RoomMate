@@ -5,7 +5,7 @@ export function NetBalanceBannerSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading net balance"
-      className="w-full bg-card rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-border shadow-xs"
+      className="w-full bg-card rounded-xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-border shadow-xs"
     >
       <div className="flex items-center gap-4">
         <Skeleton className="w-20 h-20 rounded-full shrink-0" />
@@ -31,7 +31,7 @@ export function RoommateBalancesSkeleton() {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-card rounded-2xl p-4 flex flex-col gap-3 border border-border shadow-xs"
+            className="bg-card rounded-xl p-4 flex flex-col gap-3 border border-border shadow-xs"
           >
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ export function ExpenseLedgerSkeleton() {
         <Skeleton className="h-6 w-36" />
         <Skeleton className="h-4 w-16" />
       </div>
-      <div className="bg-card rounded-2xl border border-border shadow-xs overflow-hidden divide-y divide-border">
+      <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden divide-y divide-border">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="flex items-center justify-between p-3 px-4">
             <div className="flex items-center gap-3">

@@ -183,7 +183,7 @@ export default function Expenses() {
   if (!selectedHousehold?.value) {
     return (
       <section className="container mx-auto px-4 py-8 max-w-5xl flex flex-col items-center justify-center min-h-[60vh] text-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center text-muted-foreground border border-border">
+        <div className="w-16 h-16 rounded-xl bg-surface-container flex items-center justify-center text-muted-foreground border border-border">
           <AlertCircle className="w-8 h-8 text-primary" />
         </div>
         <div className="space-y-1 max-w-md">
@@ -320,7 +320,7 @@ export default function Expenses() {
       )}
 
       {/* FLOATING ACTION BUTTON (Mobile & Desktop Quick Access) */}
-      <div className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-40">
+      <div className="fixed bottom-24 right-4 lg:bottom-8 lg:right-8 z-40">
         <button
           type="button"
           aria-label="Log New Expense"

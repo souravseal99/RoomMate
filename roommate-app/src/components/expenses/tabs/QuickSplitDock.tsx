@@ -167,7 +167,7 @@ export function QuickSplitDock({
   return (
     <Card
       aria-label="1-Tap Instant Split Dock"
-      className="@container bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border relative overflow-hidden flex flex-col gap-4"
+      className="@container bg-card rounded-xl shadow-xs p-5 sm:p-6 border-border relative overflow-hidden flex flex-col gap-4"
     >
       {/* Split Bill Form */}
       <div
@@ -200,7 +200,7 @@ export function QuickSplitDock({
                 aria-pressed={isSelected}
                 variant={isSelected ? 'default' : 'outline'}
                 onClick={() => handleSelectQuickAmount(val)}
-                className={`px-3 min-h-[44px] rounded-lg text-xs font-bold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 tabular-nums ${
+                className={`px-3 min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer motion-safe:active:scale-95 h-auto py-2 tabular-nums ${
                   isSelected
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-surface-container hover:bg-surface-container-high text-foreground border-transparent'
@@ -250,7 +250,7 @@ export function QuickSplitDock({
             <Button
               type="submit"
               disabled={createExpenseMutation.isPending || numAmount <= 0}
-              className="@3xl:hidden shrink-0 min-h-[48px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-xl shadow-sm border-b-2 border-primary-fixed-dim transition-all flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 px-4 sm:px-6 py-2"
+              className="@3xl:hidden shrink-0 min-h-[48px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-xl shadow-sm border-b-2 border-primary-fixed-dim transition-colors flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 px-4 sm:px-6 py-2"
             >
               {createExpenseMutation.isPending ? (
                 <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -293,7 +293,7 @@ export function QuickSplitDock({
                   aria-pressed={isActive}
                   variant={isActive ? 'default' : 'outline'}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 shrink-0 ${
+                  className={`flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer motion-safe:active:scale-95 h-auto py-2 shrink-0 ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-xs'
                       : 'bg-card text-muted-foreground hover:text-foreground hover:bg-card/80 border-border/50'
@@ -310,7 +310,7 @@ export function QuickSplitDock({
           <Button
             type="submit"
             disabled={createExpenseMutation.isPending || numAmount <= 0}
-            className="hidden @3xl:flex shrink-0 min-h-[48px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm rounded-xl shadow-sm border-b-2 border-primary-fixed-dim transition-all items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 px-5 py-2"
+            className="hidden @3xl:flex shrink-0 min-h-[48px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm rounded-xl shadow-sm border-b-2 border-primary-fixed-dim transition-colors items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 disabled:opacity-50 px-5 py-2"
           >
             {createExpenseMutation.isPending ? (
               <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -331,7 +331,7 @@ export function QuickSplitDock({
             variant="ghost"
             aria-pressed={splitAll}
             onClick={() => setSplitAll(true)}
-            className={`px-3 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 h-auto py-2 tabular-nums ${
+            className={`px-3 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 h-auto py-2 tabular-nums ${
               splitAll
                 ? 'bg-card text-foreground font-bold shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -346,7 +346,7 @@ export function QuickSplitDock({
             variant="ghost"
             aria-pressed={!splitAll}
             onClick={() => setSplitAll(false)}
-            className={`px-3 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 h-auto py-2 ${
+            className={`px-3 min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 h-auto py-2 ${
               !splitAll
                 ? 'bg-card text-foreground font-bold shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -376,7 +376,7 @@ export function QuickSplitDock({
       {/* Custom Avatar Selector (when not splitAll) */}
       {!splitAll && (
         <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/40">
-          <span className="text-[11px] text-muted-foreground font-semibold mr-1">
+          <span className="text-xs text-muted-foreground font-semibold mr-1">
             Include flatmates:
           </span>
           {householdMembers.map((member) => {
@@ -391,13 +391,13 @@ export function QuickSplitDock({
                 aria-pressed={isChecked}
                 variant={isChecked ? 'default' : 'outline'}
                 onClick={() => handleToggleMember(memberId)}
-                className={`px-3 min-h-[44px] rounded-full text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer h-auto py-1.5 motion-safe:active:scale-95 ${
+                className={`px-3 min-h-[44px] rounded-full text-xs font-semibold flex items-center gap-2 border transition-colors cursor-pointer h-auto py-1.5 motion-safe:active:scale-95 ${
                   isChecked
                     ? 'bg-primary/15 border-primary text-primary font-bold shadow-xs'
                     : 'bg-surface-container border-border text-muted-foreground opacity-70 hover:opacity-100'
                 }`}
               >
-                <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-xs font-bold flex items-center justify-center">
                   {isChecked ? (
                     <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
                   ) : (

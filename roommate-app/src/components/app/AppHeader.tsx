@@ -42,8 +42,18 @@ export function AppHeader() {
         setIsProfileMenuOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsSpaceMenuOpen(false);
+        setIsProfileMenuOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const displayName = name || 'Roommate User';
@@ -89,7 +99,7 @@ export function AppHeader() {
               <span className="font-bold text-base tracking-tight text-foreground leading-none">
                 RoomMate
               </span>
-              <span className="md:hidden text-xs text-muted-foreground truncate max-w-[120px] mt-0.5">
+              <span className="md:hidden text-xs text-muted-foreground truncate max-w-[100px] sm:max-w-[140px] mt-0.5">
                 {householdName}
               </span>
             </div>
@@ -176,7 +186,7 @@ export function AppHeader() {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? 'page' : undefined}
-                className={`px-3.5 rounded-full text-xs font-semibold transition-colors min-h-9 flex items-center justify-center select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`px-3.5 rounded-full text-xs font-semibold transition-colors min-h-10 flex items-center justify-center select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-card'
@@ -279,7 +289,7 @@ export function AppHeader() {
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setTheme(theme.name)}
-                            className={`w-full min-h-10 px-2 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                            className={`w-full min-h-11 px-2 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer ${
                               isSelected
                                 ? 'bg-primary-container text-foreground font-semibold'
                                 : 'hover:bg-surface-container text-foreground'

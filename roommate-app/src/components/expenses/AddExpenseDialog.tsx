@@ -244,7 +244,7 @@ export function AddExpenseDialog({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleCategorySelect(cat)}
-                    className={`min-h-[44px] text-xs px-3.5 py-1.5 rounded-full border transition-all cursor-pointer font-semibold flex items-center gap-1.5 justify-center motion-safe:active:scale-95 ${
+                    className={`min-h-[44px] text-xs px-3.5 py-1.5 rounded-full border transition-colors cursor-pointer font-semibold flex items-center gap-1.5 justify-center motion-safe:active:scale-95 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                         : 'bg-surface-container text-foreground border-border hover:bg-surface-container-high'
@@ -367,7 +367,7 @@ export function AddExpenseDialog({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => handleToggleMember(mId)}
-                      className={`min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 ${
+                      className={`min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer motion-safe:active:scale-95 ${
                         isSelected
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-surface-container text-muted-foreground border-border hover:text-foreground'

@@ -14,7 +14,7 @@ export function HouseholdPathStep({ onSelectBranch }: Readonly<HouseholdPathStep
       <button
         type="button"
         onClick={() => onSelectBranch('create')}
-        className="text-left p-5 rounded-2xl bg-surface-container-low hover:bg-surface-container border border-border hover:border-primary/60 transition-all cursor-pointer group flex flex-col gap-3 min-h-[140px]"
+        className="text-left p-5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-border hover:border-primary/60 transition-colors cursor-pointer group flex flex-col gap-3 min-h-[140px]"
       >
         <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
           <Home className="w-5 h-5" />
@@ -30,7 +30,7 @@ export function HouseholdPathStep({ onSelectBranch }: Readonly<HouseholdPathStep
       <button
         type="button"
         onClick={() => onSelectBranch('join')}
-        className="text-left p-5 rounded-2xl bg-surface-container-low hover:bg-surface-container border border-border hover:border-primary/60 transition-all cursor-pointer group flex flex-col gap-3 min-h-[140px]"
+        className="text-left p-5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-border hover:border-primary/60 transition-colors cursor-pointer group flex flex-col gap-3 min-h-[140px]"
       >
         <div className="w-10 h-10 rounded-xl bg-secondary/15 text-secondary flex items-center justify-center group-hover:scale-105 transition-transform">
           <UserPlus className="w-5 h-5" />

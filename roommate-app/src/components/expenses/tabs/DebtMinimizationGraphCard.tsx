@@ -89,7 +89,7 @@ export function DebtMinimizationGraphCard({
                         />
                         <span className="truncate">{isCreditor ? 'You' : s.toName}</span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground font-mono">
+                      <p className="text-xs text-muted-foreground font-mono">
                         Direct debt simplification route
                       </p>
                     </div>
@@ -103,7 +103,7 @@ export function DebtMinimizationGraphCard({
                           isDebtor
                             ? 'text-destructive'
                             : isCreditor
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-primary'
                               : 'text-foreground'
                         }`}
                       >
@@ -113,7 +113,7 @@ export function DebtMinimizationGraphCard({
                             ? `+${formatCurrency(s.amount)}`
                             : formatCurrency(s.amount)}
                       </div>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                      <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
                         {isDebtor ? 'You Owe' : isCreditor ? 'Owed to You' : 'Flatmate Debt'}
                       </span>
                     </div>
@@ -129,7 +129,7 @@ export function DebtMinimizationGraphCard({
                           amount: s.amount,
                         })
                       }
-                      className={`px-3.5 min-h-[44px] rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer motion-safe:active:scale-95 shrink-0 ${
+                      className={`px-3.5 min-h-[44px] rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer motion-safe:active:scale-95 shrink-0 ${
                         isDebtor
                           ? 'bg-primary hover:bg-primary/90 text-primary-foreground border-b-2 border-primary-fixed-dim'
                           : 'bg-surface-container hover:bg-surface-container-high text-foreground border border-border/60'

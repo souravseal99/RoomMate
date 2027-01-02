@@ -226,7 +226,7 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
           <div className="p-5 rounded-xl border border-dashed border-border bg-muted/20 text-center space-y-2">
             <CheckCircle2 className="w-7 h-7 text-muted-foreground/60 mx-auto" />
             <p className="text-xs font-semibold text-foreground">No rotational duties scheduled</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Add chores in the Chores tab to start tracking flat duties and rotation.
             </p>
           </div>
@@ -292,7 +292,7 @@ export function DutyStampPunchcard({ urgentChore }: Readonly<DutyStampPunchcardP
         open={!!choreToUnstamp}
         onOpenChange={(open) => !open && setChoreToUnstamp(null)}
       >
-        <AlertDialogContent className="bg-card text-foreground border-border max-w-md rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <AlertDialogContent className="bg-card text-foreground border-border max-w-md rounded-xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display font-bold text-base flex items-center gap-2">
               <RotateCcw className="w-4 h-4 text-primary" />

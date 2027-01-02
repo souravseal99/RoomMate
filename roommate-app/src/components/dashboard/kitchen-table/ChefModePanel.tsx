@@ -47,7 +47,7 @@ export function ChefModePanel({
   return (
     <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container border border-border space-y-3.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-mono">
+        <span className="text-xs font-bold tracking-wider uppercase text-muted-foreground font-mono">
           Tonight's Dish
         </span>
         <span className="text-xs font-mono font-bold text-primary">Ready @ {servingTime}</span>
@@ -76,7 +76,7 @@ export function ChefModePanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="space-y-1.5">
-          <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-mono block">
+          <span className="text-xs font-bold tracking-wider uppercase text-muted-foreground font-mono block">
             Serving Time
           </span>
           <TimeWheelPicker
@@ -88,12 +88,12 @@ export function ChefModePanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-mono">
+            <span className="text-xs font-bold tracking-wider uppercase text-muted-foreground font-mono">
               Extra Plates
             </span>
             <span className="text-xs font-mono font-semibold text-primary">{extraPlates} Open</span>
           </div>
-          <div className="flex items-center justify-between bg-card border border-border rounded-xl px-2 py-1 min-h-[38px]">
+          <div className="flex items-center justify-between bg-card border border-border rounded-xl px-2 py-1 min-h-11">
             <button
               type="button"
               disabled={extraPlates <= 0}
@@ -122,7 +122,7 @@ export function ChefModePanel({
         type="button"
         onClick={onBroadcast}
         disabled={isBroadcasting || !dishName.trim()}
-        className="w-full min-h-[44px] py-2.5 h-auto rounded-xl font-bold text-xs sm:text-sm tracking-wide uppercase transition-all active:scale-[0.99] cursor-pointer shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 border-b-2 border-primary-fixed-dim flex items-center justify-center gap-2"
+        className="w-full min-h-[44px] py-2.5 h-auto rounded-xl font-bold text-xs sm:text-sm tracking-wide uppercase transition-colors active:scale-[0.99] cursor-pointer shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 border-b-2 border-primary-fixed-dim flex items-center justify-center gap-2"
       >
         {isBroadcasting ? (
           <>
@@ -150,7 +150,7 @@ export function ChefModePanel({
                 <p className="text-xs font-semibold text-foreground leading-none">
                   Chef: {activeMeal.chefName} {isChef && '(You)'}
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {activeMeal.extraPlates} portions available
                 </p>
               </div>
@@ -159,9 +159,9 @@ export function ChefModePanel({
               type="button"
               onClick={onToggleRsvp}
               disabled={isRsvpPending}
-              className={`min-h-[38px] px-3 py-1.5 h-auto rounded-xl font-bold text-xs transition-all active:scale-95 cursor-pointer shadow-xs ${
+              className={`min-h-11 px-3 py-1.5 h-auto rounded-xl font-bold text-xs transition-colors active:scale-95 cursor-pointer shadow-xs ${
                 isAttending
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                   : 'bg-primary text-primary-foreground hover:bg-primary/90'
               }`}
             >
@@ -177,17 +177,17 @@ export function ChefModePanel({
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap pt-1">
-            <span className="text-[10px] font-mono text-muted-foreground uppercase">
+            <span className="text-xs font-mono text-muted-foreground uppercase">
               Attending ({attendingRsvps.length}):
             </span>
             {attendingRsvps.map((rsvp) => (
               <Badge
                 key={rsvp.userId}
                 variant="outline"
-                className="text-[10px] bg-card px-2 py-0.5 border-border text-foreground font-medium inline-flex items-center gap-1"
+                className="text-xs bg-card px-2 py-0.5 border-border text-foreground font-medium inline-flex items-center gap-1"
               >
                 <span>{rsvp.userName}</span>
-                <Check className="w-3 h-3 text-emerald-600 stroke-[2.5]" />
+                <Check className="w-3 h-3 text-primary stroke-[2.5]" />
               </Badge>
             ))}
           </div>

@@ -7,3 +7,4 @@ dist/
 .github\modernize\
 roommate-app/playwright-report/
 roommate-app/test-results/
+.DS_Store

@@ -160,14 +160,14 @@ export function QuickSettleModal({
           {/* Transfer Visual Direction */}
           <div className="p-3.5 bg-surface-container rounded-xl flex items-center justify-between border border-border/60">
             <div className="text-center flex-1">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground">From</span>
+              <span className="text-xs uppercase font-bold text-muted-foreground">From</span>
               <p className="text-xs font-bold text-foreground truncate">You</p>
             </div>
             <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
               <ArrowRight className="w-4 h-4" />
             </div>
             <div className="text-center flex-1">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground">To</span>
+              <span className="text-xs uppercase font-bold text-muted-foreground">To</span>
               <p className="text-xs font-bold text-foreground truncate">{payeeName}</p>
             </div>
           </div>
@@ -240,12 +240,12 @@ export function QuickSettleModal({
             <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
           )}
           {toUserId && confirmedPayeeHandle && currency !== 'INR' && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               UPI payment links are available only when the display currency is INR.
             </p>
           )}
           {toUserId && !paymentDirectoryQuery.isLoading && !confirmedPayeeHandle && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               No confirmed UPI ID is available. You can still record the settlement manually.
             </p>
           )}
@@ -271,7 +271,7 @@ export function QuickSettleModal({
             <Button
               type="submit"
               disabled={createSettlementMutation.isPending || amount <= 0 || !toUserId}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-95 transition-all min-h-[44px]"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-95 transition-colors min-h-[44px]"
             >
               {createSettlementMutation.isPending
                 ? 'Recording Settlement...'

@@ -25,7 +25,7 @@ function UnauthenticatedLayout() {
       <AnimatedBrandSplash isReady={isServerReady} onBypass={() => setIsServerReady(true)} />
       <div
         className={cn(
-          'transition-all duration-500 ease-out',
+          'motion-safe:transition-[opacity,transform] duration-500 ease-out',
           isServerReady
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 translate-y-2 pointer-events-none'

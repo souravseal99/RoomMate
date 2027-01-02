@@ -68,9 +68,10 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
       <div className="grid grid-cols-2 p-1 bg-surface-container rounded-xl gap-1">
         <button
           type="button"
+          aria-pressed={mode === AUTH_MODE_LOGIN}
           onClick={() => navigate(buildModeUrl(AUTH_MODE_LOGIN))}
           className={cn(
-            'min-h-10 rounded-lg text-sm font-medium transition-colors cursor-pointer',
+            'min-h-11 rounded-lg text-sm font-medium transition-colors cursor-pointer',
             mode === AUTH_MODE_LOGIN
               ? 'bg-card dark:bg-surface-container-highest text-foreground font-semibold shadow-xs'
               : 'text-muted-foreground hover:text-foreground'
@@ -80,9 +81,10 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
         </button>
         <button
           type="button"
+          aria-pressed={mode === AUTH_MODE_REGISTER}
           onClick={() => navigate(buildModeUrl(AUTH_MODE_REGISTER))}
           className={cn(
-            'min-h-10 rounded-lg text-sm font-medium transition-colors cursor-pointer',
+            'min-h-11 rounded-lg text-sm font-medium transition-colors cursor-pointer',
             mode === AUTH_MODE_REGISTER
               ? 'bg-card dark:bg-surface-container-highest text-foreground font-semibold shadow-xs'
               : 'text-muted-foreground hover:text-foreground'
@@ -225,14 +227,14 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
               autoComplete={config.passwordAutoComplete}
               placeholder="Enter your password"
               aria-invalid={Boolean(form.formState.errors.password)}
-              className="pl-10 pr-10 h-11 rounded-xl text-sm"
+              className="pl-10 pr-12 h-11 rounded-xl text-sm"
             />
             <button
               type="button"
               aria-label="Toggle password visibility"
               aria-pressed={showPassword}
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-0 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -245,7 +247,7 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
         </div>
 
         {config.showRememberMe && (
-          <label className="flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
+          <label className="min-h-11 flex items-center gap-2.5 cursor-pointer select-none">
             <Checkbox checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
             <span className="text-xs text-muted-foreground">Keep me signed in</span>
           </label>
@@ -254,12 +256,12 @@ export function AuthForm({ mode, onSubmit, isLoading = false }: Readonly<AuthFor
         <Button
           type="submit"
           disabled={isPending}
-          className="w-full mt-1 min-h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm active:scale-[0.98] transition-all cursor-pointer"
+          className="w-full mt-1 min-h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm active:scale-[0.98] transition-colors cursor-pointer"
         >
           {isPending ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Signing in...</span>
+              <span>{isRegister ? 'Creating account...' : 'Signing in...'}</span>
             </>
           ) : (
             <span>{config.submitLabel}</span>

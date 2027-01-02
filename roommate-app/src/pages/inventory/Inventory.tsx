@@ -248,7 +248,7 @@ export default function Inventory() {
   };
 
   return (
-    <div className="w-full max-w-[1360px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+    <div className="w-full max-w-[1220px] mx-auto space-y-6 pb-28 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {statusMessage}
       </div>
@@ -278,7 +278,7 @@ export default function Inventory() {
             Select or create a household first
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-            Switch to a household from the sidebar or create one to track shared pantry supplies and
+            Switch to a household from the header or create one to track shared pantry supplies and
             grocery runs.
           </p>
         </Card>
@@ -287,14 +287,22 @@ export default function Inventory() {
           {/* 1. Stitch Pantry V2 Top Row: 7-col Stock Health & Staples | 5-col Next Grocery Run (Cart) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <div className="lg:col-span-7 min-w-0 flex flex-col">
-              {!isInventoryLoading && !isInventoryError && (
-                <RestockCommandApron
-                  lowStockItems={lowStockItems}
-                  isSyncing={syncLowStockMutation.isPending}
-                  shopperName={shopperName}
-                  onSyncAllToCart={handleSyncAllToCart}
-                  onQuickAddStaple={handleQuickAddStaple}
+              {isInventoryLoading ? (
+                <div
+                  aria-busy="true"
+                  aria-label="Loading restock overview"
+                  className="h-48 w-full rounded-xl bg-surface-container motion-safe:animate-pulse"
                 />
+              ) : (
+                !isInventoryError && (
+                  <RestockCommandApron
+                    lowStockItems={lowStockItems}
+                    isSyncing={syncLowStockMutation.isPending}
+                    shopperName={shopperName}
+                    onSyncAllToCart={handleSyncAllToCart}
+                    onQuickAddStaple={handleQuickAddStaple}
+                  />
+                )
               )}
             </div>
 

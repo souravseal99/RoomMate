@@ -35,7 +35,7 @@ export function HouseholdIdentityStep({
       </div>
 
       <div className="space-y-2">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           {t('householdIdentity.suggestions')}
         </span>
         <div className="flex flex-wrap gap-2">

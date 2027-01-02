@@ -46,7 +46,7 @@ export function PaymentLinkActions({
           </Button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">{PAYMENT_LINK_NOTICE}</p>
+      <p className="text-xs text-muted-foreground">{PAYMENT_LINK_NOTICE}</p>
     </section>
   );
 }

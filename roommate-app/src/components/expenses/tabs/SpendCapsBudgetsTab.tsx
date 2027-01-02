@@ -208,7 +208,7 @@ export function SpendCapsBudgetsTab({
                     {isNearCap && (
                       <Badge
                         variant="outline"
-                        className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30 px-1.5 py-0.2 rounded"
+                        className="inline-flex items-center gap-1 text-xs font-mono font-bold text-destructive bg-destructive/10 border-destructive/30 px-1.5 py-0.2 rounded"
                       >
                         <AlertTriangle className="w-3 h-3" aria-hidden="true" /> 85%+ Target
                       </Badge>
@@ -233,7 +233,7 @@ export function SpendCapsBudgetsTab({
                   className="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden"
                 >
                   <div
-                    className={`${cat.color} h-full rounded-full motion-safe:transition-all`}
+                    className={`${cat.color} h-full rounded-full motion-safe:transition-[width]`}
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
@@ -244,7 +244,7 @@ export function SpendCapsBudgetsTab({
       </Card>
 
       {/* 3. Sunday Square-Up Protocol Card */}
-      <Card className="bg-card rounded-2xl p-5 sm:p-6 border-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card className="bg-card rounded-xl p-5 sm:p-6 border-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
             <SunMedium className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
@@ -263,7 +263,7 @@ export function SpendCapsBudgetsTab({
         <Button
           type="button"
           onClick={onOpenSundaySquareUp}
-          className="px-4 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm border-b-2 border-primary-fixed-dim transition-all flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 shrink-0"
+          className="px-4 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm border-b-2 border-primary-fixed-dim transition-colors flex items-center gap-2 cursor-pointer motion-safe:active:scale-95 shrink-0"
         >
           <span>Trigger Early Square-Up</span>
           <ArrowUpRight className="w-4 h-4" aria-hidden="true" />

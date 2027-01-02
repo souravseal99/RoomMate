@@ -141,7 +141,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] bg-card text-card-foreground border-border rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="sm:max-w-[480px] bg-card text-card-foreground border-border rounded-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader className="space-y-1 text-left min-w-0">
           <DialogTitle className="text-xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
@@ -168,7 +168,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
                   aria-pressed={isSelected}
                   variant={isSelected ? 'default' : 'outline'}
                   onClick={() => handleSelectPreset(preset.label)}
-                  className={`min-h-[44px] px-3.5 text-xs font-semibold rounded-xl motion-safe:active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 h-auto py-2 ${
+                  className={`min-h-[44px] px-3.5 text-xs font-semibold rounded-xl motion-safe:active:scale-95 transition-colors cursor-pointer flex items-center gap-1.5 h-auto py-2 ${
                     isSelected
                       ? 'bg-primary text-primary-foreground border-primary'
                       : 'bg-surface-container hover:bg-surface-container-high text-foreground border-border/60'
@@ -228,7 +228,7 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
                 aria-pressed={selectedAssignee === ''}
                 variant={selectedAssignee === '' ? 'default' : 'outline'}
                 onClick={() => setSelectedAssignee('')}
-                className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
+                className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
                   selectedAssignee === ''
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-surface-container text-muted-foreground border-border hover:text-foreground'
@@ -250,13 +250,13 @@ export function AddChoreDialog({ open, onOpenChange, householdId }: AddChoreDial
                     aria-pressed={isSelected}
                     variant={isSelected ? 'default' : 'outline'}
                     onClick={() => setSelectedAssignee(memberId)}
-                    className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-all cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
+                    className={`min-h-[44px] max-w-full flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer motion-safe:active:scale-95 h-auto py-2 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-surface-container text-foreground border-border hover:bg-surface-container-high'
                     }`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-surface text-foreground text-[10px] font-bold flex items-center justify-center border shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-surface text-foreground text-xs font-bold flex items-center justify-center border shrink-0">
                       {getInitials(memberName)}
                     </span>
                     <span className="truncate max-w-[140px]">{memberName}</span>

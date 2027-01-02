@@ -40,7 +40,7 @@ export function AuthPageShell({ children }: Readonly<AuthPageShellProps>) {
                   aria-label={`Switch to ${theme.label.toLowerCase()} mode`}
                   aria-pressed={isActive}
                   title={theme.label}
-                  className={`min-h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`min-h-11 min-w-11 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isActive
                       ? 'bg-card text-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -67,7 +67,7 @@ export function AuthPageShell({ children }: Readonly<AuthPageShellProps>) {
           </div>
 
           <div className="lg:col-span-6 order-1 lg:order-2 flex justify-center lg:justify-end">
-            <div className="w-full max-w-md bg-card rounded-2xl p-6 border border-border flex flex-col gap-4">
+            <div className="w-full max-w-md bg-card rounded-xl p-6 border border-border flex flex-col gap-4">
               {children}
             </div>
           </div>

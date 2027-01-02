@@ -37,7 +37,7 @@ export function QnaModePanel({
   return (
     <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container border border-border space-y-3.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground font-mono flex items-center gap-1.5">
+        <span className="text-xs font-bold tracking-wider uppercase text-muted-foreground font-mono flex items-center gap-1.5">
           <MessageSquare className="w-3.5 h-3.5 text-sky-500" />
           Flatmate Forum
         </span>
@@ -71,7 +71,7 @@ export function QnaModePanel({
         type="button"
         onClick={onBroadcast}
         disabled={isBroadcasting || !questionText.trim()}
-        className="w-full min-h-[44px] py-2.5 h-auto rounded-xl font-bold text-xs sm:text-sm tracking-wide uppercase transition-all active:scale-[0.99] cursor-pointer shadow-xs bg-sky-600 text-white hover:bg-sky-700 border-b-2 border-sky-800 flex items-center justify-center gap-2"
+        className="w-full min-h-[44px] py-2.5 h-auto rounded-xl font-bold text-xs sm:text-sm tracking-wide uppercase transition-colors active:scale-[0.99] cursor-pointer shadow-xs bg-sky-600 text-white hover:bg-sky-700 border-b-2 border-sky-800 flex items-center justify-center gap-2"
       >
         {isBroadcasting ? (
           <>
@@ -92,7 +92,7 @@ export function QnaModePanel({
             <p className="text-xs font-semibold text-foreground">
               Active Question: {activeQna.question}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Asked by {activeQna.authorName} · {qnaReplies.length} replies
             </p>
           </div>
@@ -104,7 +104,7 @@ export function QnaModePanel({
                   key={rep.replyId}
                   className="p-2 bg-card rounded-lg border border-border text-xs space-y-0.5"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
                     <span>{rep.userName}</span>
                     <span>
                       {new Date(rep.createdAt).toLocaleTimeString([], {

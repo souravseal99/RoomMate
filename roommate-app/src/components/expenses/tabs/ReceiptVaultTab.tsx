@@ -92,8 +92,8 @@ RoomMate Domestic Ledger
   return (
     <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300">
       {/* 1. Upload Dropzone Banner */}
-      <Card className="bg-card rounded-2xl p-6 sm:p-8 border-2 border-dashed border-border hover:border-primary/60 focus-within:border-primary/60 transition-colors flex flex-col items-center justify-center text-center gap-3 group shadow-xs">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center motion-safe:group-hover:scale-110 transition-transform">
+      <Card className="bg-card rounded-xl p-6 sm:p-8 border-2 border-dashed border-border hover:border-primary/60 focus-within:border-primary/60 transition-colors flex flex-col items-center justify-center text-center gap-3 group shadow-xs">
+        <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center motion-safe:group-hover:scale-110 transition-transform">
           <Upload className="w-6 h-6 stroke-[2.2]" aria-hidden="true" />
         </div>
         <div className="space-y-1">
@@ -108,7 +108,7 @@ RoomMate Domestic Ledger
         <Button
           type="button"
           onClick={handleUploadClick}
-          className="px-4 min-h-[44px] bg-primary text-primary-foreground font-bold text-xs rounded-xl shadow-sm border-b-2 border-primary-fixed-dim hover:bg-primary/90 transition-all motion-safe:active:scale-95 cursor-pointer"
+          className="px-4 min-h-[44px] bg-primary text-primary-foreground font-bold text-xs rounded-xl shadow-sm border-b-2 border-primary-fixed-dim hover:bg-primary/90 transition-colors motion-safe:active:scale-95 cursor-pointer"
         >
           Select File to Scan
         </Button>
@@ -128,7 +128,7 @@ RoomMate Domestic Ledger
         </div>
 
         {receipts.length === 0 ? (
-          <div className="p-8 text-center flex flex-col items-center justify-center gap-2 rounded-2xl bg-surface-container border border-dashed border-border/80">
+          <div className="p-8 text-center flex flex-col items-center justify-center gap-2 rounded-xl bg-surface-container border border-dashed border-border/80">
             <FileText className="w-8 h-8 text-muted-foreground/60 mb-1" aria-hidden="true" />
             <p className="text-sm font-bold text-foreground">No digital receipts in vault yet</p>
             <p className="text-xs text-muted-foreground max-w-sm">
@@ -141,7 +141,7 @@ RoomMate Domestic Ledger
             {receipts.map((receipt) => (
               <Card
                 key={receipt.id}
-                className="bg-card rounded-2xl p-5 border-border shadow-xs hover:border-primary/40 transition-colors flex flex-col justify-between gap-4"
+                className="bg-card rounded-xl p-5 border-border shadow-xs hover:border-primary/40 transition-colors flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -167,13 +167,13 @@ RoomMate Domestic Ledger
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge
                     variant="secondary"
-                    className="px-2.5 py-0.5 rounded-full bg-surface-container text-foreground text-[10px] font-mono font-bold"
+                    className="px-2.5 py-0.5 rounded-full bg-surface-container text-foreground text-xs font-mono font-bold"
                   >
                     {receipt.tag}
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border-primary/25 text-[10px] font-mono font-bold tabular-nums"
+                    className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border-primary/25 text-xs font-mono font-bold tabular-nums"
                   >
                     {receipt.splitInfo}
                   </Badge>
@@ -211,7 +211,7 @@ RoomMate Domestic Ledger
       {/* View Slip Modal */}
       {selectedReceipt && (
         <Dialog open={!!selectedReceipt} onOpenChange={(open) => !open && setSelectedReceipt(null)}>
-          <DialogContent className="bg-card rounded-2xl max-w-md w-full p-6 border-border shadow-xl space-y-4 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+          <DialogContent className="bg-card rounded-xl max-w-md w-full p-6 border-border shadow-xl space-y-4 max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <DialogHeader className="pb-2 border-b border-border/40 text-left min-w-0">
               <DialogTitle className="font-bold text-base text-foreground">
                 Digital Slip: {selectedReceipt.merchant}
@@ -247,7 +247,7 @@ RoomMate Domestic Ledger
               <Button
                 type="button"
                 onClick={() => setSelectedReceipt(null)}
-                className="w-full min-h-[44px] bg-primary text-primary-foreground font-bold text-xs rounded-xl shadow-sm hover:bg-primary/90 transition-all cursor-pointer"
+                className="w-full min-h-[44px] bg-primary text-primary-foreground font-bold text-xs rounded-xl shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
               >
                 Done
               </Button>

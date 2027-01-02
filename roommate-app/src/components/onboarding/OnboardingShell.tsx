@@ -41,9 +41,9 @@ export function OnboardingShell({
   const { t } = useTranslation(['common', 'onboarding']);
 
   return (
-    <div className="min-h-screen w-full bg-surface text-foreground flex flex-col">
+    <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
       {/* Top Bar */}
-      <header className="w-full border-b border-border bg-surface/90 backdrop-blur-xl">
+      <header className="w-full border-b border-border bg-background/90 backdrop-blur-xl">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
@@ -57,9 +57,16 @@ export function OnboardingShell({
             {t('onboarding:stepCounter', { current: currentStepNumber, total: totalSteps })}
           </span>
         </div>
-        <div className="w-full h-1 bg-border/60">
+        <div
+          role="progressbar"
+          aria-label="Onboarding progress"
+          aria-valuenow={progressPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="w-full h-1 bg-border/60"
+        >
           <div
-            className="h-full bg-primary transition-all duration-300 ease-out"
+            className="h-full bg-primary motion-safe:transition-[width] duration-300 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -67,7 +74,7 @@ export function OnboardingShell({
 
       {/* Main Step Card */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-        <div className="w-full max-w-2xl bg-card border border-border rounded-2xl shadow-xl p-6 sm:p-8 flex flex-col gap-6">
+        <div className="w-full max-w-2xl bg-card border border-border rounded-xl p-6 sm:p-8 flex flex-col gap-6">
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground font-display">
               {title}

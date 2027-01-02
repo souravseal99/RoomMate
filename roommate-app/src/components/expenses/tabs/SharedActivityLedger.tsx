@@ -187,7 +187,7 @@ export function SharedActivityLedger({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-medium pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground font-medium pt-0.5">
                         <span>
                           Paid by <strong className="text-foreground">{payerName}</strong>
                         </span>

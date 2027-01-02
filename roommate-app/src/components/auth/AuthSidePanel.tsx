@@ -105,9 +105,9 @@ export function AuthSidePanel() {
       {/* Interactive mini preview of core RoomMate flows */}
       <div
         style={{ '--rm-delay': '90ms' } as CSSProperties}
-        className="rm-enter rounded-2xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4"
+        className="rm-enter rounded-xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-4"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Preview features"

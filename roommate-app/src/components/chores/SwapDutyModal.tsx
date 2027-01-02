@@ -50,7 +50,7 @@ export function SwapDutyModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-full max-w-md bg-card rounded-2xl p-6 shadow-xl border-border flex flex-col gap-4">
+      <DialogContent className="w-full max-w-md bg-card rounded-xl p-6 shadow-xl border-border flex flex-col gap-4">
         {/* Header */}
         <DialogHeader className="p-0 border-b border-border/50 pb-3 text-left">
           <div className="flex items-center gap-2.5">
@@ -71,7 +71,7 @@ export function SwapDutyModal({
 
         {/* Flatmate Selection Grid */}
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Select Flatmate to Swap With
           </span>
           {candidates.length === 0 ? (
@@ -90,7 +90,7 @@ export function SwapDutyModal({
                     aria-pressed={isSelected}
                     variant={isSelected ? 'default' : 'outline'}
                     onClick={() => setSelectedTarget(cand.name)}
-                    className={`p-3 min-h-[72px] rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer h-auto motion-safe:active:scale-95 ${
+                    className={`p-3 min-h-[72px] rounded-xl border flex flex-col items-center gap-1.5 text-center transition-colors cursor-pointer h-auto motion-safe:active:scale-95 ${
                       isSelected
                         ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
                         : 'bg-surface-container-low hover:bg-surface-container border-border/50 text-foreground'
@@ -129,7 +129,7 @@ export function SwapDutyModal({
             type="button"
             disabled={!effectiveTarget}
             onClick={handleSubmit}
-            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs border-b-2 border-primary-fixed-dim transition-all cursor-pointer motion-safe:active:scale-95 disabled:opacity-50"
+            className="px-5 min-h-[44px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xs border-b-2 border-primary-fixed-dim transition-colors cursor-pointer motion-safe:active:scale-95 disabled:opacity-50"
           >
             Send Request ⇄
           </Button>
