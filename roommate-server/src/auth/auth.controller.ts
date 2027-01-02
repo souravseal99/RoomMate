@@ -6,6 +6,8 @@ import {
   REFRESH_TOKEN_COOKIE_NAME,
   refreshTokenSetter,
 } from "./refreshTokenSetter";
+import { buildSessionMetadata } from "./deviceInfo";
+import { TRUST_PROXY } from "@common/config";
 
 export class AuthController {
   static async register(request: Request, response: Response) {
@@ -23,6 +25,7 @@ export class AuthController {
       email,
       password,
       sessionId,
+      buildSessionMetadata(request, { trustProxy: TRUST_PROXY }),
     );
 
     const authData = data as {
@@ -65,6 +68,7 @@ export class AuthController {
       password,
       sessionId,
       rememberMe === true,
+      buildSessionMetadata(request, { trustProxy: TRUST_PROXY }),
     );
 
     const authData = data as {
@@ -188,6 +192,8 @@ export class AuthController {
 
   static async getSessions(request: Request, response: Response) {
     const userId = request.user?.userId;
+    const currentSessionId = request.headers["x-session-id"] as
+      string | undefined;
 
     if (!userId) {
       return response.status(StatusCodes.UNAUTHORIZED).json({
@@ -195,7 +201,10 @@ export class AuthController {
       });
     }
 
-    const { status, data, message } = await AuthService.getSessions(userId);
+    const { status, data, message } = await AuthService.getSessions(
+      userId,
+      currentSessionId,
+    );
 
     return response.status(status).json({
       message,

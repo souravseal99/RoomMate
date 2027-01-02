@@ -20,6 +20,7 @@ import {
   getSessionPolicy,
 } from "./sessionPolicy";
 import { hashRefreshToken, hashesMatch } from "./tokenCrypto";
+import type { SessionMetadata } from "./deviceInfo";
 
 export class AuthService {
   private static prisma = prisma;
@@ -29,6 +30,7 @@ export class AuthService {
     email: string,
     password: string,
     sessionId: string,
+    metadata?: SessionMetadata,
   ): Promise<RegisterUserResponse | ApiResponse> {
     try {
       const existingUser: User | null = await UserRepo.getUserByEmail(email);
@@ -59,14 +61,26 @@ export class AuthService {
         policy,
         new Date(),
       );
-      await SessionRepo.createSession(
-        sessionId,
-        createdUser.userId,
-        hashRefreshToken(refreshToken),
-        expiresAt,
-        policy.rememberMe,
-        maxExpiresAt,
-      );
+      if (metadata) {
+        await SessionRepo.createSession(
+          sessionId,
+          createdUser.userId,
+          hashRefreshToken(refreshToken),
+          expiresAt,
+          policy.rememberMe,
+          maxExpiresAt,
+          metadata,
+        );
+      } else {
+        await SessionRepo.createSession(
+          sessionId,
+          createdUser.userId,
+          hashRefreshToken(refreshToken),
+          expiresAt,
+          policy.rememberMe,
+          maxExpiresAt,
+        );
+      }
 
       return ApiResponse.success(
         {
@@ -89,6 +103,7 @@ export class AuthService {
     password: string,
     sessionId: string,
     rememberMe = false,
+    metadata?: SessionMetadata,
   ): Promise<UserLoginResponse | ApiResponse> {
     try {
       // Dummy hash used for constant-time comparison when user is not found to prevent timing-based user enumeration (CWE-204)
@@ -123,14 +138,26 @@ export class AuthService {
         // Ignore missing session
       }
 
-      await SessionRepo.createSession(
-        sessionId,
-        user.userId,
-        hashRefreshToken(refreshToken),
-        expiresAt,
-        policy.rememberMe,
-        maxExpiresAt,
-      );
+      if (metadata) {
+        await SessionRepo.createSession(
+          sessionId,
+          user.userId,
+          hashRefreshToken(refreshToken),
+          expiresAt,
+          policy.rememberMe,
+          maxExpiresAt,
+          metadata,
+        );
+      } else {
+        await SessionRepo.createSession(
+          sessionId,
+          user.userId,
+          hashRefreshToken(refreshToken),
+          expiresAt,
+          policy.rememberMe,
+          maxExpiresAt,
+        );
+      }
 
       return ApiResponse.success(
         {
@@ -258,6 +285,7 @@ export class AuthService {
         newExpiresAt,
         session.refreshToken,
         now,
+        true,
       );
 
       return ApiResponse.success({
@@ -328,9 +356,15 @@ export class AuthService {
     return ApiResponse.success(null, "Password changed successfully");
   }
 
-  static async getSessions(userId: string) {
+  static async getSessions(userId: string, currentSessionId?: string) {
     const sessions = await SessionRepo.getUserSessions(userId);
-    return ApiResponse.success(sessions, "Active sessions retrieved");
+    const withCurrent = sessions.map((session) => ({
+      ...session,
+      isCurrent: currentSessionId
+        ? session.sessionId === currentSessionId
+        : false,
+    }));
+    return ApiResponse.success(withCurrent, "Active sessions retrieved");
   }
 
   static async revokeSession(userId: string, sessionId: string) {

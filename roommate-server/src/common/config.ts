@@ -33,3 +33,9 @@ export const CSRF_SECRET = isProduction
 
 export const USE_SECURE_COOKIE =
   process.env.USE_SECURE_COOKIE === "true" || isProduction;
+
+// Only enable when the server is reachable solely through a trusted reverse proxy that
+// overwrites/appends X-Forwarded-For and sets CF/Vercel geo headers. Default false so direct
+// clients cannot spoof their IP address or approximate location.
+export const TRUST_PROXY =
+  process.env.TRUST_PROXY === "true" || process.env.TRUST_PROXY === "1";

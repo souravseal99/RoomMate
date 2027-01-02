@@ -1,4 +1,5 @@
 import prisma from "@common/utils/prisma";
+import type { SessionMetadata } from "./deviceInfo";
 
 export class SessionRepo {
   static async createSession(
@@ -8,6 +9,7 @@ export class SessionRepo {
     expiresAt: Date,
     rememberMe = false,
     maxExpiresAt: Date = expiresAt,
+    metadata?: SessionMetadata,
   ) {
     return await prisma.session.create({
       data: {
@@ -17,6 +19,16 @@ export class SessionRepo {
         expiresAt,
         rememberMe,
         maxExpiresAt,
+        ...(metadata
+          ? {
+              deviceType: metadata.deviceType,
+              browser: metadata.browser,
+              os: metadata.os,
+              ipAddress: metadata.ipAddress,
+              approxLocation: metadata.approxLocation,
+              lastActiveAt: metadata.lastActiveAt,
+            }
+          : {}),
       },
     });
   }
@@ -34,6 +46,7 @@ export class SessionRepo {
     expiresAt: Date,
     prevRefreshToken?: string,
     rotatedAt?: Date,
+    touchLastActiveAt?: boolean,
   ) {
     return await prisma.session.update({
       where: { sessionId },
@@ -42,6 +55,7 @@ export class SessionRepo {
         expiresAt,
         ...(prevRefreshToken !== undefined && { prevRefreshToken }),
         ...(rotatedAt !== undefined && { rotatedAt }),
+        ...(touchLastActiveAt && { lastActiveAt: new Date() }),
       },
     });
   }
@@ -65,6 +79,12 @@ export class SessionRepo {
       select: {
         sessionId: true,
         userId: true,
+        deviceType: true,
+        browser: true,
+        os: true,
+        ipAddress: true,
+        approxLocation: true,
+        lastActiveAt: true,
         createdAt: true,
         expiresAt: true,
         rotatedAt: true,
