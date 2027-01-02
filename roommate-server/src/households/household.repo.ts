@@ -2,6 +2,8 @@ import prisma from "@common/utils/prisma";
 import { Role } from "@generated/prisma";
 import { nanoid } from "nanoid";
 
+import { ledgerTimestampFilter, type LedgerDateRange } from "./ledgerDateRange";
+
 export class HouseholdRepository {
   static async create(
     name: string,
@@ -86,6 +88,41 @@ export class HouseholdRepository {
         },
       },
     });
+  }
+
+  static async getLedgerRecords(
+    householdId: string,
+    range: LedgerDateRange = {},
+  ) {
+    const dateFilter = ledgerTimestampFilter(range);
+    const expenses = await prisma.expense.findMany({
+      where: { householdId, ...(dateFilter && { createdAt: dateFilter }) },
+      include: {
+        paidBy: { select: { name: true, email: true } },
+        splits: {
+          include: { user: { select: { name: true, email: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const settlements = await prisma.settlement.findMany({
+      where: { householdId, ...(dateFilter && { createdAt: dateFilter }) },
+      include: {
+        fromUser: { select: { name: true, email: true } },
+        toUser: { select: { name: true, email: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const chores = await prisma.chore.findMany({
+      where: { householdId, ...(dateFilter && { nextDue: dateFilter }) },
+      include: {
+        assignedTo: { select: { name: true, email: true } },
+      },
+      orderBy: { nextDue: "asc" },
+    });
+    return { expenses, settlements, chores };
   }
 
   static async getHouseholdById(householdId: string) {

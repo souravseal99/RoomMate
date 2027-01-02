@@ -4,6 +4,9 @@ import ensureAuthenticated from "@src/auth/middlewares/ensureAuthenticated";
 import authorizeHousehold from "@src/auth/middlewares/authorizeHousehold";
 import { inviteLookupLimiter } from "@common/middlewares/rateLimiter";
 
+import { ledgerExportValidator } from "./ledgerExportValidator";
+import validationErrorHandler from "@common/middlewares/validationErrorHandler";
+
 const householdRouter = Router();
 
 householdRouter.post(
@@ -101,6 +104,8 @@ householdRouter.get(
   "/export/:householdId",
   ensureAuthenticated,
   authorizeHousehold(),
+  ...ledgerExportValidator,
+  validationErrorHandler,
   HouseholdController.exportLedger,
 );
 

@@ -15,6 +15,8 @@ import {
   resetJoinFailure,
 } from "@common/middlewares/rateLimiter";
 
+import { ledgerRangeSuffix, type LedgerDateRange } from "./ledgerDateRange";
+
 export class HouseholdService {
   static async create(userId: string, name: string, settings?: any) {
     const user: UserDto | null = await UserRepo.getUserById(userId);
@@ -694,40 +696,19 @@ export class HouseholdService {
     );
   }
 
-  static async exportLedger(householdId: string, format = "json") {
+  static async exportLedger(
+    householdId: string,
+    format = "json",
+    range: LedgerDateRange = {},
+  ) {
     try {
       const household = await HouseholdRepository.getHouseholdById(householdId);
       if (!household) {
         return ApiResponse.error("Household not found", StatusCodes.NOT_FOUND);
       }
 
-      const expenses = await prisma.expense.findMany({
-        where: { householdId },
-        include: {
-          paidBy: { select: { name: true, email: true } },
-          splits: {
-            include: { user: { select: { name: true, email: true } } },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      const settlements = await prisma.settlement.findMany({
-        where: { householdId },
-        include: {
-          fromUser: { select: { name: true, email: true } },
-          toUser: { select: { name: true, email: true } },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      const chores = await prisma.chore.findMany({
-        where: { householdId },
-        include: {
-          assignedTo: { select: { name: true, email: true } },
-        },
-        orderBy: { nextDue: "asc" },
-      });
+      const { expenses, settlements, chores } =
+        await HouseholdRepository.getLedgerRecords(householdId, range);
 
       if (format.toLowerCase() === "csv") {
         // Sanitize cell to prevent CSV / Formula Injection (CWE-1236)
@@ -775,11 +756,11 @@ export class HouseholdService {
           );
         });
 
-        const csvContent = rows.join("\n");
+        const csvContent = rows.join("\r\n");
         return ApiResponse.success(
           {
             csv: csvContent,
-            filename: `ledger-${household.name.toLowerCase().replace(/\s+/g, "-")}.csv`,
+            filename: `ledger-${household.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")}${ledgerRangeSuffix(range)}.csv`,
           },
           "Ledger exported successfully as CSV",
         );
@@ -794,6 +775,15 @@ export class HouseholdService {
           expenses,
           settlements,
           chores,
+          ...(range.startDate || range.endDate
+            ? {
+                dateRange: {
+                  startDate: range.startDate ?? null,
+                  endDate: range.endDate ?? null,
+                  timezone: "UTC",
+                },
+              }
+            : {}),
           exportedAt: new Date().toISOString(),
         },
         "Ledger exported successfully",

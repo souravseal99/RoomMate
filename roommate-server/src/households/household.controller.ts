@@ -190,10 +190,16 @@ export class HouseholdController {
     const householdId = (request.params.householdId ||
       request.query.householdId) as string;
     const format = (request.query.format as string) || "json";
+    // Date query parameters are validated by ledgerExportValidator.
+    const range = {
+      startDate: request.query.startDate as string | undefined,
+      endDate: request.query.endDate as string | undefined,
+    };
 
     const { status, data, message } = await HouseholdService.exportLedger(
       householdId,
       format,
+      range,
     );
 
     if (

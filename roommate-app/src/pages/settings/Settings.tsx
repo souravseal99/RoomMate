@@ -37,6 +37,11 @@ import {
 } from '@/api/settingsApi';
 import { toast } from 'sonner';
 import { HOUSE_CHARTER } from '@/utils/houseCharter';
+import {
+  customRangeError,
+  resolveLedgerRange,
+  type LedgerExportPreset,
+} from '@/utils/ledgerDateRange';
 import HouseholdPaymentDirectory from '@/components/settings/HouseholdPaymentDirectory';
 
 const CURRENCY_OPTIONS = [
@@ -59,6 +64,12 @@ export default function Settings() {
   const [preferences, setPreferences] = useState<UserPreferences>(() => getSavedPreferences());
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
+  const [exportPreset, setExportPreset] = useState<LedgerExportPreset>('all');
+  const [exportStartDate, setExportStartDate] = useState('');
+  const [exportEndDate, setExportEndDate] = useState('');
+  const rangeError =
+    exportPreset === 'custom' ? customRangeError(exportStartDate, exportEndDate) : undefined;
+  const exportBusy = isExportingCsv || isExportingJson;
   const [healthStatus, setHealthStatus] = useState<{ status: string; latencyMs: number } | null>(
     null
   );
@@ -126,11 +137,14 @@ export default function Settings() {
       return;
     }
 
+    if (rangeError || exportBusy) return;
+
     if (format === 'csv') setIsExportingCsv(true);
     else setIsExportingJson(true);
 
     try {
-      await exportHouseholdLedger(activeHouseholdId, format, householdName);
+      const range = resolveLedgerRange(exportPreset, exportStartDate, exportEndDate);
+      await exportHouseholdLedger(activeHouseholdId, format, householdName, range);
       toast.success(`Household records downloaded as ${format.toUpperCase()}`);
     } catch {
       toast.error(`Failed to export ${format.toUpperCase()}`);
@@ -473,11 +487,7 @@ export default function Settings() {
               ))}
             </div>
             <div className="flex justify-end">
-              <Button
-                type="button"
-                onClick={handleSavePaymentHandles}
-                disabled={isSavingPaymentHandles}
-              >
+              <Button type="button" onClick={handleSavePaymentHandles}>
                 Save Payment Handles
               </Button>
             </div>
@@ -500,15 +510,74 @@ export default function Settings() {
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-              Download your complete communal ledger including expenses, splits, settlements, and
-              chores history for {householdName}.
+              Download expenses, splits, settlements, and chores for {householdName} within the
+              selected date range. Dates use UTC; chores are filtered by due date.
             </p>
+
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="ledger-export-range">Date range (UTC)</Label>
+                <Select
+                  value={exportPreset}
+                  onValueChange={(value) => setExportPreset(value as LedgerExportPreset)}
+                  disabled={exportBusy}
+                >
+                  <SelectTrigger id="ledger-export-range" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Time</SelectItem>
+                    <SelectItem value="this-month">Current Month</SelectItem>
+                    <SelectItem value="last-month">Previous Month</SelectItem>
+                    <SelectItem value="year-to-date">Year to Date</SelectItem>
+                    <SelectItem value="custom">Custom Range</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {exportPreset === 'custom' && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2 min-w-0">
+                      <Label htmlFor="ledger-export-start">Start date</Label>
+                      <Input
+                        id="ledger-export-start"
+                        type="date"
+                        value={exportStartDate}
+                        max={exportEndDate || undefined}
+                        disabled={exportBusy}
+                        aria-invalid={Boolean(rangeError)}
+                        aria-describedby={rangeError ? 'ledger-range-error' : undefined}
+                        onChange={(event) => setExportStartDate(event.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2 min-w-0">
+                      <Label htmlFor="ledger-export-end">End date</Label>
+                      <Input
+                        id="ledger-export-end"
+                        type="date"
+                        value={exportEndDate}
+                        min={exportStartDate || undefined}
+                        disabled={exportBusy}
+                        aria-invalid={Boolean(rangeError)}
+                        aria-describedby={rangeError ? 'ledger-range-error' : undefined}
+                        onChange={(event) => setExportEndDate(event.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {rangeError && (
+                    <p id="ledger-range-error" role="status" className="text-xs text-destructive">
+                      {rangeError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <Button
                 type="button"
                 variant="outline"
-                disabled={isExportingCsv || !activeHouseholdId}
+                disabled={exportBusy || Boolean(rangeError) || !activeHouseholdId}
                 onClick={() => handleExport('csv')}
                 className="min-h-[44px] rounded-xl font-bold text-xs gap-2 border-border bg-card hover:bg-surface-container cursor-pointer active:scale-95"
               >
@@ -519,7 +588,7 @@ export default function Settings() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={isExportingJson || !activeHouseholdId}
+                disabled={exportBusy || Boolean(rangeError) || !activeHouseholdId}
                 onClick={() => handleExport('json')}
                 className="min-h-[44px] rounded-xl font-bold text-xs gap-2 border-border bg-card hover:bg-surface-container cursor-pointer active:scale-95"
               >
