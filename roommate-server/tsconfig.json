@@ -23,9 +23,5 @@
     "emitDecoratorMetadata": true
   },
   "include": ["src", "tests", "prisma"],
-  "exclude": ["node_modules", "build", "dist", "cfn"],
-  "ts-node": {
-    // Do not forget to `npm i -D tsconfig-paths`
-    "require": ["tsconfig-paths/register"]
-  }
+  "exclude": ["node_modules", "build", "dist", "cfn"]
 }

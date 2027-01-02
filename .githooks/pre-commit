@@ -1,7 +1,8 @@
 #!/bin/sh
 # ==============================================================================
 # RoomMate Git Pre-Commit Quality Hook
-# Ensures code formatting, linting, type safety, and test passing before commit.
+# Ensures guardrails, formatting, linting, type safety, and tests pass.
+# Only formats, lints, and re-stages files that are already staged.
 # ==============================================================================
 
 set -e
@@ -9,28 +10,49 @@ set -e
 echo ""
 echo "🚀 [Pre-Commit] Running code quality and verification checks..."
 
-# Step 1: Prettier code formatting (auto-fix)
-echo "🎨 [1/5] Formatting code with Prettier..."
-npm run format
-
-# Step 2: ESLint code linting (auto-fix)
-echo "🧹 [2/5] Running ESLint with auto-fix..."
-npm run lint:fix
-
-# Step 3: Re-stage files updated by Prettier / ESLint (if any files were modified)
-echo "📦 [3/5] Checking for staged changes..."
-if ! git diff --quiet 2>/dev/null; then
-  echo "    Auto-fixed files detected. Staging changes..."
-  git add -u 2>/dev/null || true
+# Capture ONLY the files explicitly staged for this commit
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$STAGED_FILES" ]; then
+  echo "ℹ️  No staged files found. Skipping quality checks."
+  exit 0
 fi
 
+# Step 0: RoomMate Guardrails Check (protected files & banned code patterns)
+echo "🛡️ [1/6] Running RoomMate guardrails check..."
+node scripts/check-guardrails.mjs --staged
+
+# Step 1: Prettier code formatting on staged files only (auto-fix)
+FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|json|css|md|yml|yaml)$' || true)
+if [ -n "$FORMAT_FILES" ]; then
+  echo "🎨 [2/6] Formatting staged files with Prettier..."
+  printf '%s\n' "$FORMAT_FILES" | xargs pnpm exec prettier --write --ignore-unknown
+else
+  echo "🎨 [2/6] No formattable staged files. Skipping Prettier."
+fi
+
+# Step 2: Smart lint on staged JS/TS files only (OXLint default, ESLint fallback)
+LINT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -E '\.(ts|tsx|js|jsx|mjs)$' || true)
+if [ -n "$LINT_FILES" ]; then
+  echo "🧹 [3/6] Linting staged files (OXLint default, ESLint fallback)..."
+  printf '%s\n' "$LINT_FILES" | xargs node scripts/lint-smart.mjs --fix --
+else
+  echo "🧹 [3/6] No lintable staged files. Skipping linter."
+fi
+
+# Step 3: Re-stage ONLY originally staged files (never unrelated unstaged files)
+echo "📦 [4/6] Re-staging auto-fixed staged files..."
+printf '%s\n' "$STAGED_FILES" | xargs git add --
+
+# Re-verify guardrails after auto-fix so nothing slips past
+node scripts/check-guardrails.mjs --staged
+
 # Step 4: TypeScript type checking across all workspaces
-echo "📐 [4/5] Checking TypeScript types..."
-npm run type-check
+echo "📐 [5/6] Checking TypeScript types..."
+pnpm run type-check
 
 # Step 5: Unit & integration test execution
-echo "🧪 [5/5] Running test suites..."
-npm test
+echo "🧪 [6/6] Running test suites..."
+pnpm test
 
 echo ""
 echo "✅ [Pre-Commit] All quality checks and test suites passed successfully! Proceeding with commit."

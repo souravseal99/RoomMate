@@ -6,13 +6,21 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { formatCurrency } from '@/utils/utils';
+import useHousehold from '@/hooks/useHousehold';
+import { useSendPaymentNudgeMutation } from '@/hooks/queries/useNotificationQueries';
 
 interface FlatmateStandingsCardProps {
   balances: BalanceEntry[];
   householdMembers: HouseholdMember[];
   currentUserId: string;
-  onOpenSettleModal?: (target?: unknown) => void;
+  onOpenSettleModal?: (target?: {
+    fromUserId: string;
+    fromName: string;
+    toUserId: string;
+    toName: string;
+    amount: number;
+  }) => void;
 }
 
 export function FlatmateStandingsCard({
@@ -70,19 +78,25 @@ export function FlatmateStandingsCard({
     });
   }, [householdMembers, balances, currentUserId]);
 
-  const handleNudge = (name: string, amount: number) => {
-    const absAmount = Math.abs(amount).toFixed(2);
-    toast.success(`Payment nudge sent to ${name} ($${absAmount})!`, {
-      icon: <Bell className="w-4 h-4 text-primary" />,
+  const { activeHouseholdId } = useHousehold();
+  const paymentNudgeMutation = useSendPaymentNudgeMutation();
+
+  const handleNudge = (recipientId: string, name: string, amount: number) => {
+    if (!activeHouseholdId || !recipientId) return;
+    paymentNudgeMutation.mutate({
+      householdId: activeHouseholdId,
+      recipientId,
+      recipientName: name,
+      amount: Math.abs(amount),
     });
   };
 
   return (
-    <Card className="bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border flex flex-col gap-4 select-none">
-      <CardHeader className="p-0 flex flex-row items-center justify-between pb-1 border-b border-border/40 space-y-0">
+    <Card className="@container bg-card rounded-xl shadow-xs p-5 sm:p-6 border-border flex flex-col gap-4 h-full">
+      <CardHeader className="p-0 flex flex-row items-center justify-between pb-2 border-b border-border/40 space-y-0 gap-2">
         <div>
           <CardTitle className="font-display font-extrabold text-lg text-foreground">
-            Flatmate Standings
+            <h2>Flatmate Standings</h2>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
             Net domestic balances across all open tabs
@@ -90,7 +104,7 @@ export function FlatmateStandingsCard({
         </div>
         <Badge
           variant="outline"
-          className="px-2.5 py-1 bg-surface-container text-foreground font-mono text-[10px] font-bold uppercase rounded-lg border-border/50"
+          className="px-2.5 py-1 bg-surface-container text-foreground font-mono text-xs font-bold uppercase rounded-lg border-border/50 shrink-0"
         >
           Active Tab
         </Badge>
@@ -100,10 +114,25 @@ export function FlatmateStandingsCard({
       <CardContent className="p-0 flex flex-col gap-2">
         {memberStandings.length === 0 ? (
           <div className="py-6 px-4 text-center rounded-xl bg-surface-container/60 border border-dashed border-border/60">
-            <Users className="w-5 h-5 mx-auto text-muted-foreground mb-1.5 opacity-60" />
+            <Users
+              className="w-5 h-5 mx-auto text-muted-foreground mb-1.5 opacity-60"
+              aria-hidden="true"
+            />
             <p className="text-xs font-bold text-foreground">No flatmate balances yet</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Log a shared bill above to calculate domestic tabs.
+            </p>
+          </div>
+        ) : memberStandings.length === 1 && memberStandings[0].isCurrentUser ? (
+          <div className="py-6 px-4 text-center rounded-xl bg-surface-container/60 border border-dashed border-border/60">
+            <Users
+              className="w-5 h-5 mx-auto text-muted-foreground mb-1.5 opacity-60"
+              aria-hidden="true"
+            />
+            <p className="text-xs font-bold text-foreground">No other flatmates yet</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              You are the only member in this household. Invite a flatmate to split bills and track
+              shared balances.
             </p>
           </div>
         ) : (
@@ -115,7 +144,7 @@ export function FlatmateStandingsCard({
             return (
               <div
                 key={m.userId}
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3 rounded-xl border transition-all ${
+                className={`flex flex-col @md:flex-row @md:items-center justify-between gap-2.5 @md:gap-3 p-3 rounded-xl border transition-colors ${
                   m.isCurrentUser
                     ? 'bg-primary/5 border-primary/30'
                     : 'bg-surface-container border-border/40'
@@ -141,39 +170,28 @@ export function FlatmateStandingsCard({
                       {m.isCurrentUser && (
                         <Badge
                           variant="secondary"
-                          className="text-[10px] font-mono font-bold text-primary px-1.5 py-0.2 rounded bg-primary/10"
+                          className="text-xs font-mono font-bold text-primary px-1.5 py-0.2 rounded bg-primary/10"
                         >
                           YOU
                         </Badge>
                       )}
                     </div>
-                    <span className="text-[11px] text-muted-foreground block">{m.status}</span>
+                    <span className="text-xs text-muted-foreground block">{m.status}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto pl-12 sm:pl-0">
+                <div className="flex items-center justify-between @md:justify-end gap-2 shrink-0 w-full @md:w-auto pl-12 @md:pl-0">
                   {/* Action Button: Nudge / Settle for owing roommates */}
                   {isNegative && !m.isCurrentUser && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        if (onOpenSettleModal) {
-                          onOpenSettleModal({
-                            fromUserId: m.userId,
-                            fromName: m.name,
-                            toUserId: currentUserId,
-                            toName: 'You',
-                            amount: Math.abs(m.balance),
-                          });
-                        } else {
-                          handleNudge(m.name, m.balance);
-                        }
-                      }}
-                      className="min-h-[36px] px-2.5 text-[11px] rounded-lg border-border/80 hover:bg-muted font-semibold flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
+                      disabled={paymentNudgeMutation.isPending}
+                      onClick={() => handleNudge(m.userId, m.name, m.balance)}
+                      className="min-h-[44px] px-3 text-xs rounded-lg border-border/80 hover:bg-muted font-semibold flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 shadow-2xs"
                     >
-                      <Bell className="w-3 h-3 text-primary" />
+                      <Bell className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                       <span>Nudge</span>
                     </Button>
                   )}
@@ -183,9 +201,9 @@ export function FlatmateStandingsCard({
                       type="button"
                       size="sm"
                       onClick={() => onOpenSettleModal?.()}
-                      className="h-7 px-2.5 text-[11px] rounded-lg bg-primary text-primary-foreground font-semibold flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
+                      className="min-h-[44px] px-3 text-xs rounded-lg bg-primary text-primary-foreground font-semibold flex items-center gap-1.5 cursor-pointer motion-safe:active:scale-95 shadow-2xs"
                     >
-                      <Zap className="w-3 h-3 fill-current" />
+                      <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Settle</span>
                     </Button>
                   )}
@@ -193,19 +211,19 @@ export function FlatmateStandingsCard({
                   {/* Amount Chip */}
                   <Badge
                     variant="outline"
-                    className={`px-3 py-1 rounded-lg font-bold text-xs tabular-nums ${
+                    className={`px-3 py-1.5 rounded-lg font-bold font-mono text-xs tabular-nums ${
                       isPositive
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                        ? 'bg-primary/10 text-primary border-primary/25'
                         : isNegative
-                          ? 'bg-destructive/10 text-destructive border-destructive/20'
+                          ? 'bg-destructive/10 text-destructive border-destructive/25'
                           : 'bg-surface-container-high text-muted-foreground border-transparent'
                     }`}
                   >
                     {isPositive
-                      ? `+$${m.balance.toFixed(2)}`
+                      ? `+${formatCurrency(m.balance)}`
                       : isNegative
-                        ? `-$${Math.abs(m.balance).toFixed(2)}`
-                        : '$0.00'}
+                        ? `-${formatCurrency(Math.abs(m.balance))}`
+                        : formatCurrency(0)}
                   </Badge>
                 </div>
               </div>

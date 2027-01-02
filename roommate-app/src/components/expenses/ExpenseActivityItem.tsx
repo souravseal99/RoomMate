@@ -94,7 +94,7 @@ export function ExpenseActivityItem({
           <p className="text-sm font-semibold text-foreground truncate tracking-tight">
             {expense.description}
           </p>
-          <p className="text-[11px] text-muted-foreground truncate mt-0.5">{splitSummary}</p>
+          <p className="text-xs text-muted-foreground truncate mt-0.5">{splitSummary}</p>
         </div>
       </div>
 
@@ -111,7 +111,7 @@ export function ExpenseActivityItem({
               : formatCurrency(expense.amount)}
           </p>
           <p
-            className="text-[10px] text-muted-foreground mt-0.5 font-mono"
+            className="text-xs text-muted-foreground mt-0.5 font-mono"
             title={dateFormatterUtc(expense.createdAt)}
           >
             {formatTimeAgo(expense.createdAt)}

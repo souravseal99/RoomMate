@@ -89,10 +89,17 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto rounded-2xl select-none">
-        <DialogHeader className="border-b border-border/40 pb-3">
+      <DialogContent className="bg-card text-foreground border-border max-w-md p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-xl">
+        <span className="sr-only" role="status" aria-live="polite">
+          {copiedCode
+            ? 'Invite code copied to clipboard'
+            : copiedLink
+              ? 'Invite link copied to clipboard'
+              : ''}
+        </span>
+        <DialogHeader className="border-b border-border/40 pb-3 min-w-0">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-primary" />
+            <UserPlus className="w-5 h-5 text-primary shrink-0" />
             <span>Invite Roommates</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
@@ -101,27 +108,28 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 pt-2">
+        <div className="space-y-5 pt-2 min-w-0">
           {/* QR Code Section */}
-          <Card className="bg-surface-container rounded-2xl p-5 border-border/70 flex flex-col items-center justify-center text-center space-y-3">
+          <Card className="bg-surface-container rounded-xl p-5 gap-0 border-border/70 flex flex-col items-center justify-center text-center">
             <CardContent className="p-0 flex flex-col items-center justify-center text-center space-y-3 w-full">
               <div className="flex items-center justify-between w-full">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5 font-mono">
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5 font-mono">
                   <QrCode className="w-3.5 h-3.5 text-primary" />
                   Scan to Join
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
+                  aria-expanded={showQrCode}
                   onClick={() => setShowQrCode(!showQrCode)}
-                  className="text-xs text-primary font-bold hover:underline cursor-pointer p-0 h-auto"
+                  className="text-xs text-primary font-bold hover:underline cursor-pointer px-2 min-h-[44px] h-auto"
                 >
                   {showQrCode ? 'Hide QR' : 'Show QR'}
                 </Button>
               </div>
 
               {showQrCode && (
-                <div className="p-3.5 bg-white rounded-xl shadow-xs border border-border/40 transition-all">
+                <div className="p-3.5 bg-white rounded-xl shadow-xs border border-border/40 transition-colors">
                   <QRCodeSVG
                     value={joinUrl}
                     size={150}
@@ -134,11 +142,11 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
 
               {/* Invite Code Display */}
               <div className="w-full pt-1 space-y-2">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-mono block text-left">
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest font-mono block text-left">
                   8-Character Invite Code
                 </span>
-                <div className="p-3 bg-surface-container-high rounded-xl border border-border/80 flex items-center justify-between">
-                  <span className="text-2xl sm:text-3xl font-extrabold tracking-widest font-mono text-primary select-all pl-2">
+                <div className="p-3 bg-surface-container-high rounded-xl border border-border/80 flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-2xl sm:text-3xl font-extrabold tracking-widest font-mono text-primary select-all pl-2 truncate min-w-0">
                     {inviteCode}
                   </span>
                   <Button
@@ -146,12 +154,12 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                     variant="outline"
                     size="icon"
                     onClick={handleCopyCode}
-                    aria-label="Copy Invite Code"
-                    className="min-w-[44px] min-h-[44px] rounded-lg bg-surface hover:bg-surface-container text-foreground transition-colors flex items-center justify-center border-border/50 cursor-pointer active:scale-95 shadow-xs"
+                    aria-label={copiedCode ? 'Invite code copied' : 'Copy Invite Code'}
+                    className="min-w-[44px] min-h-[44px] rounded-lg bg-surface hover:bg-surface-container text-foreground transition-colors flex items-center justify-center border-border/50 cursor-pointer motion-safe:active:scale-95 shadow-xs"
                     title="Copy Invite Code"
                   >
                     {copiedCode ? (
-                      <Check className="w-4 h-4 text-emerald-600" />
+                      <Check className="w-4 h-4 text-primary" />
                     ) : (
                       <Copy className="w-4 h-4 text-muted-foreground" />
                     )}
@@ -172,9 +180,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 type="button"
                 variant="default"
                 onClick={handleNativeShare}
-                className="w-full min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim"
+                className="w-full min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-colors rounded-xl shadow-xs border-b-2 border-primary-fixed-dim"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
                 <span>Share to Flat Chat</span>
               </Button>
             )}
@@ -184,9 +192,9 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 type="button"
                 variant="outline"
                 onClick={handleWhatsAppShare}
-                className="min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl"
+                className="min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-colors rounded-xl"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                <MessageCircle className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span>WhatsApp Group</span>
               </Button>
 
@@ -196,8 +204,8 @@ export function InviteRoommatesModal({ household, open, onOpenChange }: InviteRo
                 onClick={handleCopyLink}
                 className={
                   supportsNativeShare
-                    ? 'min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl'
-                    : 'min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-98 rounded-xl shadow-xs border-b-2 border-primary-fixed-dim'
+                    ? 'min-h-[44px] text-xs font-semibold border-border bg-surface-container-low hover:bg-surface-container text-foreground flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-colors rounded-xl'
+                    : 'min-h-[44px] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer motion-safe:active:scale-95 transition-colors rounded-xl shadow-xs border-b-2 border-primary-fixed-dim'
                 }
               >
                 {copiedLink ? (

@@ -6,6 +6,7 @@ import { getUserFromRequestBody } from "@common/utils/utils";
 
 export class InventoryController {
   static async create(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { name, quantity, lowThreshold, householdId } = request.body;
 
     const createItemPayload: CreateItemRequest = {
@@ -15,8 +16,10 @@ export class InventoryController {
       householdId,
     };
 
-    const { status, message, data } =
-      await InventoryService.createItem(createItemPayload);
+    const { status, message, data } = await InventoryService.createItem(
+      createItemPayload,
+      userId,
+    );
 
     return response.status(status).json({
       message: message,
@@ -25,10 +28,13 @@ export class InventoryController {
   }
 
   static async getItems(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
 
-    const { status, message, data } =
-      await InventoryService.getItems(householdId);
+    const { status, message, data } = await InventoryService.getItems(
+      householdId,
+      userId,
+    );
 
     return response.status(status).json({
       message: message,

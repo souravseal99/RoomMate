@@ -1,1 +1,18 @@
-/.github/* @souravseal99
+# Require owner review for CI, rules, guardrails, hooks, lint configs, and DB schema
+/.github/ @souravseal99
+/.githooks/ @souravseal99
+/.vscode/ @souravseal99
+/.claude/ @souravseal99
+/AGENTS.md @souravseal99
+/CLAUDE.md @souravseal99
+/GEMINI.md @souravseal99
+/roommate-app/AGENTS.md @souravseal99
+/roommate-server/AGENTS.md @souravseal99
+/docs/engineering/ @souravseal99
+/scripts/agent-guard.mjs @souravseal99
+/scripts/check-guardrails.mjs @souravseal99
+/scripts/lint-smart.mjs @souravseal99
+/.oxlintrc.json @souravseal99
+/.prettierrc @souravseal99
+/roommate-server/prisma/schema.prisma @souravseal99
+/roommate-server/prisma/migrations/ @souravseal99

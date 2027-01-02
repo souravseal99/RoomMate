@@ -1,0 +1,303 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { ExpenseService } from '@src/expenses/expense.service';
+import { ExpenseRepo } from '@src/expenses/expense.repo';
+import { SettlementRepo } from '@src/expenses/settlement.repo';
+import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
+import { HouseholdRepository } from '@src/households/household.repo';
+import { ExpenseSplitService } from '@src/expense-split/expenseSplit.service';
+import calculateBalance, { calculateSettlements } from '@src/expenses/calculateBalance';
+import ExpenseDto from '@src/common/dtos/ExpenseDto';
+import { Expense } from '@generated/prisma/client';
+import { StatusCodes } from 'http-status-codes';
+
+vi.mock('@src/expenses/expense.repo');
+vi.mock('@src/expenses/settlement.repo');
+vi.mock('@src/household-members/householdMember.repo');
+vi.mock('@src/households/household.repo');
+vi.mock('@src/expense-split/expenseSplit.service');
+vi.mock('@src/expenses/calculateBalance', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@src/expenses/calculateBalance')>();
+  return {
+    ...actual,
+    default: vi.fn(),
+    calculateSettlements: vi.fn(),
+  };
+});
+
+describe('ExpenseService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('create', () => {
+    it('should create expense without splits (solo expense)', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-123',
+        amount: 100.0,
+        description: 'Groceries',
+      };
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-123',
+        description: 'Groceries',
+        amount: 100.0,
+        householdId: 'household-123',
+        paidById: 'user-123',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.create).mockResolvedValue(mockExpense);
+
+      const result = await ExpenseService.create(expenseDto, []);
+
+      expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith('user-123', 'household-123');
+      expect(ExpenseRepo.create).toHaveBeenCalledWith(expenseDto);
+      expect(ExpenseSplitService.bulkCreate).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.CREATED,
+        message: 'Expense added',
+        data: mockExpense,
+      });
+    });
+
+    it('should auto-split across all household members when sharedWith is undefined', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 90.0,
+        description: 'Utilities',
+      };
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-789',
+        description: 'Utilities',
+        amount: 90.0,
+        householdId: 'household-123',
+        paidById: 'user-1',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(HouseholdMemberRepo.getByHouseholdId).mockResolvedValue([
+        { userId: 'user-1' },
+        { userId: 'user-2' },
+        { userId: 'user-3' },
+      ] as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
+
+      const result = await ExpenseService.create(expenseDto, undefined);
+
+      expect(HouseholdMemberRepo.getByHouseholdId).toHaveBeenCalledWith('household-123');
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 30.0 },
+        { userId: 'user-2', shareAmount: 30.0 },
+        { userId: 'user-3', shareAmount: 30.0 },
+      ]);
+      expect(result).toMatchObject({
+        status: StatusCodes.CREATED,
+        message: 'Added Expense with Expense split',
+      });
+    });
+
+    it('should create expense with splits (shared expense)', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 150.0,
+        description: 'Dinner',
+      };
+
+      const sharedWith = ['user-1', 'user-2', 'user-3'];
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-456',
+        description: 'Dinner',
+        amount: 150.0,
+        householdId: 'household-123',
+        paidById: 'user-1',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      const mockSplits = [
+        {
+          expenseSplitId: 'split-1',
+          expenseId: 'expense-456',
+          userId: 'user-1',
+          shareAmount: 50.0,
+        },
+        {
+          expenseSplitId: 'split-2',
+          expenseId: 'expense-456',
+          userId: 'user-2',
+          shareAmount: 50.0,
+        },
+        {
+          expenseSplitId: 'split-3',
+          expenseId: 'expense-456',
+          userId: 'user-3',
+          shareAmount: 50.0,
+        },
+      ];
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: mockSplits,
+      } as any);
+
+      const result = await ExpenseService.create(expenseDto, sharedWith);
+
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 50.0 },
+        { userId: 'user-2', shareAmount: 50.0 },
+        { userId: 'user-3', shareAmount: 50.0 },
+      ]);
+      expect(result).toMatchObject({
+        status: StatusCodes.CREATED,
+        message: 'Added Expense with Expense split',
+        data: {
+          createdExpense: mockExpense,
+          createdSplits: mockSplits,
+        },
+      });
+    });
+
+    it('should calculate equal splits with exact remainder preservation (R2 & S1)', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 100.0,
+        description: 'Utilities',
+      };
+
+      const sharedWith = ['user-1', 'user-2', 'user-3'];
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-789',
+        description: 'Utilities',
+        amount: 100.0,
+        householdId: 'household-123',
+        paidById: 'user-1',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
+
+      await ExpenseService.create(expenseDto, sharedWith);
+
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 33.34 },
+        { userId: 'user-2', shareAmount: 33.33 },
+        { userId: 'user-3', shareAmount: 33.33 },
+      ]);
+    });
+
+    it('should deduplicate duplicate userIds in sharedWith so no user is double-charged (R3)', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 100.0,
+        description: 'Internet',
+      };
+
+      const mockExpense: Expense = {
+        expenseId: 'expense-dedupe',
+        description: 'Internet',
+        amount: 100.0,
+        householdId: 'household-123',
+        paidById: 'user-1',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.createWithSplits).mockResolvedValue({
+        createdExpense: mockExpense,
+        createdSplits: [],
+      } as any);
+
+      await ExpenseService.create(expenseDto, ['user-1', 'user-2', 'user-2']);
+
+      expect(ExpenseRepo.createWithSplits).toHaveBeenCalledWith(expenseDto, [
+        { userId: 'user-1', shareAmount: 50.0 },
+        { userId: 'user-2', shareAmount: 50.0 },
+      ]);
+    });
+
+    it('should reject when user not member of household', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-nonmember',
+        amount: 50.0,
+        description: 'Unauthorized expense',
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue(null);
+
+      const result = await ExpenseService.create(expenseDto, []);
+
+      expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith(
+        'user-nonmember',
+        'household-123'
+      );
+      expect(ExpenseRepo.create).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.INTERNAL_SERVER_ERROR,
+        message: 'User is not a member of the household',
+      });
+    });
+
+    it('should handle expense creation error', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-123',
+        amount: 75.0,
+        description: 'Error expense',
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({} as any);
+      vi.mocked(ExpenseRepo.create).mockRejectedValue(new Error('Database error'));
+
+      const result = await ExpenseService.create(expenseDto, []);
+
+      expect(ExpenseRepo.create).toHaveBeenCalledWith(expenseDto);
+      expect(result).toMatchObject({
+        status: StatusCodes.CONFLICT,
+        message: 'Unable to add Expense',
+      });
+    });
+
+    it('should reject when any split user in sharedWith is not a member of the household', async () => {
+      const expenseDto: ExpenseDto = {
+        householdId: 'household-123',
+        paidById: 'user-1',
+        amount: 100.0,
+        description: 'Party',
+      };
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockImplementation(
+        async (userId: string, _householdId: string) => {
+          if (userId === 'user-1') return { householdMemberId: 'hm-1' } as any;
+          if (userId === 'user-2') return { householdMemberId: 'hm-2' } as any;
+          return null; // user-not-in-house
+        }
+      );
+
+      const result = await ExpenseService.create(expenseDto, ['user-2', 'user-not-in-house']);
+
+      expect(ExpenseRepo.create).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.BAD_REQUEST,
+        message: 'One or more split users do not belong to this household',
+      });
+    });
+  });
+});

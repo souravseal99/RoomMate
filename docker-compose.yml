@@ -1,28 +1,53 @@
 services:
   client:
-    build: ./roommate-app
+    build:
+      context: .
+      dockerfile: roommate-app/Dockerfile
+      target: development
     ports:
-      - "5173:5173"
+      - '5173:5173'
     environment:
       - VITE_SERVER_BASE_URL=http://localhost:5000
       - SERVER_BASE_URL=http://localhost:5000
       - NODE_ENV=development
-    volumes:
-      - ./roommate-app:/app
-      - /app/node_modules
-    command: sh -c "if [ ! -f /app/node_modules/.pkg_hash ] || ! cmp -s /app/package.json /app/node_modules/.pkg_hash; then echo '📦 Syncing client dependencies...' && npm install && cp /app/package.json /app/node_modules/.pkg_hash; fi && npm run dev -- --host"
+    develop:
+      watch:
+        - action: sync
+          path: ./roommate-app/src
+          target: /app/roommate-app/src
+        - action: sync
+          path: ./roommate-app/public
+          target: /app/roommate-app/public
+        - action: sync+restart
+          path: ./roommate-app/vite.config.ts
+          target: /app/roommate-app/vite.config.ts
+        - action: sync+restart
+          path: ./roommate-app/tsconfig.json
+          target: /app/roommate-app/tsconfig.json
+        - action: sync+restart
+          path: ./roommate-app/tsconfig.app.json
+          target: /app/roommate-app/tsconfig.app.json
+        - action: rebuild
+          path: ./roommate-app/package.json
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
+        - action: rebuild
+          path: ./roommate-app/Dockerfile
     depends_on:
       - server
 
   server:
-    user: root
-    build: ./roommate-server
+    build:
+      context: .
+      dockerfile: roommate-server/Dockerfile
+      target: development
     ports:
-      - "5000:5000"
-      - "127.0.0.1:5555:5555"
-    volumes:
-      - ./roommate-server:/app
-      - /app/node_modules
+      - '5000:5000'
+      - '127.0.0.1:5555:5555'
     environment:
       - NODE_ENV=development
       - APP_PORT=5000
@@ -35,28 +60,55 @@ services:
       - CSRF_SECRET=${CSRF_SECRET:-roommate_csrf_super_secret_key_2026_at_least_32_characters}
       - USE_SECURE_COOKIE=false
       - REDIS_URL=${REDIS_URL:-redis://redis:6379}
-      - CHOKIDAR_USEPOLLING=true
-      - CHOKIDAR_INTERVAL=100
+    develop:
+      watch:
+        - action: sync
+          path: ./roommate-server/src
+          target: /app/roommate-server/src
+        - action: sync+restart
+          path: ./roommate-server/tsconfig.json
+          target: /app/roommate-server/tsconfig.json
+        - action: sync+restart
+          path: ./roommate-server/nodemon.json
+          target: /app/roommate-server/nodemon.json
+        - action: rebuild
+          path: ./roommate-server/package.json
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./pnpm-workspace.yaml
+        - action: rebuild
+          path: ./roommate-server/prisma/schema.prisma
+        - action: rebuild
+          path: ./roommate-server/prisma/migrations
+        - action: rebuild
+          path: ./roommate-server/Dockerfile
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
-    command: sh -c "if [ ! -f /app/node_modules/.pkg_hash ] || ! cmp -s /app/package.json /app/node_modules/.pkg_hash; then echo '📦 Syncing server dependencies...' && npm install && cp /app/package.json /app/node_modules/.pkg_hash; fi && npx prisma generate && npx prisma db push && npm run db:seed:idempotent && npm run dev:serve"
+        condition: service_healthy
 
   redis:
     image: redis:7-alpine
     restart: always
     ports:
-      - "127.0.0.1:6379:6379"
+      - '127.0.0.1:6379:6379'
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   db:
     image: postgres:15
     restart: always
     ports:
-      - "127.0.0.1:5432:5432"
+      - '127.0.0.1:5432:5432'
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
@@ -64,14 +116,19 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-roommate}",
-        ]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-roommate}']
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # Local dev-only live Docker log viewer UI (http://localhost:9999)
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:9999:8080'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
 volumes:
   pgdata:

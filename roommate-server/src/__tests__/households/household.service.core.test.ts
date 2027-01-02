@@ -1,0 +1,293 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Role, Household } from '@generated/prisma/client';
+import { StatusCodes } from 'http-status-codes';
+
+// Mock Prisma FIRST to prevent PrismaClient instantiation errors
+vi.mock('@src/common/utils/prisma', () => ({
+  default: {},
+}));
+
+vi.mock('@src/users/user.repo');
+vi.mock('@src/households/household.repo');
+vi.mock('@src/household-members/householdMember.repo');
+
+import { HouseholdService } from '@src/households/household.service';
+import { HouseholdRepository } from '@src/households/household.repo';
+import { UserRepo } from '@src/users/user.repo';
+import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
+
+describe('HouseholdService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('create', () => {
+    it('should successfully create household with unique name', async () => {
+      const mockUser = {
+        userId: 'user-123',
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'hashed_password',
+        createdAt: new Date('2025-11-01'),
+      };
+
+      const mockHousehold: Household = {
+        householdId: 'household-123',
+        name: 'My House',
+        inviteCode: 'ABC12345',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(mockUser);
+      vi.mocked(HouseholdRepository.findNamesLikeByUser).mockResolvedValue([]);
+      vi.mocked(HouseholdRepository.create).mockResolvedValue(mockHousehold as any);
+
+      const result = await HouseholdService.create('user-123', 'My House');
+
+      expect(UserRepo.getUserById).toHaveBeenCalledWith('user-123');
+      expect(HouseholdRepository.findNamesLikeByUser).toHaveBeenCalledWith('user-123', 'My House');
+      expect(HouseholdRepository.create).toHaveBeenCalledWith('My House', 'user-123', Role.ADMIN);
+      expect(result).toMatchObject({
+        status: StatusCodes.CREATED,
+        message: 'Household created',
+        data: {
+          household: mockHousehold,
+        },
+      });
+    });
+
+    it('should create household with numbered suffix when name exists', async () => {
+      const mockUser = {
+        userId: 'user-123',
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'hashed_password',
+        createdAt: new Date('2025-11-01'),
+      };
+
+      const existingNames = [{ name: 'My House' }, { name: 'My House (1)' }];
+
+      const mockHousehold: Household = {
+        householdId: 'household-456',
+        name: 'My House (2)',
+        inviteCode: 'XYZ98765',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(mockUser);
+      vi.mocked(HouseholdRepository.findNamesLikeByUser).mockResolvedValue(existingNames);
+      vi.mocked(HouseholdRepository.create).mockResolvedValue(mockHousehold as any);
+
+      const result = await HouseholdService.create('user-123', 'My House');
+
+      expect(HouseholdRepository.findNamesLikeByUser).toHaveBeenCalledWith('user-123', 'My House');
+      expect(HouseholdRepository.create).toHaveBeenCalledWith(
+        'My House (2)',
+        'user-123',
+        Role.ADMIN
+      );
+      expect(result).toMatchObject({
+        status: StatusCodes.CREATED,
+        data: {
+          household: mockHousehold,
+        },
+      });
+    });
+
+    it('should reject creation when user not found', async () => {
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(null);
+
+      const result = await HouseholdService.create('user-nonexistent', 'My House');
+
+      expect(UserRepo.getUserById).toHaveBeenCalledWith('user-nonexistent');
+      expect(HouseholdRepository.create).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.NOT_FOUND,
+        message: 'User not found',
+      });
+    });
+
+    it('should trim whitespace from household name', async () => {
+      const mockUser = {
+        userId: 'user-123',
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'hashed_password',
+        createdAt: new Date('2025-11-01'),
+      };
+
+      const mockHousehold: Household = {
+        householdId: 'household-789',
+        name: 'My House',
+        inviteCode: 'TRIM1234',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(mockUser);
+      vi.mocked(HouseholdRepository.findNamesLikeByUser).mockResolvedValue([]);
+      vi.mocked(HouseholdRepository.create).mockResolvedValue(mockHousehold as any);
+
+      await HouseholdService.create('user-123', '  My House  ');
+
+      expect(HouseholdRepository.findNamesLikeByUser).toHaveBeenCalledWith(
+        'user-123',
+        '  My House  '
+      );
+      expect(HouseholdRepository.create).toHaveBeenCalledWith('My House', 'user-123', Role.ADMIN);
+    });
+  });
+
+  describe('getHouseholdsByUser', () => {
+    it('should successfully get all households for user', async () => {
+      const mockUser = {
+        userId: 'user-123',
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'hashed_password',
+        createdAt: new Date('2025-11-01'),
+      };
+
+      const mockHouseholds = [
+        {
+          householdId: 'household-1',
+          name: 'House 1',
+          inviteCode: 'CODE1111',
+          createdAt: new Date('2025-11-05'),
+          members: [],
+        },
+        {
+          householdId: 'household-2',
+          name: 'House 2',
+          inviteCode: 'CODE2222',
+          createdAt: new Date('2025-11-05'),
+          members: [],
+        },
+      ];
+
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(mockUser);
+      vi.mocked(HouseholdRepository.getHouseholdsByUser).mockResolvedValue(mockHouseholds as any);
+
+      const result = await HouseholdService.getHouseholdsByUser('user-123');
+
+      expect(UserRepo.getUserById).toHaveBeenCalledWith('user-123');
+      expect(HouseholdRepository.getHouseholdsByUser).toHaveBeenCalledWith('user-123');
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        message: 'Households for the user: Alice',
+        data: {
+          household: mockHouseholds,
+        },
+      });
+    });
+
+    it('should reject when user not found', async () => {
+      vi.mocked(UserRepo.getUserById).mockResolvedValue(null);
+
+      const result = await HouseholdService.getHouseholdsByUser('user-nonexistent');
+
+      expect(UserRepo.getUserById).toHaveBeenCalledWith('user-nonexistent');
+      expect(HouseholdRepository.getHouseholdsByUser).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.NOT_FOUND,
+        message: 'User not found',
+      });
+    });
+  });
+
+  describe('delete', () => {
+    it('should reject when user does not belong to the household', async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue(null);
+
+      const result = await HouseholdService.delete('household-123', 'user-not-member');
+
+      expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith(
+        'user-not-member',
+        'household-123'
+      );
+      expect(HouseholdRepository.delete).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.FORBIDDEN,
+        message: 'You do not belong to this household',
+      });
+    });
+
+    it('should reject when user is a member but not an admin', async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-1',
+        userId: 'user-member',
+        householdId: 'household-123',
+        role: Role.MEMBER,
+      } as any);
+
+      const result = await HouseholdService.delete('household-123', 'user-member');
+
+      expect(HouseholdRepository.delete).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.FORBIDDEN,
+        message: 'Only space administrators can delete a household',
+      });
+    });
+
+    it('should successfully delete household when user is an admin', async () => {
+      const mockHousehold = {
+        householdId: 'household-123',
+        name: 'House to Delete',
+        inviteCode: 'DELETE12',
+        createdAt: new Date('2025-11-05'),
+      };
+
+      const mockDeleteResponse = [
+        { count: 2 }, // members
+        { count: 5 }, // splits
+        { count: 3 }, // expenses
+        { count: 1 }, // chores
+        { count: 4 }, // inventory
+        mockHousehold, // household
+      ];
+
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-admin',
+        userId: 'user-admin',
+        householdId: 'household-123',
+        role: Role.ADMIN,
+      } as any);
+      vi.mocked(HouseholdRepository.getHouseholdById).mockResolvedValue(mockHousehold);
+      vi.mocked(HouseholdRepository.delete).mockResolvedValue(mockDeleteResponse as any);
+
+      const result = await HouseholdService.delete('household-123', 'user-admin');
+
+      expect(HouseholdMemberRepo.isExistingUser).toHaveBeenCalledWith(
+        'user-admin',
+        'household-123'
+      );
+      expect(HouseholdRepository.getHouseholdById).toHaveBeenCalledWith('household-123');
+      expect(HouseholdRepository.delete).toHaveBeenCalledWith('household-123');
+      expect(result).toMatchObject({
+        status: StatusCodes.OK,
+        message: 'Household deleted successfully',
+        data: {
+          household: mockDeleteResponse,
+        },
+      });
+    });
+
+    it('should reject when household not found for admin', async () => {
+      vi.mocked(HouseholdMemberRepo.isExistingUser).mockResolvedValue({
+        householdMemberId: 'hm-admin',
+        userId: 'user-admin',
+        householdId: 'household-nonexistent',
+        role: Role.ADMIN,
+      } as any);
+      vi.mocked(HouseholdRepository.getHouseholdById).mockResolvedValue(null);
+
+      const result = await HouseholdService.delete('household-nonexistent', 'user-admin');
+
+      expect(HouseholdRepository.getHouseholdById).toHaveBeenCalledWith('household-nonexistent');
+      expect(HouseholdRepository.delete).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        status: StatusCodes.NOT_FOUND,
+        message: 'Household not found',
+      });
+    });
+  });
+});

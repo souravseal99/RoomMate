@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import api from '@/api/axios';
+import { useQuery } from '@tanstack/react-query';
+import { useState, useId } from 'react';
 import { CreditCard, ArrowRight } from 'lucide-react';
 import {
   Dialog,
@@ -74,30 +74,42 @@ export function QuickSettleModal({
     staleTime: 15000,
   });
 
+  const [fromUserId, setFromUserId] = useState<string>(currentUserId || '');
   const [toUserId, setToUserId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
+  const [wasOpen, setWasOpen] = useState(open);
 
-  useEffect(() => {
+  const payeeSelectId = useId();
+  const amountInputId = useId();
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       if (initialSettlement) {
+        setFromUserId(initialSettlement.fromUserId || currentUserId || '');
         setToUserId(initialSettlement.toUserId);
         setAmount(initialSettlement.amount);
       } else if (pendingSettlements.length > 0) {
-        // Default to first pending debt current user owes
         const userDebt = pendingSettlements.find((s) => s.fromUserId === currentUserId);
         if (userDebt) {
+          setFromUserId(userDebt.fromUserId);
           setToUserId(userDebt.toUserId);
           setAmount(userDebt.amount);
         } else {
           const firstOther = householdMembers.find(
             (m) => (m.userId || m.householdMemberId) !== currentUserId
           );
+          setFromUserId(currentUserId || '');
           setToUserId(firstOther?.userId || firstOther?.householdMemberId || '');
           setAmount(0);
         }
+      } else {
+        setFromUserId(currentUserId || '');
+        setToUserId('');
+        setAmount(0);
       }
     }
-  }, [open, initialSettlement, pendingSettlements, currentUserId, householdMembers]);
+  }
 
   const targetMember = householdMembers.find((m) => (m.userId || m.householdMemberId) === toUserId);
   const payeeName = targetMember?.user?.name || initialSettlement?.toName || 'Roommate';
@@ -111,63 +123,74 @@ export function QuickSettleModal({
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!householdId || !currentUserId || !toUserId || amount <= 0) {
+    const resolvedFromUserId = fromUserId || currentUserId;
+    if (!householdId || !resolvedFromUserId || !toUserId || amount <= 0) {
       toast.error('Please specify a valid amount and recipient');
       return;
     }
 
     try {
       await createSettlementMutation.mutateAsync({
-        fromUserId: currentUserId,
+        fromUserId: resolvedFromUserId,
         toUserId: toUserId,
         householdId: householdId,
         amount: Number(amount),
       });
 
-      toast.success(`Settlement recorded! You and ${payeeName} are all square.`);
+      toast.success(`Settlement recorded with ${payeeName}.`);
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { data?: { message?: string } } };
       console.error('Failed to record settlement:', error);
-      toast.error(error?.response?.data?.message || 'Failed to record settlement');
+      toast.error(axiosError?.response?.data?.message || 'Failed to record settlement');
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border max-w-sm p-6">
-        <DialogHeader className="border-b border-border/40 pb-3">
+      <DialogContent className="bg-card text-foreground border-border max-w-sm p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogHeader className="border-b border-border/40 pb-3 min-w-0">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-primary" />
-            Settle Up Balance
+            <CreditCard className="w-5 h-5 text-primary shrink-0" />
+            <span>Settle Up Balance</span>
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleConfirm} className="space-y-4 pt-1">
+        <form onSubmit={handleConfirm} className="min-w-0 w-full space-y-4 pt-1">
           {/* Transfer Visual Direction */}
           <div className="p-3.5 bg-surface-container rounded-xl flex items-center justify-between border border-border/60">
             <div className="text-center flex-1">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground">From</span>
+              <span className="text-xs uppercase font-bold text-muted-foreground">From</span>
               <p className="text-xs font-bold text-foreground truncate">You</p>
             </div>
             <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
               <ArrowRight className="w-4 h-4" />
             </div>
             <div className="text-center flex-1">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground">To</span>
+              <span className="text-xs uppercase font-bold text-muted-foreground">To</span>
               <p className="text-xs font-bold text-foreground truncate">{payeeName}</p>
             </div>
           </div>
 
           {/* Recipient Dropdown */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor={payeeSelectId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
               Pay Roommate
             </Label>
             <Select value={toUserId} onValueChange={(val) => setToUserId(val)}>
-              <SelectTrigger className="w-full bg-surface-container-low border-input text-xs">
+              <SelectTrigger
+                id={payeeSelectId}
+                className="w-full min-h-[44px] bg-surface-container-low border-input text-xs"
+              >
                 <SelectValue placeholder="Select roommate to pay" />
               </SelectTrigger>
-              <SelectContent className="bg-card border-border">
+              <SelectContent
+                position="popper"
+                className="bg-popover text-popover-foreground border-border rounded-xl shadow-lg"
+              >
                 {householdMembers
                   .filter((m) => (m.userId || m.householdMemberId) !== currentUserId)
                   .map((member) => {
@@ -184,20 +207,30 @@ export function QuickSettleModal({
 
           {/* Amount Field */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor={amountInputId}
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
               Settlement Amount
             </Label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono">
+              <span
+                aria-hidden="true"
+                className="absolute left-3.5 top-2.5 text-lg font-bold text-muted-foreground font-mono"
+              >
                 {currencySymbol}
               </span>
               <Input
+                id={amountInputId}
+                name="amount"
                 type="number"
+                inputMode="decimal"
                 step="0.01"
+                min="0.01"
                 placeholder="0.00"
                 value={amount || ''}
                 onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
-                className="pl-8 text-xl font-extrabold font-mono tabular-nums bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
+                className="pl-8 text-base sm:text-xl font-extrabold font-mono tabular-nums bg-surface-container-low border-input text-foreground h-12 focus-visible:ring-primary"
                 required
               />
             </div>
@@ -207,12 +240,12 @@ export function QuickSettleModal({
             <p className="text-xs text-muted-foreground">Checking confirmed UPI details…</p>
           )}
           {toUserId && confirmedPayeeHandle && currency !== 'INR' && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               UPI payment links are available only when the display currency is INR.
             </p>
           )}
           {toUserId && !paymentDirectoryQuery.isLoading && !confirmedPayeeHandle && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               No confirmed UPI ID is available. You can still record the settlement manually.
             </p>
           )}
@@ -238,7 +271,7 @@ export function QuickSettleModal({
             <Button
               type="submit"
               disabled={createSettlementMutation.isPending || amount <= 0 || !toUserId}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs active:scale-95 min-h-[44px]"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-5 cursor-pointer shadow-xs motion-safe:active:scale-95 transition-colors min-h-[44px]"
             >
               {createSettlementMutation.isPending
                 ? 'Recording Settlement...'

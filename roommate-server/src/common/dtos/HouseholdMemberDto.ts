@@ -1,4 +1,4 @@
-import { Household, Role, User } from "@generated/prisma";
+import { Household, Role, User } from '@generated/prisma/client';
 
 export interface HouseholdMemberDto {
   userId: string;

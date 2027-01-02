@@ -30,13 +30,13 @@ export default function JoinRedirectPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground p-4 select-none">
-      <div className="flex flex-col items-center gap-3 bg-card p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col items-center gap-3 bg-card p-6 rounded-xl border border-border">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
         <span className="font-bold text-sm font-display text-foreground">
           Connecting to your living space...
         </span>
         <span className="text-xs text-muted-foreground font-mono">
-          {code ? `Passkey: ${code}` : 'Preparing space onboarding'}
+          {code ? `Invite code: ${code}` : 'Preparing space onboarding'}
         </span>
       </div>
     </div>

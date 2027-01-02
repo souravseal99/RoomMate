@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
-import { Rss, SmilePlus, Bell } from 'lucide-react';
-import EmojiPicker, { Theme } from 'emoji-picker-react';
+import { lazy, Suspense, useState, useMemo } from 'react';
+import { SmilePlus, Bell } from 'lucide-react';
+import type { Theme } from 'emoji-picker-react';
+
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
@@ -12,7 +14,7 @@ import {
   useToggleReactionMutation,
 } from '@/hooks/queries/useActivityQueries';
 import type { ActivityItem } from '@/types/activityTypes';
-import { cn } from '@/utils/utils';
+import { cn, formatCurrency } from '@/utils/utils';
 
 function formatRelativeTime(dateString: string): string {
   try {
@@ -43,7 +45,12 @@ export function ActivityFeedSection() {
   const [filter, setFilter] = useState<'all' | 'expense' | 'chore'>('all');
   const [openPickerId, setOpenPickerId] = useState<string | null>(null);
 
-  const { data: activities = [], isLoading } = useActivityFeedQuery(householdId, filter);
+  const {
+    data: activities = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useActivityFeedQuery(householdId, filter);
   const toggleReactionMutation = useToggleReactionMutation(householdId);
 
   const handleSelectEmoji = (activityId: string, emoji: string) => {
@@ -62,17 +69,10 @@ export function ActivityFeedSection() {
   }, [activities, filter]);
 
   const getAvatarStyle = (item: ActivityItem) => {
-    if (item.type === 'CHORE_COMPLETED') {
-      return 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 border-sky-200/50';
-    }
     if (item.type === 'SETTLEMENT') {
       return 'bg-primary text-primary-foreground border-transparent';
     }
-    if (item.type === 'NUDGE') {
-      return 'bg-purple-100 dark:bg-purple-950 text-purple-900 dark:text-purple-200 border-purple-200/50';
-    }
-    // Expense default
-    return 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border-amber-200/50';
+    return 'bg-surface-container text-foreground border-border';
   };
 
   const renderActionContent = (item: ActivityItem) => {
@@ -81,12 +81,14 @@ export function ActivityFeedSection() {
 
     if (item.type === 'EXPENSE') {
       const amount =
-        item.metadata?.amount !== undefined ? `$${Number(item.metadata.amount).toFixed(2)}` : '';
+        item.metadata?.amount !== undefined ? formatCurrency(Number(item.metadata.amount)) : '';
       const desc = item.metadata?.merchant || item.description || '';
       return (
         <span>
           <strong className="font-semibold text-foreground">{userName}</strong> logged{' '}
-          {amount && <strong className="font-bold text-foreground tabular-nums">{amount} </strong>}
+          {amount && (
+            <strong className="font-semibold text-foreground tabular-nums">{amount} </strong>
+          )}
           <span>{desc}</span>
         </span>
       );
@@ -96,7 +98,7 @@ export function ActivityFeedSection() {
       const choreName = item.metadata?.choreName || item.metadata?.choreDescription || 'a chore';
       return (
         <span>
-          <strong className="font-semibold text-foreground">{userName}</strong> stamped{' '}
+          <strong className="font-semibold text-foreground">{userName}</strong> completed{' '}
           <span className="font-medium text-foreground">{choreName}</span>
         </span>
       );
@@ -104,12 +106,14 @@ export function ActivityFeedSection() {
 
     if (item.type === 'SETTLEMENT') {
       const amount =
-        item.metadata?.amount !== undefined ? `$${Number(item.metadata.amount).toFixed(2)}` : '';
-      const recipient = item.metadata?.recipientName || 'Alex';
+        item.metadata?.amount !== undefined ? formatCurrency(Number(item.metadata.amount)) : '';
+      const recipient = item.metadata?.recipientName || 'a flatmate';
       return (
         <span>
           <strong className="font-semibold text-foreground">{userName}</strong> settled{' '}
-          {amount && <strong className="font-bold text-foreground tabular-nums">{amount} </strong>}
+          {amount && (
+            <strong className="font-semibold text-foreground tabular-nums">{amount} </strong>
+          )}
           with <span className="font-medium text-foreground">{recipient}</span>
         </span>
       );
@@ -138,41 +142,41 @@ export function ActivityFeedSection() {
 
     if (item.type === 'CHORE_COMPLETED') {
       return (
-        <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
-          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-            Duty completed &amp; verified
-          </span>
+        <div className="flex items-center gap-1.5 text-xs mt-0.5">
+          <span className="text-primary font-medium">Chore completed</span>
           <span className="text-muted-foreground">·</span>
-          <span className="text-muted-foreground">{timeStr}</span>
+          <span className="text-muted-foreground tabular-nums">{timeStr}</span>
         </div>
       );
     }
 
     if (item.type === 'NUDGE') {
       return (
-        <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
-          <span className="text-purple-600 dark:text-purple-400 font-semibold inline-flex items-center gap-1">
-            <Bell className="w-3 h-3 stroke-[2.5]" /> Action required
+        <div className="flex items-center gap-1.5 text-xs mt-0.5">
+          <span className="text-destructive font-medium inline-flex items-center gap-1">
+            <Bell className="w-3 h-3" aria-hidden="true" /> Action needed
           </span>
           <span className="text-muted-foreground">·</span>
-          <span className="text-muted-foreground">{timeStr}</span>
+          <span className="text-muted-foreground tabular-nums">{timeStr}</span>
         </div>
       );
     }
 
     if (item.type === 'SETTLEMENT') {
-      const method = item.metadata?.method || 'ACH Transfer';
+      const rawMethod = item.metadata?.method || '';
+      const method =
+        !rawMethod || rawMethod.toLowerCase().includes('ach') ? 'Off-app payment' : rawMethod;
       return (
-        <p className="text-muted-foreground text-[11px] mt-0.5">
+        <p className="text-muted-foreground text-xs mt-0.5">
           {timeStr} · {method}
         </p>
       );
     }
 
     // Expense
-    const notes = item.metadata?.category || item.description || 'Groceries & coffee';
+    const notes = item.metadata?.category || item.description || 'Shared expense';
     return (
-      <p className="text-muted-foreground text-[11px] mt-0.5">
+      <p className="text-muted-foreground text-xs mt-0.5">
         {timeStr} · {notes}
       </p>
     );
@@ -181,31 +185,33 @@ export function ActivityFeedSection() {
   return (
     <Card
       id="activity-pulse-feed"
-      aria-label="Household Pulse Activity Feed"
-      className="bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-xs space-y-3 select-none"
+      aria-label="Household activity"
+      className="bg-card rounded-xl p-5 border border-border shadow-none space-y-3 min-w-0"
     >
       {/* Header with Segmented Filter Tabs */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/60 pb-3 space-y-0">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-            <Rss className="w-4 h-4 stroke-[2.2]" />
-          </div>
-          <CardTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground font-display">
-            Pulse Activity
-          </CardTitle>
-        </div>
+      <CardHeader className="p-0 flex flex-wrap items-center justify-between border-b border-border pb-3 space-y-0 gap-2">
+        <CardTitle>
+          <h2 className="text-base font-semibold tracking-tight text-foreground truncate">
+            Activity
+          </h2>
+        </CardTitle>
 
-        <div className="inline-flex bg-surface-container border border-border p-0.5 rounded-lg">
+        <div
+          role="group"
+          aria-label="Filter household activity"
+          className="inline-flex bg-surface-container border border-border p-0.5 rounded-lg shrink-0"
+        >
           {(['all', 'expense', 'chore'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
+              aria-pressed={filter === tab}
               onClick={() => setFilter(tab)}
               className={cn(
-                'px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-all cursor-pointer',
+                'px-3 min-h-11 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer',
                 filter === tab
-                  ? 'bg-card text-foreground shadow-xs border border-border'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-card text-foreground border border-border'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
               )}
             >
               {tab}
@@ -215,11 +221,24 @@ export function ActivityFeedSection() {
       </CardHeader>
 
       {/* Feed List */}
-      <CardContent className="p-0 max-h-80 overflow-scroll">
+      <CardContent className="p-0 max-h-80 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div className="flex flex-col">
           {isLoading && filteredItems.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
               Loading household activity...
+            </div>
+          ) : isError ? (
+            <div role="alert" className="py-6 text-center space-y-2">
+              <p className="text-xs font-medium text-destructive">
+                Could not load recent activity.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="rm-press min-h-11 px-4 rounded-lg border border-border bg-surface-container text-xs font-semibold text-foreground hover:bg-surface-container-high cursor-pointer"
+              >
+                Retry
+              </button>
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
@@ -227,8 +246,9 @@ export function ActivityFeedSection() {
             </div>
           ) : (
             filteredItems.map((item, idx) => {
-              const displayEmoji = item.userReactedEmoji || item.dominantEmoji || '❤️';
+              const displayEmoji = item.userReactedEmoji || item.dominantEmoji;
               const reactionCount = item.totalReactionCount;
+              const hasReactions = reactionCount > 0 && Boolean(displayEmoji);
               const userInitial = (item.user?.name || 'F').charAt(0).toUpperCase();
 
               return (
@@ -248,7 +268,7 @@ export function ActivityFeedSection() {
                       </Avatar>
 
                       <div className="min-w-0">
-                        <p className="text-xs sm:text-[13px] text-foreground leading-snug truncate">
+                        <p className="text-xs sm:text-[13px] text-foreground leading-snug line-clamp-2">
                           {renderActionContent(item)}
                         </p>
                         {renderSubtitle(item)}
@@ -263,17 +283,31 @@ export function ActivityFeedSection() {
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          aria-label={`Reaction ${displayEmoji} ${reactionCount}. Click to pick or change emoji reaction.`}
+                          aria-label={
+                            hasReactions
+                              ? `Reaction ${displayEmoji} ${reactionCount}. Click to pick or change emoji reaction.`
+                              : 'Add emoji reaction'
+                          }
                           className={cn(
-                            'min-h-[44px] h-auto px-2.5 py-1 text-xs rounded-full border transition-all active:scale-95 shrink-0 flex items-center gap-1.5 cursor-pointer shadow-xs',
+                            'rm-press min-h-11 min-w-11 h-auto px-2.5 py-1 text-xs rounded-full border transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer',
                             item.userReacted
-                              ? 'bg-primary/10 border-primary/40 text-primary font-bold hover:bg-primary/20'
+                              ? 'bg-primary/10 border-primary/40 text-primary font-semibold hover:bg-primary/20'
                               : 'bg-card border-border hover:bg-surface-container text-foreground'
                           )}
                         >
-                          <span className="text-sm leading-none">{displayEmoji}</span>
-                          <span className="text-xs font-bold tabular-nums">{reactionCount}</span>
-                          <SmilePlus className="w-3 h-3 opacity-40 hover:opacity-100 transition-opacity ml-0.5" />
+                          {hasReactions ? (
+                            <>
+                              <span className="text-sm leading-none">{displayEmoji}</span>
+                              <span className="text-xs font-bold tabular-nums">
+                                {reactionCount}
+                              </span>
+                            </>
+                          ) : (
+                            <SmilePlus
+                              className="w-4 h-4 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
                         </button>
                       </PopoverTrigger>
 
@@ -282,15 +316,25 @@ export function ActivityFeedSection() {
                         align="end"
                         side="top"
                       >
-                        <EmojiPicker
-                          theme={isDark ? Theme.DARK : Theme.LIGHT}
-                          onEmojiClick={(emojiData) => handleSelectEmoji(item.id, emojiData.emoji)}
-                          lazyLoadEmojis
-                          previewConfig={{ showPreview: false }}
-                          searchPlaceholder="Search emoji..."
-                          width={300}
-                          height={350}
-                        />
+                        <Suspense
+                          fallback={
+                            <div className="flex h-[350px] w-[300px] items-center justify-center rounded-xl border border-border bg-card text-xs text-muted-foreground">
+                              Loading emojis...
+                            </div>
+                          }
+                        >
+                          <EmojiPicker
+                            theme={(isDark ? 'dark' : 'light') as Theme}
+                            onEmojiClick={(emojiData) =>
+                              handleSelectEmoji(item.id, emojiData.emoji)
+                            }
+                            lazyLoadEmojis
+                            previewConfig={{ showPreview: false }}
+                            searchPlaceholder="Search emoji..."
+                            width={300}
+                            height={350}
+                          />
+                        </Suspense>
                       </PopoverContent>
                     </Popover>
                   </div>

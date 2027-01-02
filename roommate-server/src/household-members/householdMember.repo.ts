@@ -1,5 +1,5 @@
-import { Role } from "@generated/prisma";
-import prisma from "@src/common/utils/prisma";
+import { Role } from '@generated/prisma/client';
+import prisma from '@src/common/utils/prisma';
 
 export class HouseholdMemberRepo {
   static async create(householdMemberBody: any) {
@@ -125,7 +125,7 @@ export class HouseholdMemberRepo {
       });
     } catch (error: any) {
       // P2025: Record to delete does not exist
-      if (error.code === "P2025") {
+      if (error.code === 'P2025') {
         return null;
       }
       throw error;

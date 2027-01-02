@@ -1,5 +1,5 @@
-import prisma from "@common/utils/prisma";
-import { ActivityType, Prisma } from "@generated/prisma";
+import prisma from '@common/utils/prisma';
+import { ActivityType, Prisma } from '@generated/prisma/client';
 
 export interface CreateActivityDto {
   householdId: string;
@@ -48,23 +48,16 @@ export class ActivityRepo {
   /**
    * Fetch household activity feed scoped to the household.
    */
-  static async findFeed(
-    householdId: string,
-    _currentUserId: string,
-    filter?: string,
-    limit = 20,
-  ) {
+  static async findFeed(householdId: string, _currentUserId: string, filter?: string, limit = 20) {
     const typeFilter =
-      filter && filter !== "all"
-        ? (filter.toUpperCase() as ActivityType)
-        : undefined;
+      filter && filter !== 'all' ? (filter.toUpperCase() as ActivityType) : undefined;
 
     return await prisma.activity.findMany({
       where: {
         ...visibleTo(householdId),
         ...(typeFilter ? { type: typeFilter } : {}),
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       take: limit,
       include: {
         user: {
@@ -120,11 +113,7 @@ export class ActivityRepo {
   /**
    * Add a new emoji reaction.
    */
-  static async createReaction(
-    activityId: string,
-    userId: string,
-    emoji: string,
-  ) {
+  static async createReaction(activityId: string, userId: string, emoji: string) {
     return await prisma.activityReaction.create({
       data: {
         activityId,
@@ -137,11 +126,7 @@ export class ActivityRepo {
   /**
    * Update an existing reaction with a new emoji (replaces existing).
    */
-  static async updateReaction(
-    activityId: string,
-    userId: string,
-    emoji: string,
-  ) {
+  static async updateReaction(activityId: string, userId: string, emoji: string) {
     return await prisma.activityReaction.update({
       where: {
         activityId_userId: {
@@ -188,11 +173,7 @@ export class ActivityRepo {
   /**
    * Delete activity events related to a chore (e.g. when unstamped or deleted).
    */
-  static async deleteByChore(
-    householdId: string,
-    choreId: string,
-    choreDescription?: string,
-  ) {
+  static async deleteByChore(householdId: string, choreId: string, choreDescription?: string) {
     const activities = await prisma.activity.findMany({
       where: {
         householdId,
@@ -209,10 +190,7 @@ export class ActivityRepo {
       .filter((a) => {
         const meta = a.metadata as Record<string, any> | null;
         if (meta?.choreId && meta.choreId === choreId) return true;
-        if (
-          choreDescription &&
-          a.title.toLowerCase().includes(choreDescription.toLowerCase())
-        ) {
+        if (choreDescription && a.title.toLowerCase().includes(choreDescription.toLowerCase())) {
           return true;
         }
         return false;

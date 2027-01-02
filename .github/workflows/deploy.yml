@@ -1,0 +1,250 @@
+name: Deploy Oracle Cloud
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'roommate-server/**'
+      - 'deploy/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - production
+          - development
+      image_tag:
+        description: 'Commit SHA tag to deploy/rollback to (skips rebuild)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  resolve:
+    name: Resolve Target
+    runs-on: ubuntu-latest
+    outputs:
+      env_name: ${{ steps.meta.outputs.env_name }}
+      env_short: ${{ steps.meta.outputs.env_short }}
+      compose_file: ${{ steps.meta.outputs.compose_file }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      ghcr_owner: ${{ steps.meta.outputs.ghcr_owner }}
+      should_build: ${{ steps.meta.outputs.should_build }}
+    steps:
+      - id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.image_tag }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            ENV_NAME="${INPUT_ENV}"
+            IMAGE_TAG="${INPUT_TAG}"
+            SHOULD_BUILD="false"
+          elif [[ "${REF_NAME}" == "main" ]]; then
+            ENV_NAME="production"
+            IMAGE_TAG="${SHA}"
+            SHOULD_BUILD="true"
+          else
+            ENV_NAME="development"
+            IMAGE_TAG="${SHA}"
+            SHOULD_BUILD="true"
+          fi
+
+          if [[ "${ENV_NAME}" == "production" ]]; then
+            ENV_SHORT="prod"
+            COMPOSE_FILE="docker-compose.prod.yml"
+          else
+            ENV_SHORT="dev"
+            COMPOSE_FILE="docker-compose.dev.yml"
+          fi
+
+          GHCR_OWNER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
+
+          {
+            echo "env_name=${ENV_NAME}"
+            echo "env_short=${ENV_SHORT}"
+            echo "compose_file=${COMPOSE_FILE}"
+            echo "image_tag=${IMAGE_TAG}"
+            echo "ghcr_owner=${GHCR_OWNER}"
+            echo "should_build=${SHOULD_BUILD}"
+          } >> "${GITHUB_OUTPUT}"
+
+  build:
+    name: Build ARM64 Images
+    needs: resolve
+    if: needs.resolve.outputs.should_build == 'true'
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: build-${{ needs.resolve.outputs.env_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push API production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: roommate-server/Dockerfile
+          target: production
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve.outputs.ghcr_owner }}/roommate-server:${{ needs.resolve.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve.outputs.ghcr_owner }}/roommate-server:${{ needs.resolve.outputs.env_short }}-latest
+          cache-from: type=gha,scope=api-${{ needs.resolve.outputs.env_short }}
+          cache-to: type=gha,mode=max,scope=api-${{ needs.resolve.outputs.env_short }}
+
+      - name: Build & push Prisma migrator image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: roommate-server/Dockerfile
+          target: migrator
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve.outputs.ghcr_owner }}/roommate-server-migrator:${{ needs.resolve.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve.outputs.ghcr_owner }}/roommate-server-migrator:${{ needs.resolve.outputs.env_short }}-latest
+          cache-from: type=gha,scope=migrator-${{ needs.resolve.outputs.env_short }}
+          cache-to: type=gha,mode=max,scope=migrator-${{ needs.resolve.outputs.env_short }}
+
+  deploy:
+    name: Deploy to ${{ needs.resolve.outputs.env_name }}
+    needs: [resolve, build]
+    if: always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: ${{ needs.resolve.outputs.env_name }}
+    concurrency:
+      group: deploy-${{ needs.resolve.outputs.env_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH client
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          SSH_HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${SSH_HOST}" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Sync deploy configuration & secrets
+        env:
+          SSH_USER: ${{ secrets.ORACLE_USER }}
+          SSH_HOST: ${{ secrets.ORACLE_HOST }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          ENV_NAME: ${{ needs.resolve.outputs.env_name }}
+          COMPOSE_FILE: ${{ needs.resolve.outputs.compose_file }}
+          IMAGE_TAG: ${{ needs.resolve.outputs.image_tag }}
+          GHCR_OWNER: ${{ needs.resolve.outputs.ghcr_owner }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" "mkdir -p /opt/roommate"
+          scp -i ~/.ssh/deploy_key \
+            "deploy/${COMPOSE_FILE}" \
+            "deploy/Caddyfile" \
+            "${SSH_USER}@${SSH_HOST}:/opt/roommate/"
+
+          if [[ "${ENV_NAME}" == "production" ]]; then
+            scp -i ~/.ssh/deploy_key \
+              "deploy/backup-db.sh" \
+              "${SSH_USER}@${SSH_HOST}:/opt/roommate/backup-db.sh"
+            ssh -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" "chmod 700 /opt/roommate/backup-db.sh"
+          fi
+
+          # Write .env safely from GitHub Environment Secret (chmod 600, never echoed)
+          printf '%s\n' "${ENV_FILE}" | ssh -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" \
+            "cat > /opt/roommate/.env.tmp && mv /opt/roommate/.env.tmp /opt/roommate/.env && chmod 600 /opt/roommate/.env"
+
+          # Ensure GHCR_OWNER and exact IMAGE_TAG match this deployment/rollback
+          ssh -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" bash -s -- "${GHCR_OWNER}" "${IMAGE_TAG}" <<'REMOTE_ENV'
+            set -euo pipefail
+            GHCR_OWNER="$1"
+            IMAGE_TAG="$2"
+            sed -i '/^GHCR_OWNER=/d;/^IMAGE_TAG=/d' /opt/roommate/.env
+            printf '\nGHCR_OWNER=%s\nIMAGE_TAG=%s\n' "${GHCR_OWNER}" "${IMAGE_TAG}" >> /opt/roommate/.env
+            chmod 600 /opt/roommate/.env
+          REMOTE_ENV
+
+      - name: Pull images, migrate, deploy & healthcheck
+        env:
+          SSH_USER: ${{ secrets.ORACLE_USER }}
+          SSH_HOST: ${{ secrets.ORACLE_HOST }}
+          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN || secrets.GITHUB_TOKEN }}
+          COMPOSE_FILE: ${{ needs.resolve.outputs.compose_file }}
+          API_DOMAIN: ${{ secrets.API_DOMAIN }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" bash -s -- \
+            "${GHCR_ACTOR}" "${GHCR_TOKEN}" "${COMPOSE_FILE}" "${API_DOMAIN}" <<'REMOTE_DEPLOY'
+            set -euo pipefail
+            GHCR_ACTOR="$1"
+            GHCR_TOKEN="$2"
+            COMPOSE_FILE="$3"
+            API_DOMAIN="$4"
+
+            cd /opt/roommate
+
+            echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_ACTOR}" --password-stdin
+
+            docker compose -f "${COMPOSE_FILE}" up -d postgres redis
+            docker compose -f "${COMPOSE_FILE}" pull api migrator
+
+            # Apply committed Prisma migrations only (never db push in CI/CD)
+            docker compose -f "${COMPOSE_FILE}" --profile migrate run --rm migrator
+
+            docker compose -f "${COMPOSE_FILE}" up -d --remove-orphans api caddy
+
+            echo "Waiting for https://${API_DOMAIN}/health/ready ..."
+            for i in $(seq 1 12); do
+              if curl -sf "https://${API_DOMAIN}/health/ready" > /dev/null; then
+                echo "Healthcheck passed!"
+                docker image prune -f
+                exit 0
+              fi
+              echo "Attempt ${i}/12 failed; retrying in 5s..."
+              sleep 5
+            done
+
+            echo "ERROR: Readiness check failed after 60s" >&2
+            docker compose -f "${COMPOSE_FILE}" logs --tail=50 api caddy
+            exit 1
+          REMOTE_DEPLOY
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

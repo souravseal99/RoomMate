@@ -6,6 +6,7 @@ import { parseDate, getUserFromRequestBody } from "@src/common/utils/utils";
 
 export class ChoreController {
   static async add(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const {
       householdId,
       description,
@@ -26,7 +27,10 @@ export class ChoreController {
       nextDue: nextDue ? parseDate(nextDue) : undefined,
     };
 
-    const { status, message, data } = await ChoreService.add(addChoreRequest);
+    const { status, message, data } = await ChoreService.add(
+      addChoreRequest,
+      userId,
+    );
 
     return response.status(status).json({
       message: message,
@@ -73,10 +77,13 @@ export class ChoreController {
   }
 
   static async getByHousehold(request: Request, response: Response) {
+    const { userId } = getUserFromRequestBody(request);
     const { householdId } = request.params as { householdId: string };
 
-    const { status, message, data } =
-      await ChoreService.getByHousehold(householdId);
+    const { status, message, data } = await ChoreService.getByHousehold(
+      householdId,
+      userId,
+    );
 
     return response.status(status).json({
       message: message,

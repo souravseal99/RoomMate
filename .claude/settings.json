@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git rebase*)",
+      "Bash(git commit*)",
+      "Bash(git reset*)",
+      "Bash(git checkout*)",
+      "Bash(git switch*)",
+      "Bash(git merge*)",
+      "Bash(git clean*)",
+      "Bash(git cherry-pick*)",
+      "Bash(git revert*)",
+      "Bash(git pull*)",
+      "Bash(git add*)",
+      "Bash(git restore*)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
+      "Bash(npm uninstall*)",
+      "Bash(npx prisma migrate*)",
+      "Bash(npx prisma db push*)",
+      "Bash(npm run db:flush:dev*)",
+      "Bash(npm run db:migrate)",
+      "Bash(npm run db:migrate:deploy*)",
+      "Bash(npm run db:seed*)",
+      "Bash(npm run db:studio*)",
+      "Bash(rm -rf *)",
+      "Bash(docker compose down -v*)",
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Edit(./roommate-server/prisma/schema.prisma)",
+      "Edit(./roommate-server/prisma/migrations/**)",
+      "Edit(./roommate-app/src/components/ui/**)",
+      "Edit(./roommate-app/index.html)",
+      "Edit(./.github/workflows/**)",
+      "Write(./.env)",
+      "Write(./**/.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/agent-guard.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -52,8 +52,13 @@ export default function FridgePosterPrintView({ household, chores }: FridgePoste
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline">
-          <Printer className="size-4" /> Print for Fridge
+        <Button
+          type="button"
+          variant="outline"
+          className="rm-press inline-flex items-center gap-2 px-4 min-h-11 rounded-lg bg-card hover:bg-surface-container text-foreground font-medium text-sm border border-border transition-colors cursor-pointer shadow-none"
+        >
+          <Printer className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span>Print for Fridge</span>
         </Button>
       </DialogTrigger>
       <DialogContent

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { choreApi } from '@/api/choreApi';
+import { buildNudgeCooldownToastMessage } from '@/utils/nudgeCooldown';
 import { eventBus } from '@/lib/eventBus';
 import { APP_EVENTS } from '@/types/eventTypes';
 import type { ChoreItem, DutyPunchcardData } from '@/types/choreTypes';
@@ -68,12 +70,29 @@ export function useNudgeChoreMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ choreId }: { choreId: string; householdId?: string }) =>
+    mutationFn: ({ choreId }: { choreId: string; householdId?: string; targetName?: string }) =>
       choreApi.nudgeChore(choreId),
     onSuccess: (_, variables) => {
       if (variables.householdId) {
         queryClient.invalidateQueries({ queryKey: ['chores', 'punchcard', variables.householdId] });
       }
+      toast.success(
+        `Nudge sent${variables.targetName ? ` to ${variables.targetName}` : ''} (1 nudge/day limit)`
+      );
+    },
+    onError: (err: any, variables) => {
+      if (err?.response?.status === 429) {
+        const data = err?.response?.data?.data;
+        toast.info(
+          buildNudgeCooldownToastMessage(
+            variables.targetName || 'this flatmate',
+            data?.nextAllowedAt,
+            data?.lastNudgedAt
+          )
+        );
+        return;
+      }
+      toast.error(err?.response?.data?.message || 'Could not send nudge');
     },
   });
 }

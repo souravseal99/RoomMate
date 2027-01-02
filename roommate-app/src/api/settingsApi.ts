@@ -6,9 +6,11 @@ export interface UserPreferences {
     paypalUsername?: string;
   };
   theme: string;
+  language?: string;
   currency: string;
   dateFormat: string;
   measurementUnit: string;
+  onboardingCompleted?: boolean;
   notifications: {
     choreAssigned: boolean;
     choreDue: boolean;
@@ -19,10 +21,16 @@ export interface UserPreferences {
   };
 }
 
+export const savePreferencesRemote = async (
+  prefs: Partial<UserPreferences>
+): Promise<UserPreferences> => {
+  const response = await api.patch('/user/preferences', prefs);
+  return response.data?.data ?? response.data;
+};
+
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'bento-terracotta',
-  paymentHandles: {},
-  currency: 'USD',
+  currency: 'INR',
   dateFormat: 'MM/DD/YYYY',
   measurementUnit: 'Metric',
   notifications: {
@@ -38,7 +46,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 export const getSavedPreferences = (): UserPreferences => {
   try {
     const raw = localStorage.getItem('roommate_notification_prefs');
-    const currency = localStorage.getItem('roommate_currency') || 'USD';
+    const currency = localStorage.getItem('roommate_currency') || 'INR';
     const dateFormat = localStorage.getItem('roommate_date_format') || 'MM/DD/YYYY';
     const measurementUnit = localStorage.getItem('roommate_measurement_unit') || 'Metric';
     const theme = localStorage.getItem('roommate_theme') || 'bento-terracotta';

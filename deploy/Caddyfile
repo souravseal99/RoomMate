@@ -1,0 +1,21 @@
+{$API_DOMAIN} {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy /notifications/stream api:5000 {
+		flush_interval -1
+	}
+
+	reverse_proxy api:5000 {
+		health_uri /health
+		health_interval 15s
+		health_timeout 5s
+	}
+}

@@ -22,7 +22,6 @@
     "noUncheckedSideEffectImports": true,
 
     // Shadcn config
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }

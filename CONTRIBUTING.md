@@ -1,335 +1,142 @@
-# 🤝 Contributing to RoomMate
+# Contributing to RoomMate
 
-Welcome to the **RoomMate** open-source community! 🎉 Whether you're fixing a typo, resolving a bug, introducing a new feature, or improving test coverage, your contributions make shared living smoother and friction-free for roommates everywhere.
+Welcome! Here is the short, practical guide to setting up RoomMate, running everyday commands, and shipping clean PRs. Follow our [Code of Conduct](CODE_OF_CONDUCT.md) in all interactions.
 
-We are a welcoming community committed to mentorship and collaboration. First-time open-source contributors are warmly encouraged to join in!
-
----
-
-## 📜 Table of Contents
-
-1. [Code of Conduct](#-code-of-conduct)
-2. [Project Architecture Overview](#-project-architecture-overview)
-3. [Local Development Setup](#-local-development-setup)
-   - [Option A: Docker Compose (Recommended)](#option-a-docker-compose-recommended)
-   - [Option B: Native Monorepo Setup](#option-b-native-monorepo-setup)
-4. [Pre-configured Test Accounts & Seeder](#-pre-configured-test-accounts--seeder)
-5. [Contribution Workflow](#-contribution-workflow)
-6. [Coding Standards & Core Rules](#-coding-standards--core-rules)
-   - [Frontend Standards (`roommate-app`)](#frontend-standards-roommate-app)
-   - [Backend Standards (`roommate-server`)](#backend-standards-roommate-server)
-7. [Testing & Quality Verification](#-testing--quality-verification)
-8. [Commit Convention & Pull Request Guidelines](#-commit-convention--pull-request-guidelines)
-9. [Issue Levels & Mentorship](#-issue-levels--mentorship)
-10. [Need Help?](#-need-help)
-
----
-
-## 📜 Code of Conduct
-
-All contributors, maintainers, and community members are expected to adhere to our [Code of Conduct](CODE_OF_CONDUCT.md). Please be respectful, inclusive, and constructive in all discussions, reviews, and issue threads.
-
----
-
-## 📂 Project Architecture Overview
-
-RoomMate is organized as a full-stack monorepo:
+## Repo Map
 
 ```text
 RoomMate/
-├── roommate-app/              # Frontend Client (React 19 + TypeScript + Vite + Tailwind v4 + shadcn/ui)
-├── roommate-server/           # Backend API (Express 5 + TypeScript + Prisma ORM + PostgreSQL)
-├── docker-compose.yml         # Containerized local development orchestrator
+├── roommate-app/      # React 19, Vite 7, Tailwind v4, shadcn/ui, Playwright E2E
+├── roommate-server/   # Express 5, Prisma 7, PostgreSQL 15, Redis 7, Vitest 4
+├── deploy/            # Production/dev Compose, Caddyfile, backup script
+├── infra/             # OpenTofu/Terraform OCI config
+└── docker-compose.yml # Local dev stack (Compose Watch + Dozzle)
 ```
 
-> [!TIP]
-> For comprehensive architectural deep-dives, consult:
+Deep-dive docs: [AGENTS.md](AGENTS.md) · [lld-playbook.md](docs/engineering/lld-playbook.md) · [testing-playbook.md](docs/engineering/testing-playbook.md) · [guardrails.md](docs/engineering/guardrails.md) · [auth-and-rate-limiting.md](docs/engineering/auth-and-rate-limiting.md)
+
+---
+
+## 1. Local Setup (Docker, Recommended)
+
+**Prerequisites:** Git, **pnpm 11**, Docker Desktop, and **Node 24** _(optional if `pnpm` is installed standalone; min `>=22.13.0` — use `nvm` if installed)_.
+
+```bash
+git clone https://github.com/<YOUR-USERNAME>/RoomMate.git && cd RoomMate
+git remote add upstream https://github.com/souravseal99/RoomMate.git
+```
+
+| Your Setup                                 | Run First                                      | Then Run                                     |
+| ------------------------------------------ | ---------------------------------------------- | -------------------------------------------- |
+| **Already have `pnpm`** _(fastest)_        | _(nothing needed)_                             | `pnpm install && pnpm run setup && pnpm dev` |
+| **Have Node 24 / `nvm`** _(no `pnpm` yet)_ | `nvm use && corepack enable pnpm` _(one-time)_ | `pnpm install && pnpm run setup && pnpm dev` |
+
+> **What `pnpm run setup` does:** creates local `.env` files, configures Git hooks, and generates the Prisma client. `pnpm dev` starts the full stack via Docker Compose Watch.
 >
-> - Frontend: [.agents/skills/roommate-app-frontend-guidelines.md](.agents/skills/roommate-app-frontend-guidelines.md)
-> - Backend: [.agents/skills/roommate-server-backend-guidelines.md](.agents/skills/roommate-server-backend-guidelines.md)
+> **Secrets safety:** Fill real credentials (`.env`, `infra/terraform.tfvars`, OAuth keys, `.pem` files) manually on your own machine. **Never** commit them or paste them into AI chats, issues, or PRs.
 
----
+**Local Dev Tools:**
 
-## 🚀 Local Development Setup
+| Tool              | URL / Command                                  | Notes                                  |
+| ----------------- | ---------------------------------------------- | -------------------------------------- |
+| **Frontend**      | `http://localhost:5173`                        | Vite HMR                               |
+| **Backend API**   | `http://localhost:5000`                        | Express 5 (`/health`, `/health/ready`) |
+| **Scalar Docs**   | `http://localhost:5000/docs` (`/openapi.json`) | Interactive API explorer (dev-only)    |
+| **Dozzle Logs**   | `http://localhost:9999`                        | Live Docker logs (dev-only)            |
+| **Prisma Studio** | `pnpm run db:studio` (`http://localhost:5555`) | DB table browser                       |
+| **PostgreSQL**    | `localhost:5432`                               | Inside Docker network the host is `db` |
 
-### Prerequisites
-
-- [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) (v20+ recommended)
-- [npm](https://www.npmjs.com/) (v10+)
-- [Docker & Docker Desktop](https://www.docker.com/) (recommended for containerized Postgres and one-command boot)
-
----
-
-### Option A: Docker Compose (Recommended)
-
-The fastest and most reproducible way to get the entire ecosystem running:
-
-1. **Fork, Clone & Setup**:
-
-   ```bash
-   git clone https://github.com/<YOUR-USERNAME>/RoomMate.git
-   cd RoomMate
-   git remote add upstream https://github.com/souravseal99/RoomMate.git
-
-   # Automatic onboarding (configures .env files, git hooks & Prisma client)
-   npm run setup
-   ```
-
-2. **Launch all services**:
-
-   ```bash
-   npm run dev
-   ```
-
-3. **Access Services**:
-   - **Frontend App**: `http://localhost:5173`
-   - **Backend API**: `http://localhost:5000`
-   - **Prisma Studio**: `http://localhost:5555`
-   - **PostgreSQL Database**: `localhost:5432`
-
----
-
-### Option B: Native Monorepo Setup
-
-If you prefer running services directly on your host machine:
-
-#### 1. Setup Backend (`roommate-server`)
-
-```bash
-cd roommate-server
-cp .env.example .env
-
-# Edit .env with your local or cloud PostgreSQL DATABASE_URL:
-# DATABASE_URL="postgresql://postgres:postgres@localhost:5432/roommate?schema=public"
-
-npm install
-npm run prisma:generate
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-#### 2. Setup Frontend (`roommate-app`)
-
-In a separate terminal window:
-
-```bash
-cd roommate-app
-cp .env.example .env
-
-npm install
-npm run dev
-```
-
-The web client will start at `http://localhost:5173`.
-
----
-
-## 🔑 Pre-configured Test Accounts & Seeder
-
-Running `npm run db:seed` provisions realistic multi-tenant data with pre-calculated balances, chores, inventories, and shopping carts.
-
-| Email                 | Password       | Role                                  | Household                       | Invite Code              |
-| :-------------------- | :------------- | :------------------------------------ | :------------------------------ | :----------------------- |
-| `alex@roommate.dev`   | `Password123!` | Admin                                 | Beachside Villa                 | `BEACH2026`              |
-| `taylor@roommate.dev` | `Password123!` | Member                                | Beachside Villa                 | `BEACH2026`              |
-| `jordan@roommate.dev` | `Password123!` | Admin (Downtown) / Member (Beachside) | Beachside Villa & Downtown Loft | `BEACH2026` / `LOFT2026` |
-| `morgan@roommate.dev` | `Password123!` | Member                                | Downtown Loft                   | `LOFT2026`               |
-| `casey@roommate.dev`  | `Password123!` | Member                                | Downtown Loft                   | `LOFT2026`               |
-
-> [!NOTE]
+> **Docker vs Local? Handled automatically.** `db:status`, `db:migrate`, `db:deploy`, `db:seed`, and `db:flush:dev` detect whether the Docker `server` container is running and execute inside it automatically (pass `-- --local` to force host execution).
 >
-> - Re-run the seeder safely without resetting IDs using: `npm run db:seed:idempotent`.
-> - During development, you can trigger a seed reload via HTTP: `POST http://localhost:5000/dev/seed`.
+> _(Running natively without Docker? Set `DATABASE_URL` to `@localhost:5432`, then run `pnpm run db:generate && pnpm run db:migrate && pnpm run db:seed`, `pnpm run dev:server`, and `pnpm run dev:app`.)_
 
 ---
 
-## 🛠️ Contribution Workflow
+## 2. Everyday Commands
 
-### 1. Find or Open an Issue
-
-- Browse open [GitHub Issues](https://github.com/souravseal99/RoomMate/issues).
-- Look for issues labeled with level tags (e.g. `level 1`, `level 2`, `level 3`), **`good first issue`**, or **`help wanted`**.
-
-#### 📌 Issue Assignment & Anti-Spam Policy
-
-- 🚫 **No Bot Slash Commands**: Please do **not** comment `/assign`, `/claim`, or `.take`. RoomMate does **not** use automated bot assignments; slash commands are unrecognized and clutter the discussion threads.
-- 🎯 **Fair Allocation (1 Issue at a Time)**: To ensure all community and open-source participants (e.g., WoCS) have equal opportunities, each contributor may work on **only one issue at a time**. You must complete your assigned issue and have your PR reviewed, approved, and merged before claiming another task.
-- 💬 **How to Request Assignment**: Leave a friendly comment explaining that you would like to work on the issue, along with a brief (1–2 sentence) overview of your proposed solution or implementation strategy. A repository maintainer will review and assign you manually.
-- 🧹 **Thread Cleanliness**: If you accidentally posted an `/assign` comment, please delete it to keep discussion threads clean and prevent other contributors from getting confused.
-
-### 2. Sync with Latest `develop`
-
-Always branch off the latest `develop` branch:
-
-```bash
-git checkout develop
-git pull upstream develop
-```
-
-### 3. Create a Descriptive Branch
-
-Use standard branch naming:
-
-```bash
-# For new features:
-git checkout -b feat/issue-42-expense-split-slider
-
-# For bug fixes:
-git checkout -b fix/issue-89-csrf-refresh-race
-```
-
-### 4. Implement Changes & Test Locally
-
-Follow the coding standards outlined below and ensure all local tests pass.
-
-### 5. Push & Open a Pull Request
-
-```bash
-git push -u origin feat/issue-42-expense-split-slider
-```
-
-Open your PR against the **`develop`** branch (not `main`).
+| Command                            | Purpose                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev` / `pnpm run dev:build`  | Start stack / rebuild images without wiping DB volume                          |
+| `pnpm run db:migrate`              | Create & apply a new Prisma migration locally (`migrate dev`)                  |
+| `pnpm run db:status`               | Check applied vs pending migrations (`db:migrate:status` alias)                |
+| `pnpm run db:deploy`               | Apply committed migrations only (`db:migrate:deploy` alias)                    |
+| `pnpm run db:seed`                 | Idempotent seed (`upsert`, never wipes existing data)                          |
+| `pnpm run db:flush:dev`            | Local-only destructive reset + re-seed (blocked on remote hosts)               |
+| `pnpm run check`                   | **Full PR check**: `format:check && lint && type-check && test`                |
+| `pnpm run format` / `format:check` | Prettier format / check                                                        |
+| `pnpm run lint`                    | **OXLint** across both workspaces                                              |
+| `pnpm run type-check`              | Parallel **TypeScript 7** check (`roommate-app` & `roommate-server`)           |
+| `pnpm test`                        | **Vitest** backend suite (`test:watch`, `test:coverage` also available)        |
+| `pnpm test:e2e:core`               | **Playwright** primary `@core` UI flows (`test:e2e:regression`, `test:e2e:ui`) |
 
 ---
 
-## 📐 Coding Standards & Core Rules
+## 3. Seeded Dev Accounts
 
-### Frontend Standards (`roommate-app`)
+| Email                 | Password       | Role           | Household                 | Invite Code              |
+| --------------------- | -------------- | -------------- | ------------------------- | ------------------------ |
+| `alex@roommate.dev`   | `Password123!` | Admin          | Beachside Villa           | `BEACH2026`              |
+| `taylor@roommate.dev` | `Password123!` | Member         | Beachside Villa           | `BEACH2026`              |
+| `jordan@roommate.dev` | `Password123!` | Admin / Member | Downtown Loft / Beachside | `LOFT2026` / `BEACH2026` |
+| `morgan@roommate.dev` | `Password123!` | Member         | Downtown Loft             | `LOFT2026`               |
+| `casey@roommate.dev`  | `Password123!` | Member         | Downtown Loft             | `LOFT2026`               |
 
-1. **Primitive Immutability (`src/components/ui/`)**:
-   - 🚫 **NEVER edit or customize files in `src/components/ui/`**. These are canonical shadcn/ui primitives.
-   - Extend behavior using `className` or build domain-specific wrappers in `src/components/[domain]/`.
-   - Never create ad-hoc common UI components (custom buttons, unstyled dialogs). Always use official shadcn components.
-2. **Semantic Design Tokens Only**:
-   - 🚫 **NEVER use hardcoded hex codes** (e.g. `bg-[#FAF3E1]`, `text-[#a43e00]`).
-   - ✅ Always use semantic Tailwind v4 utility tokens (`bg-background`, `bg-surface`, `bg-card`, `text-primary`, `border-border`).
-3. **Server State & Real-Time Sync**:
-   - Manage remote state with **TanStack Query v5** (`@tanstack/react-query`).
-   - Use the native `BroadcastChannel` Event Bus (`src/lib/eventBus.ts`) for zero-overhead multi-tab synchronization.
-4. **Form Validation**:
-   - Use `react-hook-form` paired with `zod` schemas in `src/schemas/`.
-5. **Mobile-First Responsive Layout**:
-   - Desktop uses the left-rail sidebar (`AppSidebar`).
-   - Mobile uses sticky `AppBar` and fixed bottom tab navigation (`MobileBottomNav`). Ensure content has bottom padding (`pb-24 md:pb-6`).
+_(For `POST /dev/seed`, set `NODE_ENV=development`, `ENABLE_DEV_SEED=true`, and pass `x-dev-seed-secret`.)_
 
 ---
 
-### Backend Standards (`roommate-server`)
+## 4. Workflow (Issue to PR)
 
-1. **Strict 3-Tier Layered Architecture**:
-   - **Routes** (`*.routes.ts`): URL mapping and middleware attachment only.
-   - **Controllers** (`*.controller.ts`): Request parsing and HTTP response status/formatting. **Controllers must never call Prisma directly.**
-   - **Services** (`*.service.ts`): Pure business logic returning `ApiResponse`. **Services must never access Express `req` or `res` objects.**
-   - **Repositories** (`*.repo.ts`): Pure database access via `@common/utils/prisma`.
-2. **Multi-Tenant Household Security**:
-   - Always protect household resources with `authorizeHousehold({ requireAdmin?: boolean })`.
-   - Never trust client-supplied user IDs; extract `userId` from `req.user.userId`.
-3. **Database Relational Integrity**:
-   - Wrap multi-table updates or deletions in atomic `prisma.$transaction([ ... ])` blocks.
-4. **CSRF & Session Security**:
-   - Public unauthenticated endpoints (`/auth/login`, `/auth/register`, `/health`, `/dev/seed`) must be exempted in `skipCsrfProtection`.
-   - Ensure `X-Session-Id` header is supported for multi-tab session scoping.
-5. **Validation & Errors**:
-   - Use `express-validator` chains + `validationErrorHandler`.
-   - Throw custom `ApiError` rather than raw untyped `Error`.
+1. **Claim an issue**: No `/assign`, `/claim`, or `.take` commands. Comment with a 1-2 line approach. **One issue at a time** until your PR status in the [Roommate Dev Board](https://github.com/orgs/souravseal99/projects/1) is 'In Review' if you are participating in the **WOCS program**.
+2. **Branch from `develop`**:
+   ```bash
+   git checkout develop && git pull upstream develop
+   git checkout -b feat/issue-42-short-name   # or fix/issue-89-short-name
+   ```
+3. **Commit format**: `<keyword>: (<branch-name>) <lowercase summary>`
+   Keywords: `feat`, `fix`, `refac`, `docs`, `test`, `chore`.
+4. **Keep commits meaningful & atomic**: Group related changes for a single task into **one clean commit** (do not commit file-by-file or leave `wip`/`fix typo` spam). Squash noisy local commits before opening your PR so Git history stays readable.
+5. **Open PR against `develop`** (not `main`) and link the issue (`Closes #42`).
 
 ---
 
-## 🧪 Testing & Quality Verification
+## 5. Rules That Actually Matter
 
-Before committing code or opening a Pull Request, run the local verification checks from the repository root:
+**Frontend (`roommate-app`)**
 
-```bash
-# 1. Format code with Prettier (or check with npm run format:check)
-npm run format
+- Never edit `src/components/ui/` (upstream shadcn/ui). Wrap or pass `className` instead.
+- Use Tailwind semantic tokens (`bg-background`, `text-primary`, `border-border`). No raw hex colors or custom CSS.
+- Server state via **TanStack Query v5**; forms via **React Hook Form + Zod**.
+- Keep mobile bottom nav spacing in mind (`pb-24 md:pb-6`).
 
-# 2. Type checking (zero TypeScript errors allowed)
-npm run type-check
+**Backend (`roommate-server`)**
 
-# 3. Linting
-npm run lint
+- Strict layering: `Routes -> Controller -> Service -> Repo`. No Prisma in controllers; no `req`/`res` in services.
+- Always protect household routes with `ensureAuthenticated` + `authorizeHousehold`. Use `req.user.userId`, never body-spoofed IDs.
+- Use `logger` / `createModuleLogger("<domain>")` (Pino, never `console.*`). Update `roommate-server/src/docs/openapi.yaml` when routes change.
+- **Prisma migrations**: keep them **backward-compatible** (add new columns first, drop old ones in a later PR). `migrate deploy` does not auto-reverse destructive changes on rollback.
 
-# 4. Unit and integration test suites
-npm run test
-```
+_(Dozzle and Scalar `/docs` are local dev-only. For staging/prod Axiom log access, ping `@souravseal99`.)_
 
-### Running Targeted Backend Tests:
+**Testing (Backend & Playwright E2E)**
 
-```bash
-cd roommate-server
-npm run test              # Run all tests once via Vitest
-npm run test:watch        # Interactive test watcher
-npm run test:coverage     # Generate code coverage report
-```
+- Follow [docs/engineering/testing-playbook.md](docs/engineering/testing-playbook.md) when writing or updating tests (cross-household/cross-user isolation, idempotency on retries, atomic transactions, and the 4-step Playwright spec template).
 
----
+**Path Alias Imports (avoid `../../..`)**
 
-## 📝 Commit Convention & Pull Request Guidelines
-
-### Standard Commit Message Format
-
-All commits in RoomMate must adhere to the following standard structure:
-
-```text
-<keyword>: (<branch-name>) <descriptive message in lowercase>
-```
-
-#### Structure Breakdown:
-
-- **`<keyword>`**: The primary intent of the change. Allowed keywords:
-  - **`feat`** – New feature, route, component, or enhancement
-  - **`fix`** – Bug fix or defect resolution
-  - **`refac`** – Code refactoring or cleanup with no behavior changes
-  - **`docs`** – Documentation additions or modifications
-  - **`test`** – Adding, updating, or fixing test suites
-  - **`chore`** – Build system, dependencies, or configuration changes
-- **`(<branch-name>)`**: The name of your active working branch enclosed in parentheses.
-- **`<descriptive message>`**: A concise, clear summary written in lowercase describing what was changed.
-
-#### Examples:
-
-```text
-feat: (roommate-v1.2.2) seeder fixes, enhancemnts to the auto seeder in local and new seeder route for testing envs and enhancemnts to auto seed in local and new seeder route for testing envs
-fix: (fix-login-403) resolve csrf validation failure on public login route
-refac: (household-service) extract role verification into reusable tenancy helper
-docs: (readme-update) add commit message standards and developer runbooks
-test: (calculate-balance) add zero-sum invariant test for expense settlement
-chore: (deps-update) upgrade vite and tailwindcss v4 to latest patch
-```
-
-### Pull Request Checklist
-
-When submitting a Pull Request, please ensure:
-
-- [ ] Target branch is set to **`develop`** (not `main`).
-- [ ] PR title and commits follow the `<keyword>: (<branch-name>) <description>` standard.
-- [ ] Linked the relevant issue in the PR description (e.g., `Closes #42`).
-- [ ] Added before/after screenshots or GIFs for any UI changes.
-- [ ] Code formatted with Prettier (`npm run format:check` passes).
-- [ ] `npm run type-check`, `npm run lint`, and `npm run test` all pass with zero errors.
-- [ ] No hardcoded secret tokens, private keys, or credentials committed.
-- [ ] Code follows the 3-Tier backend layering and shadcn/ui frontend immutability rules.
+| Workspace         | Primary Aliases                                                | Maps To                                            |
+| ----------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `roommate-app`    | `@/*`                                                          | `./src/*`                                          |
+| `roommate-server` | `@src/*`, `@common/*`, `@generated/*`, `@types/*`, `@config/*` | `./src/*`, `./src/common/*`, `./generated/*`, etc. |
 
 ---
 
-## 🎯 Issue Levels & Mentorship
+## 6. Before Opening a PR
 
-During hackathons, open-source cohorts (e.g., Winter of Code), and active sprints, issues are categorized to help you find the right fit:
+- [ ] Targets **`develop`** and links the issue (`Closes #...`)
+- [ ] Commits follow `<keyword>: (<branch-name>) <summary>` and are clean/grouped (no file-by-file spam)
+- [ ] `pnpm run format:check`, `pnpm run lint`, `pnpm run type-check`, and `pnpm test` pass
+- [ ] Screenshots/GIFs attached for UI changes
+- [ ] No secrets, `.env` files, or unapproved protected-file edits
 
-- **Level 1 (Beginner / `good first issue`)**: Small UI tweaks, documentation improvements, straightforward unit tests, adding icons/badges.
-- **Level 2 (Intermediate)**: New dashboard widgets, validation schemas, API endpoint additions, modal forms.
-- **Level 3 (Advanced)**: Complex algorithmic logic (expense settlements, balance graph simplification), multi-tab state sync, database migrations, security middleware.
-
-> [!TIP]
-> Maintainers are here to guide you! If an issue feels challenging or you get stuck on TypeScript types or Prisma schemas, leave a comment on your issue or PR. We're happy to pair-debug and unblock you.
-
----
-
-## 💬 Need Help?
-
-- **Issues**: Open a discussion or question on [GitHub Issues](https://github.com/souravseal99/RoomMate/issues).
-- **Maintainer**: Tag `@souravseal99` on your issue or PR for timely feedback and review.
-
-Thank you for helping make RoomMate awesome! 🚀
+Stuck? Comment on your issue/PR or tag `@souravseal99`. Happy building!

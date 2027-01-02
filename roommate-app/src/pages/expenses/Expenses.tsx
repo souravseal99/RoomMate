@@ -1,5 +1,16 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, AlertCircle } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
 import { getCurrentUserId } from '@/utils/jwt';
@@ -24,6 +35,7 @@ import {
   type ExpensesTabId,
 } from '@/components/expenses';
 import { toast } from 'sonner';
+import { formatCurrency } from '@/utils/utils';
 
 export default function Expenses() {
   const { selectedHousehold, householdMembers, activeHouseholdId, activeHousehold } =
@@ -41,6 +53,8 @@ export default function Expenses() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isQuickSettleOpen, setIsQuickSettleOpen] = useState(false);
   const [isSundaySquareUpOpen, setIsSundaySquareUpOpen] = useState(false);
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
+  const [pendingDeleteExpenseId, setPendingDeleteExpenseId] = useState<string | null>(null);
   const [activeSettlementTarget, setActiveSettlementTarget] = useState<{
     fromUserId: string;
     fromName: string;
@@ -50,14 +64,25 @@ export default function Expenses() {
   } | null>(null);
 
   // Query Hooks
-  const { data: expenses = [], isLoading: isExpensesLoading } = useExpensesQuery(householdId);
-  const { data: balancesData, isLoading: isBalancesLoading } = useExpenseBalancesQuery(householdId);
+  const {
+    data: expenses = [],
+    isLoading: isExpensesLoading,
+    isError: isExpensesError,
+    refetch: refetchExpenses,
+  } = useExpensesQuery(householdId);
+  const {
+    data: balancesData,
+    isLoading: isBalancesLoading,
+    isError: isBalancesError,
+    refetch: refetchBalances,
+  } = useExpenseBalancesQuery(householdId);
   const deleteExpenseMutation = useDeleteExpenseMutation();
 
   const balances = balancesData?.balances || [];
   const settlements = balancesData?.settlements || [];
 
   const isLoading = isExpensesLoading || isBalancesLoading;
+  const hasQueryError = isExpensesError || isBalancesError;
 
   const userBalanceEntry = balances.find((b) => b.userId === currentUserId);
   const netBalance = userBalanceEntry?.balance || 0;
@@ -85,14 +110,23 @@ export default function Expenses() {
     }
   };
 
-  const handleDeleteExpense = async (expenseId: string) => {
-    if (!householdId) return;
+  const handleRequestDeleteExpense = (expenseId: string) => {
+    setPendingDeleteExpenseId(expenseId);
+  };
+
+  const handleConfirmDeleteExpense = async () => {
+    if (!householdId || !pendingDeleteExpenseId) return;
+    const expenseId = pendingDeleteExpenseId;
+    setDeletingExpenseId(expenseId);
     try {
       await deleteExpenseMutation.mutateAsync({ expenseId, householdId });
       toast.success('Expense removed successfully');
-    } catch (error: any) {
+      setPendingDeleteExpenseId(null);
+    } catch (error: unknown) {
       console.error('Failed to delete expense:', error);
       toast.error('Failed to delete expense');
+    } finally {
+      setDeletingExpenseId(null);
     }
   };
 
@@ -117,11 +151,17 @@ export default function Expenses() {
       return;
     }
 
-    const headers = ['Date', 'Description', 'Payer', 'Total Amount', 'Split Count'];
+    const sanitizeCsvCell = (value: string) => {
+      const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const currencyCode = activeHousehold?.settings?.currency || 'INR';
+    const headers = ['Date', 'Description', 'Payer', 'Currency', 'Total Amount', 'Split Count'];
     const rows = expenses.map((e) => [
       new Date(e.createdAt).toISOString().split('T')[0],
-      `"${e.description.replace(/"/g, '""')}"`,
-      `"${e.paidBy?.name || 'Unknown'}"`,
+      sanitizeCsvCell(e.description),
+      sanitizeCsvCell(e.paidBy?.name || 'Unknown'),
+      currencyCode,
       e.amount.toFixed(2),
       (e.splits?.length || 1).toString(),
     ]);
@@ -135,6 +175,7 @@ export default function Expenses() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     toast.success('Household ledger exported to CSV!');
   };
@@ -142,26 +183,45 @@ export default function Expenses() {
   if (!selectedHousehold?.value) {
     return (
       <section className="container mx-auto px-4 py-8 max-w-5xl flex flex-col items-center justify-center min-h-[60vh] text-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center text-muted-foreground border border-border">
+        <div className="w-16 h-16 rounded-xl bg-surface-container flex items-center justify-center text-muted-foreground border border-border">
           <AlertCircle className="w-8 h-8 text-primary" />
         </div>
         <div className="space-y-1 max-w-md">
-          <h2 className="text-xl font-bold text-foreground">No Household Selected</h2>
+          <h2 className="text-xl font-bold text-foreground">No Space Selected</h2>
           <p className="text-xs text-muted-foreground">
-            Please select or create a household space in the top navigation bar to view and manage
-            shared expenses.
+            Please select or create a household space to view and manage shared expenses.
           </p>
+          <div className="pt-2">
+            <Link
+              to="/households"
+              className="rm-press inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+            >
+              Go to Spaces
+            </Link>
+          </div>
         </div>
       </section>
     );
   }
 
+  const balanceDirectionText =
+    netBalance > 0.005
+      ? `You are owed ${formatCurrency(Math.abs(netBalance))}`
+      : netBalance < -0.005
+        ? `You owe ${formatCurrency(Math.abs(netBalance))}`
+        : 'All settled up';
+
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300 pb-16 select-none">
+    <div className="w-full max-w-[1220px] mx-auto space-y-6 motion-safe:animate-in motion-safe:fade-in duration-300 pb-32 md:pb-20">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {`Expenses hub for ${householdName}. ${balanceDirectionText}. ${settlements.length} pending transfers.`}
+      </div>
+
       {/* 1. TOP OPERATIONAL SUB-HEADER */}
       <ExpensesSubHeader
         householdName={householdName}
         members={householdMembers}
+        hasPendingDebts={settlements.length > 0}
         onExportCsv={handleExportCsv}
         onOpenSundaySquareUp={() => setIsSundaySquareUpOpen(true)}
       />
@@ -173,7 +233,7 @@ export default function Expenses() {
         badgeCount={{
           ledgerCount: expenses.length,
           debtsCount: settlements.length,
-          receiptsCount: 4,
+          receiptsCount: expenses.length,
         }}
       />
 
@@ -184,8 +244,36 @@ export default function Expenses() {
           <RoommateBalancesSkeleton />
           <ExpenseLedgerSkeleton />
         </div>
+      ) : hasQueryError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-border bg-card p-8 text-center space-y-3"
+        >
+          <p className="font-display font-semibold text-base text-destructive">
+            Could not load expenses and balances.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Please check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void refetchExpenses();
+              void refetchBalances();
+            }}
+            className="rm-press min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold cursor-pointer hover:opacity-90"
+          >
+            Retry
+          </button>
+        </div>
       ) : (
-        <div className="transition-all duration-300">
+        <div
+          id={`${activeTab}-panel`}
+          role="tabpanel"
+          aria-labelledby={activeTab}
+          tabIndex={0}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-xl"
+        >
           {activeTab === 'tab-active-ledger' && (
             <ActiveLedgerTab
               householdId={householdId}
@@ -195,9 +283,12 @@ export default function Expenses() {
               balances={balances}
               netBalance={netBalance}
               hasPendingDebts={hasPendingDebts}
+              pendingTransfersCount={settlements.length}
               onQuickSettle={handleBannerSettle}
-              onDeleteExpense={handleDeleteExpense}
-              deletingExpenseId={deleteExpenseMutation.isPending ? 'deleting' : null}
+              onOpenBudgetsTab={() => setActiveTab('tab-spend-caps')}
+              onOpenTransfersTab={() => setActiveTab('tab-payback-routes')}
+              onDeleteExpense={handleRequestDeleteExpense}
+              deletingExpenseId={deletingExpenseId}
               monthlyCommunalBudget={activeHousehold?.settings?.monthlyCommunalBudget ?? undefined}
               onOpenSettleModal={handleOpenSettle}
             />
@@ -229,14 +320,14 @@ export default function Expenses() {
       )}
 
       {/* FLOATING ACTION BUTTON (Mobile & Desktop Quick Access) */}
-      <div className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-40">
+      <div className="fixed bottom-24 right-4 lg:bottom-8 lg:right-8 z-40">
         <button
           type="button"
           aria-label="Log New Expense"
           onClick={() => setIsAddExpenseOpen(true)}
-          className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg border border-primary-foreground/20 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px]"
+          className="rm-press w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:opacity-90 transition-opacity cursor-pointer min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <Plus className="w-6 h-6 stroke-[2.5]" />
+          <Plus className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
         </button>
       </div>
 
@@ -263,7 +354,38 @@ export default function Expenses() {
         open={isSundaySquareUpOpen}
         onOpenChange={setIsSundaySquareUpOpen}
         householdName={householdName}
+        pendingRoutesCount={settlements.length}
       />
+
+      <AlertDialog
+        open={Boolean(pendingDeleteExpenseId)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteExpenseId(null);
+        }}
+      >
+        <AlertDialogContent className="bg-card text-foreground border-border max-w-sm rounded-xl p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display font-semibold text-base">
+              Delete this expense?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
+              This will remove the shared expense and recalculate household balances.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="min-h-11 rounded-lg text-xs font-medium cursor-pointer">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleConfirmDeleteExpense()}
+              disabled={deleteExpenseMutation.isPending}
+              className="min-h-11 rounded-lg bg-destructive text-destructive-foreground hover:opacity-90 text-xs font-semibold cursor-pointer"
+            >
+              {deleteExpenseMutation.isPending ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

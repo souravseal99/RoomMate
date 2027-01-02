@@ -5,33 +5,56 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
   output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 /// User of the app
 model User {
-  userId    String   @id @default(uuid()) @map("user_id")
-  name      String
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
+  userId      String   @id @default(uuid()) @map("user_id")
+  name        String
+  email       String   @unique
+  password    String?
+  preferences Json?    @default("{}")
+  createdAt   DateTime @default(now())
 
   // Relations
-  households      HouseholdMember[]
-  expenses        Expense[]           @relation("UserExpensesPaid")
-  chores          Chore[]             @relation("UserChoresAssigned")
-  splits          ExpenseSplit[]
-  sessions        Session[]
-  settlementsFrom   Settlement[]        @relation("SettlementsFrom")
-  settlementsTo     Settlement[]        @relation("SettlementsTo")
-  activities        Activity[]          @relation("UserActivities")
-  activityReactions ActivityReaction[]  @relation("UserActivityReactions")
+  households            HouseholdMember[]
+  expenses              Expense[]           @relation("UserExpensesPaid")
+  chores                Chore[]             @relation("UserChoresAssigned")
+  splits                ExpenseSplit[]
+  sessions              Session[]
+  settlementsFrom       Settlement[]        @relation("SettlementsFrom")
+  settlementsTo         Settlement[]        @relation("SettlementsTo")
+  activities            Activity[]          @relation("UserActivities")
+  activityReactions     ActivityReaction[]  @relation("UserActivityReactions")
+  notificationsReceived Notification[]      @relation("NotificationsReceived")
+  notificationsActed    Notification[]      @relation("NotificationsActed")
+  oauthAccounts         OAuthAccount[]
+}
+
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+}
+
+/// External OAuth identities associated with a RoomMate User (no provider tokens stored)
+model OAuthAccount {
+  oauthAccountId String        @id @default(uuid()) @map("oauth_account_id")
+  userId         String        @map("user_id")
+  provider       OAuthProvider
+  providerUserId String        @map("provider_user_id")
+  emailAtLink    String?       @map("email_at_link")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
 }
 
 /// User sessions for multi-tab authentication
@@ -69,6 +92,7 @@ model Household {
   shoppingCarts ShoppingCart[]
   settlements   Settlement[]
   activities    Activity[]
+  notifications Notification[]
 }
 
 /// Many-to-many relation between users & households
@@ -236,4 +260,39 @@ model HouseholdPaymentHandle {
   version String @default(uuid())
   updatedAt DateTime @updatedAt
   member HouseholdMember @relation(fields: [householdMemberId], references: [householdMemberId], onDelete: Cascade)
+}
+
+enum NotificationType {
+  EXPENSE_ADDED
+  CHORE_ASSIGNED
+  CHORE_COMPLETED
+  CHORE_DUE_REMINDER
+  CHORE_NUDGE
+  PAYMENT_NUDGE
+  SETTLEMENT_RECORDED
+  INVENTORY_LOW
+  HOUSEHOLD_JOINED
+}
+
+/// Persisted in-app notifications (reuses User.preferences JSON for toggle settings)
+model Notification {
+  notificationId String           @id @default(uuid()) @map("notification_id")
+  userId         String           @map("user_id")
+  householdId    String           @map("household_id")
+  actorId        String?          @map("actor_id")
+  type           NotificationType
+  title          String
+  body           String
+  metadata       Json?            @default("{}")
+  dedupeKey      String?          @unique @map("dedupe_key")
+  readAt         DateTime?        @map("read_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  user      User      @relation("NotificationsReceived", fields: [userId], references: [userId], onDelete: Cascade)
+  actor     User?     @relation("NotificationsActed", fields: [actorId], references: [userId], onDelete: SetNull)
+  household Household @relation(fields: [householdId], references: [householdId], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([householdId])
 }

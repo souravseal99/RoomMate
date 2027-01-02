@@ -1,24 +1,26 @@
-import prisma from "@common/utils/prisma";
-import { Role } from "@generated/prisma";
-import { nanoid } from "nanoid";
+import prisma from '@common/utils/prisma';
+import { Prisma, Role } from '@generated/prisma/client';
+import { nanoid } from 'nanoid';
+import type {
+  HouseholdUpdateData,
+  KitchenTableState,
+  LedgerData,
+} from '@src/households/household.types';
 
 export class HouseholdRepository {
   static async create(
     name: string,
     userId: string,
     role?: Role,
-    settings?: any,
+    settings?: Record<string, unknown>
   ) {
-    const defaultExpiresAt = new Date(
-      Date.now() + 7 * 24 * 60 * 60 * 1000,
-    ).toISOString();
+    const defaultExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const mergedSettings = {
       ...(settings || {}),
-      inviteCodeExpiresAt:
-        (settings && settings.inviteCodeExpiresAt) || defaultExpiresAt,
+      inviteCodeExpiresAt: (settings && settings.inviteCodeExpiresAt) || defaultExpiresAt,
       inviteCodeCreatedAt: new Date().toISOString(),
-    };
+    } as Prisma.InputJsonValue;
 
     return await prisma.household.create({
       data: {
@@ -37,16 +39,13 @@ export class HouseholdRepository {
     });
   }
 
-  static async update(
-    householdId: string,
-    updateData: { name?: string; settings?: any },
-  ) {
+  static async update(householdId: string, updateData: HouseholdUpdateData) {
     return await prisma.household.update({
       where: { householdId },
       data: {
         ...(updateData.name !== undefined && { name: updateData.name }),
         ...(updateData.settings !== undefined && {
-          settings: updateData.settings,
+          settings: updateData.settings as Prisma.InputJsonValue,
         }),
       },
       include: {
@@ -117,24 +116,28 @@ export class HouseholdRepository {
     ]);
   }
 
-  static async getKitchenTable(householdId: string) {
+  static async getKitchenTable(householdId: string): Promise<KitchenTableState | null> {
     const household = await prisma.household.findUnique({
       where: { householdId },
       select: { settings: true },
     });
-    return (household?.settings as any)?.kitchenTable || null;
+    const settings = household?.settings as Record<string, unknown> | null;
+    return (settings?.kitchenTable as KitchenTableState) || null;
   }
 
-  static async updateKitchenTable(householdId: string, kitchenTableData: any) {
+  static async updateKitchenTable(
+    householdId: string,
+    kitchenTableData: KitchenTableState
+  ): Promise<KitchenTableState> {
     const household = await prisma.household.findUnique({
       where: { householdId },
       select: { settings: true },
     });
-    const currentSettings = (household?.settings as Record<string, any>) || {};
+    const currentSettings = (household?.settings as Record<string, unknown>) || {};
     const updatedSettings = {
       ...currentSettings,
       kitchenTable: kitchenTableData,
-    };
+    } as unknown as Prisma.InputJsonValue;
     await prisma.household.update({
       where: { householdId },
       data: { settings: updatedSettings },
@@ -142,21 +145,17 @@ export class HouseholdRepository {
     return kitchenTableData;
   }
 
-  static async rotateInviteCode(
-    householdId: string,
-    newInviteCode: string,
-    expiresAt: Date,
-  ) {
+  static async rotateInviteCode(householdId: string, newInviteCode: string, expiresAt: Date) {
     const household = await prisma.household.findUnique({
       where: { householdId },
       select: { settings: true },
     });
-    const currentSettings = (household?.settings as Record<string, any>) || {};
+    const currentSettings = (household?.settings as Record<string, unknown>) || {};
     const updatedSettings = {
       ...currentSettings,
       inviteCodeExpiresAt: expiresAt.toISOString(),
       inviteCodeRotatedAt: new Date().toISOString(),
-    };
+    } as Prisma.InputJsonValue;
     return await prisma.household.update({
       where: { householdId },
       data: {
@@ -164,5 +163,37 @@ export class HouseholdRepository {
         settings: updatedSettings,
       },
     });
+  }
+
+  static async getLedgerData(householdId: string): Promise<LedgerData> {
+    const [expenses, settlements, chores] = await Promise.all([
+      prisma.expense.findMany({
+        where: { householdId },
+        include: {
+          paidBy: { select: { name: true, email: true } },
+          splits: {
+            include: { user: { select: { name: true, email: true } } },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.settlement.findMany({
+        where: { householdId },
+        include: {
+          fromUser: { select: { name: true, email: true } },
+          toUser: { select: { name: true, email: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.chore.findMany({
+        where: { householdId },
+        include: {
+          assignedTo: { select: { name: true, email: true } },
+        },
+        orderBy: { nextDue: 'asc' },
+      }),
+    ]);
+
+    return { expenses, settlements, chores };
   }
 }

@@ -1,6 +1,7 @@
 import { SunMedium } from 'lucide-react';
 import type { ExpenseResponse } from '@/types/expenseTypes';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { formatCurrency } from '@/utils/utils';
 
 interface MonthlySharedCeilingCardProps {
   expenses: ExpenseResponse[];
@@ -52,77 +53,104 @@ export function MonthlySharedCeilingCard({
     )
     .reduce((acc, curr) => acc + curr.amount, 0);
 
+  const totalShare = displayTotal > 0 ? displayTotal : 1;
   const grocWidth =
-    budgetCap > 0 ? Math.min(60, Math.round((groceriesTotal / budgetCap) * 100)) : 0;
+    budgetCap > 0
+      ? Math.min(60, Math.round((groceriesTotal / budgetCap) * 100))
+      : displayTotal > 0
+        ? Math.round((groceriesTotal / totalShare) * 100)
+        : 0;
   const utilWidth =
-    budgetCap > 0 ? Math.min(30, Math.round((utilitiesTotal / budgetCap) * 100)) : 0;
-  const suppWidth = budgetCap > 0 ? Math.min(20, Math.round((suppliesTotal / budgetCap) * 100)) : 0;
+    budgetCap > 0
+      ? Math.min(30, Math.round((utilitiesTotal / budgetCap) * 100))
+      : displayTotal > 0
+        ? Math.round((utilitiesTotal / totalShare) * 100)
+        : 0;
+  const suppWidth =
+    budgetCap > 0
+      ? Math.min(20, Math.round((suppliesTotal / budgetCap) * 100))
+      : displayTotal > 0
+        ? Math.round((suppliesTotal / totalShare) * 100)
+        : 0;
 
   return (
-    <Card className="bg-card rounded-2xl shadow-xs p-5 sm:p-6 border-border flex flex-col justify-evenly gap-4 select-none">
-      <CardHeader className="p-0 space-y-0 flex flex-row items-center justify-between pb-1 border-b border-border/40">
-        <CardTitle className="font-display font-extrabold text-lg text-foreground">
-          Monthly Shared Ceiling
+    <Card className="@container bg-card rounded-xl shadow-none p-5 border border-border flex flex-col justify-between gap-4 h-full">
+      <CardHeader className="p-0 space-y-0 flex flex-row items-center justify-between pb-2 border-b border-border/60">
+        <CardTitle className="font-display font-semibold text-base text-foreground">
+          <h2>Monthly ceiling</h2>
         </CardTitle>
       </CardHeader>
 
       <CardContent className="p-0 flex flex-col gap-4">
         {/* Spend Metrics */}
-        <div className="flex items-baseline justify-between pt-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="font-display font-extrabold text-2xl text-foreground tabular-nums">
-              ${displayTotal.toFixed(0)}
+            <span className="font-display font-semibold text-2xl text-foreground tabular-nums">
+              {formatCurrency(displayTotal)}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              / ${budgetCap.toFixed(0)} cap ({percentage}%)
+              {budgetCap > 0
+                ? `/ ${formatCurrency(budgetCap, undefined, 0)} cap (${percentage}%)`
+                : 'total tracked'}
             </span>
           </div>
-          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            ${remaining.toFixed(0)} left
+          <span
+            className={`text-xs font-semibold tabular-nums ${
+              budgetCap > 0 ? 'text-primary' : 'text-muted-foreground'
+            }`}
+          >
+            {budgetCap > 0 ? `${formatCurrency(remaining, undefined, 0)} left` : 'No cap set'}
           </span>
         </div>
 
         {/* Multi-segment Progress Bar */}
-        <div className="w-full h-3 bg-surface-container-high rounded-full overflow-hidden flex shadow-inner gap-0.5">
+        <div
+          role="progressbar"
+          aria-label="Monthly shared spending breakdown"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={budgetCap > 0 ? percentage : displayTotal > 0 ? 100 : 0}
+          className="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden flex gap-0.5"
+        >
           <div
-            className="bg-primary h-full rounded-l-full transition-all"
+            className="bg-primary h-full rounded-l-full motion-safe:transition-[width]"
             style={{ width: `${grocWidth}%` }}
-            title={`Groceries: $${groceriesTotal}`}
+            title={`Groceries: ${formatCurrency(groceriesTotal)}`}
           />
           <div
-            className="bg-secondary h-full transition-all"
+            className="bg-secondary h-full motion-safe:transition-[width]"
             style={{ width: `${utilWidth}%` }}
-            title={`Utilities: $${utilitiesTotal}`}
+            title={`Utilities: ${formatCurrency(utilitiesTotal)}`}
           />
           <div
-            className="bg-amber-600 h-full rounded-r-full transition-all"
+            className="bg-primary/50 h-full rounded-r-full motion-safe:transition-[width]"
             style={{ width: `${suppWidth}%` }}
-            title={`Supplies: $${suppliesTotal}`}
+            title={`Supplies: ${formatCurrency(suppliesTotal)}`}
           />
         </div>
 
         {/* Category Legend */}
-        <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] text-muted-foreground font-medium">
+        <div className="grid grid-cols-1 @sm:grid-cols-3 gap-2 pt-1 text-xs text-muted-foreground font-medium tabular-nums">
           <div className="flex items-center gap-1.5 truncate">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" />
-            <span className="truncate">Food ${groceriesTotal}</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+            <span className="truncate">Food {formatCurrency(groceriesTotal)}</span>
           </div>
           <div className="flex items-center gap-1.5 truncate">
-            <span className="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" />
-            <span className="truncate">Power ${utilitiesTotal}</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" aria-hidden="true" />
+            <span className="truncate">Power {formatCurrency(utilitiesTotal)}</span>
           </div>
           <div className="flex items-center gap-1.5 truncate">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0" />
-            <span className="truncate">Supply ${suppliesTotal}</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-primary/50 shrink-0" aria-hidden="true" />
+            <span className="truncate">Supply {formatCurrency(suppliesTotal)}</span>
           </div>
         </div>
 
-        {/* Sunday Square-Up Banner Notice */}
-        <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 flex items-center gap-2.5">
-          <SunMedium className="w-5 h-5 text-primary shrink-0" />
-          <p className="text-xs text-foreground leading-snug">
-            <strong className="font-bold text-primary">Sunday Square-Up:</strong> Automated domestic
-            debt archive scheduled for Sunday at midnight.
+        {/* Honest Weekly Check-in Notice */}
+        <div className="p-3 bg-surface-container rounded-lg border border-border flex items-center gap-2.5">
+          <SunMedium className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+          <p className="text-xs text-muted-foreground leading-snug">
+            <strong className="font-semibold text-foreground">Sunday Square-Up:</strong> Use the
+            check-in button above to review open balances with your flatmates.
           </p>
         </div>
       </CardContent>

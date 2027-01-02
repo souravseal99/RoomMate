@@ -1,14 +1,15 @@
 import { useState, useMemo } from 'react';
+import { Plus, CheckSquare } from 'lucide-react';
 import { useDashboardQuery } from '@/hooks/queries/useDashboardQueries';
 import { useHouseholdChoresQuery } from '@/hooks/queries/useChoreQueries';
 import { useInventoryQuery } from '@/hooks/queries/useInventoryQueries';
-import { useExpenseBalancesQuery, useExpensesQuery } from '@/hooks/queries/useExpenseQueries';
+import { useExpenseBalancesQuery } from '@/hooks/queries/useExpenseQueries';
 import useHousehold from '@/hooks/useHousehold';
 import useAuth from '@/hooks/useAuth';
 import { getCurrentUserId } from '@/utils/jwt';
+import { computeStockMetrics } from '@/utils/inventoryStock';
+import { formatCurrency } from '@/utils/utils';
 import {
-  DashboardHeroCockpit,
-  QuickActionsBar,
   OdometerBalanceCard,
   DutyStampPunchcard,
   PantryFuelGauges,
@@ -36,25 +37,49 @@ export function Dashboard() {
     amount: 0,
   });
 
-  const { isLoading, isError } = useDashboardQuery();
+  const { isLoading, isError, refetch } = useDashboardQuery();
   const { activeHouseholdId, activeHousehold, householdMembers } = useHousehold();
-  const { data: chores = [] } = useHouseholdChoresQuery(activeHouseholdId);
-  const { data: inventory = [] } = useInventoryQuery(activeHouseholdId);
-  const { data: balancesData } = useExpenseBalancesQuery(activeHouseholdId);
-  const { data: expenses = [] } = useExpensesQuery(activeHouseholdId);
+  const {
+    data: chores = [],
+    isError: isChoresError,
+    refetch: refetchChores,
+  } = useHouseholdChoresQuery(activeHouseholdId);
+  const {
+    data: inventory = [],
+    isError: isInventoryError,
+    refetch: refetchInventory,
+  } = useInventoryQuery(activeHouseholdId);
+  const {
+    data: balancesData,
+    isError: isBalancesError,
+    refetch: refetchBalances,
+  } = useExpenseBalancesQuery(activeHouseholdId);
+
+  const hasAnyError = isError || isChoresError || isInventoryError || isBalancesError;
+  const handleRetryAll = () => {
+    void refetch();
+    void refetchChores();
+    void refetchInventory();
+    void refetchBalances();
+  };
+
+  const balances = balancesData?.balances;
 
   // Authenticated user's real net balance in the active household
   const currentMemberBalance = useMemo(() => {
-    if (!balancesData?.balances || !currentUserId) {
+    if (!balances || !currentUserId) {
       return 0;
     }
-    const myEntry = balancesData.balances.find((b) => b.userId === currentUserId);
+    const myEntry = balances.find((b) => b.userId === currentUserId);
     return myEntry?.balance ?? 0;
-  }, [balancesData?.balances, currentUserId]);
+  }, [balances, currentUserId]);
 
   // Determine low stock items based on household inventory thresholds
   const lowStockItems = useMemo(() => {
-    return inventory.filter((item) => item.quantity <= (item.lowThreshold ?? item.threshold ?? 2));
+    return inventory.filter(
+      (item) =>
+        computeStockMetrics(item.quantity, item.lowThreshold ?? item.threshold ?? 2).status !== 'ok'
+    );
   }, [inventory]);
 
   // Determine next urgent incomplete chore (prioritize high priority then earliest due date)
@@ -67,87 +92,76 @@ export function Dashboard() {
     })[0];
   }, [chores]);
 
-  // Format chore due text
-  const urgentChoreDueText = useMemo(() => {
-    if (!nextChore?.nextDue) return '';
-    try {
-      const dueDate = new Date(nextChore.nextDue);
-      const now = new Date();
-      const isToday = dueDate.toDateString() === now.toDateString();
-      const timeStr = dueDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      return isToday
-        ? `Due Today · ${timeStr}`
-        : `Due ${dueDate.toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${timeStr}`;
-    } catch {
-      return 'Due Soon';
-    }
-  }, [nextChore?.nextDue]);
-
   // Determine user-specific peer debt resolution
-  const { peerDebtName, peerDebtAmount, peerDebtDescription, isUserDebtor, primaryDebt } =
-    useMemo(() => {
-      const settlements = balancesData?.settlements || [];
+  const { peerDebtName, peerDebtAmount, isUserDebtor, primaryDebt } = useMemo(() => {
+    const settlements = balancesData?.settlements || [];
 
-      // 1. Check if the authenticated user owes money
-      const myDebtsOwed = settlements
-        .filter((s) => s.fromUserId === currentUserId && s.amount > 0)
-        .sort((a, b) => b.amount - a.amount);
+    // 1. Check if the authenticated user owes money
+    const myDebtsOwed = settlements
+      .filter((s) => s.fromUserId === currentUserId && s.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
 
-      if (myDebtsOwed.length > 0) {
-        const top = myDebtsOwed[0];
-        const latestExp = expenses.find((e) => e.paidById === top.toUserId);
-        return {
-          peerDebtName: top.toName,
-          peerDebtAmount: top.amount,
-          peerDebtDescription: latestExp?.description || 'Household Split',
-          isUserDebtor: true,
-          primaryDebt: top,
-        };
-      }
-
-      // 2. Check if roommates owe the authenticated user money
-      const debtsOwedToMe = settlements
-        .filter((s) => s.toUserId === currentUserId && s.amount > 0)
-        .sort((a, b) => b.amount - a.amount);
-
-      if (debtsOwedToMe.length > 0) {
-        const top = debtsOwedToMe[0];
-        return {
-          peerDebtName: top.fromName,
-          peerDebtAmount: top.amount,
-          peerDebtDescription: 'Outstanding Share',
-          isUserDebtor: false,
-          primaryDebt: top,
-        };
-      }
-
-      // 3. User is all settled up
+    if (myDebtsOwed.length > 0) {
+      const top = myDebtsOwed[0];
       return {
-        peerDebtName: '',
-        peerDebtAmount: 0,
-        peerDebtDescription: 'All settled up',
+        peerDebtName: top.toName,
+        peerDebtAmount: top.amount,
         isUserDebtor: true,
-        primaryDebt: undefined,
+        primaryDebt: top,
       };
-    }, [balancesData?.settlements, currentUserId, expenses]);
+    }
+
+    // 2. Check if roommates owe the authenticated user money
+    const debtsOwedToMe = settlements
+      .filter((s) => s.toUserId === currentUserId && s.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+
+    if (debtsOwedToMe.length > 0) {
+      const top = debtsOwedToMe[0];
+      return {
+        peerDebtName: top.fromName,
+        peerDebtAmount: top.amount,
+        isUserDebtor: false,
+        primaryDebt: top,
+      };
+    }
+
+    // 3. User is all settled up
+    return {
+      peerDebtName: '',
+      peerDebtAmount: 0,
+      isUserDebtor: true,
+      primaryDebt: undefined,
+    };
+  }, [balancesData?.settlements, currentUserId]);
 
   if (isLoading) {
     return (
-      <div className="max-w-[1240px] mx-auto py-2 space-y-4">
+      <div className="w-full max-w-7xl mx-auto py-1 sm:py-2 space-y-5">
         <DashboardSkeleton />
       </div>
     );
   }
 
-  if (isError) {
+  if (hasAnyError) {
     return (
-      <div className="max-w-[1240px] mx-auto py-12 text-center space-y-3">
-        <p className="text-destructive font-bold text-base font-display">
+      <div
+        role="alert"
+        className="w-full max-w-7xl mx-auto py-12 text-center space-y-3 rounded-xl bg-card border border-border p-6"
+      >
+        <p className="text-destructive font-semibold text-base font-display">
           Failed to load dashboard metrics.
         </p>
-        <p className="text-muted-foreground text-xs font-mono">
+        <p className="text-muted-foreground text-xs">
           Please make sure the server is reachable and try again.
         </p>
+        <button
+          type="button"
+          onClick={handleRetryAll}
+          className="rm-press min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -171,38 +185,98 @@ export function Dashboard() {
     setIsSettleModalOpen(true);
   };
 
+  const memberCount = activeHousehold?.members?.length || householdMembers.length || 0;
+  const formattedNetBalance = formatCurrency(Math.abs(currentMemberBalance));
+  const balanceDirection =
+    currentMemberBalance > 0
+      ? 'You are owed'
+      : currentMemberBalance < 0
+        ? 'You owe'
+        : 'All settled';
+
   return (
-    <div className="w-full max-w-[1240px] mx-auto py-1 sm:py-2 space-y-4">
-      {/* 1. Dashboard Overview Hero */}
-      <DashboardHeroCockpit
-        netBalance={currentMemberBalance}
-        urgentChoreName={nextChore?.description}
-        urgentChoreDueText={urgentChoreDueText}
-        lowStockItems={lowStockItems}
-        peerDebtName={peerDebtName}
-        peerDebtAmount={peerDebtAmount}
-        peerDebtDescription={peerDebtDescription}
-        isUserDebtor={isUserDebtor}
-        onOpenSettleModal={() => handleOpenSettle()}
-      />
+    <div className="w-full max-w-7xl mx-auto py-1 sm:py-2 space-y-5">
+      <div className="sr-only" aria-live="polite">
+        {`Dashboard loaded for ${activeHousehold?.name || 'your household'}. ${balanceDirection} ${formattedNetBalance}. ${lowStockItems.length} low stock items.`}
+      </div>
 
-      {/* 2. 1-Tap Living Actions Bar */}
-      <QuickActionsBar
-        lowStockCount={lowStockItems.length}
-        debtAmount={peerDebtAmount}
-        memberCount={householdMembers.length}
-        isUserDebtor={isUserDebtor}
-        onOpenSettleModal={() => handleOpenSettle()}
-        onOpenAddExpense={() => setIsAddExpenseOpen(true)}
-        onOpenAddChore={() => setIsAddChoreOpen(true)}
-      />
+      {/* 1. Balanced Editorial Header Strip (mobile-first reflow) */}
+      <section
+        aria-label="Household overview"
+        className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-4 border-b border-border"
+      >
+        <div className="flex flex-col gap-1 min-w-0">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground truncate">
+            {activeHousehold?.name || 'Your household'}
+          </h1>
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <span className="text-sm text-muted-foreground">{balanceDirection}</span>
+            <span
+              className={`font-display text-2xl sm:text-3xl font-semibold tabular-nums ${
+                currentMemberBalance > 0
+                  ? 'text-primary'
+                  : currentMemberBalance < 0
+                    ? 'text-destructive'
+                    : 'text-foreground'
+              }`}
+            >
+              {formattedNetBalance}
+            </span>
+            {memberCount > 0 && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {memberCount} {memberCount === 1 ? 'member' : 'members'}
+              </span>
+            )}
+          </div>
+        </div>
 
-      {/* 3. Balanced 2-Column Main Grid (7 Cols Left / 5 Cols Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start w-full">
-        {/* Left Operational Wing (7 Cols on desktop) */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Active House Ledger & Monospace Tabular Readout */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsAddExpenseOpen(true)}
+            className="rm-press min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Add expense</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAddChoreOpen(true)}
+            className="rm-press min-h-11 px-4 rounded-lg bg-card border border-border text-foreground text-sm font-medium inline-flex items-center gap-2 cursor-pointer hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CheckSquare className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>Add chore</span>
+          </button>
+
+          {peerDebtAmount > 0 && isUserDebtor && (
+            <button
+              type="button"
+              onClick={() => handleOpenSettle()}
+              className="rm-press min-h-11 px-4 rounded-lg bg-surface-container border border-border text-foreground text-sm font-medium inline-flex items-center gap-2 cursor-pointer hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>Settle {formatCurrency(peerDebtAmount)}</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Kitchen Table & Dinner Plans (matches Stitch V2 Refined B2 hierarchy right below header) */}
+      <section aria-label="Kitchen table and dinner plans" className="w-full min-w-0">
+        <KitchenTableCard />
+      </section>
+
+      {/* 3. Stitch V2 Refined B2 Grid: 1 col mobile -> 2 col tablet -> 3 balanced cols desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 items-start w-full">
+        {/* Column 1 (4 cols): Chores */}
+        <div className="lg:col-span-4 min-w-0">
+          <DutyStampPunchcard urgentChore={nextChore} />
+        </div>
+
+        {/* Column 2 (4 cols): House Ledger */}
+        <div className="lg:col-span-4 min-w-0">
           <OdometerBalanceCard
+            currentUserId={currentUserId}
             expensesAmount={currentMemberBalance}
             balances={balancesData?.balances || []}
             settlements={balancesData?.settlements || []}
@@ -211,20 +285,12 @@ export function Dashboard() {
             budgetTotal={balancesData?.budget?.total ?? 0}
             onOpenSettleModal={(target) => handleOpenSettle(target)}
           />
-
-          {/* Shared Pantry Inventory Card */}
-          <PantryFuelGauges />
         </div>
 
-        {/* Right Communal Wing (5 Cols on desktop) */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Duty Stamp Card & Rotation with 10-Day Streak */}
-          <DutyStampPunchcard urgentChore={nextChore} />
+        {/* Column 3 (4 cols): Pantry + Activity */}
+        <div className="md:col-span-2 lg:col-span-4 min-w-0 space-y-5">
+          <PantryFuelGauges />
 
-          {/* Tonight's Kitchen Table (Commons & Dinner Coordination) */}
-          <KitchenTableCard />
-
-          {/* Household Pulse Activity Feed with Reaction Counters */}
           <ActivityFeedSection />
         </div>
       </div>
@@ -238,7 +304,6 @@ export function Dashboard() {
         amount={settleRecipient.amount}
         fromUserId={settleRecipient.fromUserId}
         toUserId={settleRecipient.toUserId}
-        paymentMethod="Default House Checking"
       />
 
       {/* Inline Quick Action Dialogs (keep the user on the Dashboard) */}

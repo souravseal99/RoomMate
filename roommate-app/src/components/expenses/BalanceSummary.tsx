@@ -169,7 +169,7 @@ export default function BalanceSummary({ householdId, refreshKey }: BalanceSumma
                 <span
                   className={`font-semibold ${
                     balance.balance > 0
-                      ? 'text-emerald-700 font-bold'
+                      ? 'text-primary font-bold'
                       : balance.balance < 0
                         ? 'text-destructive font-bold'
                         : 'text-muted-foreground'

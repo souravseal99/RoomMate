@@ -1,9 +1,13 @@
+import { createModuleLogger } from '@common/utils/logger';
+
+const logger = createModuleLogger('events');
+
 export type HouseholdEventAction =
-  | "EXPENSE_CREATED"
-  | "CHORE_COMPLETED"
-  | "CHORE_UPDATED"
-  | "LOW_STOCK_ITEMS_ADDED"
-  | "REACTION_TOGGLED";
+  | 'EXPENSE_CREATED'
+  | 'CHORE_COMPLETED'
+  | 'CHORE_UPDATED'
+  | 'LOW_STOCK_ITEMS_ADDED'
+  | 'REACTION_TOGGLED';
 
 export interface HouseholdEventPayload {
   actorId?: string;
@@ -16,7 +20,7 @@ export interface HouseholdEventPayload {
 }
 
 export interface HouseholdMutatedEvent {
-  type: "HOUSEHOLD_MUTATED";
+  type: 'HOUSEHOLD_MUTATED';
   householdId: string;
   action: HouseholdEventAction;
   payload: HouseholdEventPayload;
@@ -52,11 +56,9 @@ export class HouseholdEventHub {
     };
   }
 
-  publish(
-    event: Omit<HouseholdMutatedEvent, "type" | "occurredAt">,
-  ): HouseholdMutatedEvent {
+  publish(event: Omit<HouseholdMutatedEvent, 'type' | 'occurredAt'>): HouseholdMutatedEvent {
     const fullEvent: HouseholdMutatedEvent = {
-      type: "HOUSEHOLD_MUTATED",
+      type: 'HOUSEHOLD_MUTATED',
       occurredAt: new Date().toISOString(),
       ...event,
     };
@@ -67,7 +69,7 @@ export class HouseholdEventHub {
         try {
           listener(fullEvent);
         } catch (error) {
-          console.error("Household event listener failed:", error);
+          logger.error({ err: error }, 'Household event listener failed');
         }
       }
     }

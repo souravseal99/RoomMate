@@ -2,27 +2,31 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function InventoryPantrySkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
-      {/* Hero Assistant Skeleton */}
-      <Skeleton className="h-32 w-full rounded-2xl" />
-
-      {/* Quick Add Skeleton */}
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-32 rounded" />
-        <div className="flex gap-2.5 overflow-hidden">
-          <Skeleton className="h-10 w-28 rounded-full shrink-0" />
-          <Skeleton className="h-10 w-28 rounded-full shrink-0" />
-          <Skeleton className="h-10 w-28 rounded-full shrink-0" />
-          <Skeleton className="h-10 w-28 rounded-full shrink-0" />
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading communal pantry"
+      className="space-y-6 motion-safe:animate-pulse"
+    >
+      {/* Pantry Shelf Card Skeleton (no duplicate hero skeleton) */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="p-4 border-b border-border/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-2">
+            <Skeleton className="h-11 w-20 rounded-lg" />
+            <Skeleton className="h-11 w-20 rounded-lg" />
+            <Skeleton className="h-11 w-20 rounded-lg" />
+          </div>
+          <div className="flex gap-2 w-full sm:w-auto">
+            <Skeleton className="h-11 flex-1 sm:w-48 rounded-lg" />
+            <Skeleton className="h-11 w-28 rounded-lg" />
+          </div>
         </div>
-      </div>
-
-      {/* Items list skeleton */}
-      <div className="space-y-3">
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
+        <div className="divide-y divide-border/60">
+          <Skeleton className="h-24 w-full rounded-none" />
+          <Skeleton className="h-24 w-full rounded-none" />
+          <Skeleton className="h-24 w-full rounded-none" />
+          <Skeleton className="h-24 w-full rounded-none" />
+        </div>
       </div>
     </div>
   );
@@ -30,9 +34,13 @@ export function InventoryPantrySkeleton() {
 
 export function InventoryShoppingSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
-      <Skeleton className="h-64 w-full rounded-2xl" />
-      <Skeleton className="h-24 w-full rounded-2xl" />
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading shared shopping cart"
+      className="space-y-4 motion-safe:animate-pulse"
+    >
+      <Skeleton className="h-96 w-full rounded-xl bg-card border border-border" />
     </div>
   );
 }

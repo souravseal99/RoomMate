@@ -1,54 +1,53 @@
-import { Router } from "express";
-import { ExpenseController } from "@src/expenses/expense.controller";
-import ensureAuthenticated from "@src/auth/middlewares/ensureAuthenticated";
-import authorizeHousehold from "@src/auth/middlewares/authorizeHousehold";
-import { settlementValidator } from "@src/expenses/settlementValidator";
-import validationErrorHandler from "@common/middlewares/validationErrorHandler";
+import { Router } from 'express';
+import { ExpenseController } from '@src/expenses/expense.controller';
+import ensureAuthenticated from '@src/auth/middlewares/ensureAuthenticated';
+import authorizeHousehold from '@src/auth/middlewares/authorizeHousehold';
+import { createExpenseValidator } from '@src/expenses/expenseValidator';
+import { settlementValidator } from '@src/expenses/settlementValidator';
+import validationErrorHandler from '@common/middlewares/validationErrorHandler';
 
 const expenseRouter = Router();
 
 expenseRouter.post(
-  "/add",
+  '/add',
   ensureAuthenticated,
   authorizeHousehold(),
-  ExpenseController.create,
+  ...createExpenseValidator,
+  validationErrorHandler,
+  ExpenseController.create
 );
 
 expenseRouter.get(
-  "/for/:householdId",
+  '/for/:householdId',
   ensureAuthenticated,
   authorizeHousehold(),
-  ExpenseController.getExpensesByHousehold,
+  ExpenseController.getExpensesByHousehold
 );
 
-expenseRouter.delete(
-  "/:expenseId",
-  ensureAuthenticated,
-  ExpenseController.delete,
-);
+expenseRouter.delete('/:expenseId', ensureAuthenticated, ExpenseController.delete);
 
 expenseRouter.get(
-  "/for/:householdId/balances",
+  '/for/:householdId/balances',
   ensureAuthenticated,
   authorizeHousehold(),
-  ExpenseController.getBalances,
+  ExpenseController.getBalances
 );
 
 // Settlement endpoints
 expenseRouter.post(
-  "/settlement",
+  '/settlement',
   ensureAuthenticated,
   authorizeHousehold(),
   ...settlementValidator,
   validationErrorHandler,
-  ExpenseController.createSettlement,
+  ExpenseController.createSettlement
 );
 
 expenseRouter.get(
-  "/settlement/for/:householdId",
+  '/settlement/for/:householdId',
   ensureAuthenticated,
   authorizeHousehold(),
-  ExpenseController.getSettlements,
+  ExpenseController.getSettlements
 );
 
 export default expenseRouter;

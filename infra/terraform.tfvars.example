@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (gitignored) and fill in your OCI values.
+tenancy_ocid     = "ocid1.tenancy.oc1..example"
+user_ocid        = "ocid1.user.oc1..example"
+fingerprint      = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
+private_key_path = "~/.oci/oci_api_key.pem"
+region           = "ap-mumbai-1"
+compartment_ocid = "ocid1.tenancy.oc1..example"
+
+environment          = "prod" # or "dev"
+ssh_public_key       = "ssh-ed25519 AAAA... you@machine"
+ssh_allowed_cidr     = "0.0.0.0/0" # Replace with your IP/32 for tighter security
+instance_ocpus       = 2
+instance_memory_gb   = 12
+boot_volume_gb       = 50
+create_backup_bucket = true # set false for dev
+backup_retention_days = 30

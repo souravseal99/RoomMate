@@ -25,7 +25,7 @@ export default function HouseholdGuard() {
   }
 
   if (!hasActiveHousehold) {
-    return <Navigate to="/households" replace />;
+    return <Navigate to="/onboarding" replace />;
   }
 
   return <Outlet />;

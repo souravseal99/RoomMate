@@ -171,7 +171,7 @@ export function MemberRosterView({
 
       {/* Member Roster List */}
       <div className="space-y-3">
-        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest ml-1 font-mono">
+        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1 font-mono">
           Active Roster
         </span>
 
@@ -207,7 +207,7 @@ export function MemberRosterView({
               return (
                 <Card
                   key={member.householdMemberId || member.userId}
-                  className="bg-surface-container hover:bg-surface-container-high rounded-xl p-3.5 flex items-center justify-between gap-3 border-border/60 shadow-xs hover:-translate-y-0.5 transition-all group"
+                  className="bg-surface-container hover:bg-surface-container-high rounded-xl p-3.5 flex items-center justify-between gap-3 border-border/60 shadow-xs hover:-translate-y-0.5 transition-colors group"
                 >
                   <CardContent className="p-0 flex items-center justify-between gap-3 w-full">
                     <div className="flex items-center gap-3 min-w-0">
@@ -226,20 +226,20 @@ export function MemberRosterView({
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-bold text-foreground truncate">{name}</span>
                           {isSelf && (
-                            <span className="text-[10px] font-semibold text-muted-foreground font-mono">
+                            <span className="text-xs font-semibold text-muted-foreground font-mono">
                               (You)
                             </span>
                           )}
                           <Badge
                             variant={isAdmin ? 'default' : 'outline'}
-                            className="text-[10px] font-bold uppercase tracking-wider font-mono px-2 py-0.5"
+                            className="text-xs font-bold uppercase tracking-wider font-mono px-2 py-0.5"
                           >
                             {member.role}
                           </Badge>
                         </div>
 
                         {email && <p className="text-xs text-muted-foreground truncate">{email}</p>}
-                        <p className="text-[11px] text-muted-foreground/80 font-mono">
+                        <p className="text-xs text-muted-foreground/80 font-mono">
                           {formatJoinedDate(member.createdAt)}
                         </p>
                       </div>
@@ -302,7 +302,7 @@ export function MemberRosterView({
         <div className="space-y-2.5 pt-2">
           <div className="flex items-center gap-1.5 ml-1">
             <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest font-mono">
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest font-mono">
               Suggested Roommates (From Other Spaces)
             </span>
           </div>
@@ -324,7 +324,7 @@ export function MemberRosterView({
                       <p className="text-xs font-bold text-foreground truncate leading-tight">
                         {suggested.name}
                       </p>
-                      <p className="text-[10px] text-muted-foreground truncate font-mono">
+                      <p className="text-xs text-muted-foreground truncate font-mono">
                         {suggested.sharedHouseholds[0]}
                       </p>
                     </div>
@@ -334,7 +334,7 @@ export function MemberRosterView({
                     size="sm"
                     variant="outline"
                     onClick={handleCopyCode}
-                    className="min-h-[36px] text-[10px] font-bold px-2.5 border-border bg-surface hover:bg-surface-container shrink-0 cursor-pointer rounded-lg"
+                    className="min-h-[36px] text-xs font-bold px-2.5 border-border bg-surface hover:bg-surface-container shrink-0 cursor-pointer rounded-lg"
                   >
                     Share Code
                   </Button>
@@ -346,7 +346,7 @@ export function MemberRosterView({
       )}
 
       {/* Household Invite Card */}
-      <Card className="bg-surface-container-low p-5 sm:p-6 rounded-2xl shadow-md border-border/60 relative overflow-hidden select-none">
+      <Card className="bg-surface-container-low p-5 sm:p-6 rounded-xl shadow-md border-border/60 relative overflow-hidden select-none">
         <CardContent className="p-0 flex flex-col items-center text-center space-y-3">
           {/* Subtle tape accent top indicator */}
           <div className="w-16 h-2 bg-primary/20 rounded-full mx-auto mb-1" />
@@ -379,7 +379,7 @@ export function MemberRosterView({
               title="Copy Invite Code"
             >
               {copiedCode ? (
-                <Check className="w-4 h-4 text-emerald-600" />
+                <Check className="w-4 h-4 text-primary" />
               ) : (
                 <Copy className="w-4 h-4 text-muted-foreground" />
               )}

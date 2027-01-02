@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Loader2, LogOut, DollarSign, CheckSquare, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -75,7 +76,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border border-border max-w-md p-0 overflow-hidden shadow-xl rounded-2xl max-h-[90vh] overflow-y-auto select-none">
+      <DialogContent className="bg-card text-foreground border border-border max-w-md p-0 overflow-hidden shadow-xl rounded-xl max-h-[90vh] overflow-y-auto select-none">
         <DialogHeader className="p-6 bg-surface-container border-b border-border/60">
           <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
             <LogOut className="w-5 h-5 text-destructive" />
@@ -90,8 +91,8 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
         <div className="p-6 space-y-4">
           {/* Pre-Departure Audit Box */}
           {hasAuditFlags && (
-            <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl space-y-3">
-              <div className="flex items-center gap-2 text-amber-600 font-bold text-xs uppercase tracking-wider font-mono">
+            <div className="bg-destructive/10 border border-destructive/30 p-4 rounded-xl space-y-3">
+              <div className="flex items-center gap-2 text-destructive font-bold text-xs uppercase tracking-wider font-mono">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>Pre-Departure Audit Notice</span>
               </div>
@@ -113,7 +114,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     type="button"
                     variant="ghost"
                     onClick={handleGoToExpenses}
-                    className="text-primary hover:underline font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
+                    className="text-primary hover:underline font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
                   >
                     <span>Settle Now</span>
                     <ArrowRight className="w-3 h-3" />
@@ -124,10 +125,10 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
               {userIsOwedMoney && (
                 <div className="flex items-center justify-between text-xs bg-card p-2.5 rounded-lg border border-border/60">
                   <div className="flex items-center gap-2">
-                    <DollarSign className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <DollarSign className="w-4 h-4 text-primary shrink-0" />
                     <span>
                       Flatmates owe you{' '}
-                      <strong className="font-mono tabular-nums text-emerald-600">
+                      <strong className="font-mono tabular-nums text-primary">
                         ${userBalance.toFixed(2)}
                       </strong>
                     </span>
@@ -136,7 +137,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     type="button"
                     variant="ghost"
                     onClick={handleGoToExpenses}
-                    className="text-primary hover:underline font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
+                    className="text-primary hover:underline font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
                   >
                     <span>View</span>
                     <ArrowRight className="w-3 h-3" />
@@ -148,7 +149,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
               {hasPendingChores && (
                 <div className="flex items-center justify-between text-xs bg-card p-2.5 rounded-lg border border-border/60">
                   <div className="flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-amber-600 shrink-0" />
+                    <CheckSquare className="w-4 h-4 text-destructive shrink-0" />
                     <span>
                       <strong className="font-mono tabular-nums">{assignedChores.length}</strong>{' '}
                       active chore{assignedChores.length > 1 ? 's' : ''} assigned to you
@@ -158,7 +159,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
                     type="button"
                     variant="ghost"
                     onClick={handleGoToChores}
-                    className="text-primary hover:underline font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
+                    className="text-primary hover:underline font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0 p-0 h-auto"
                   >
                     <span>Reassign</span>
                     <ArrowRight className="w-3 h-3" />
@@ -168,11 +169,9 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
 
               {/* Acknowledgment Checkbox */}
               <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer select-none">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary w-4 h-4"
                 />
                 <span>I understand my pending obligations will remain in this space.</span>
               </label>
@@ -207,7 +206,7 @@ export default function LeaveHouseholdModal({ household, open, onOpenChange }: P
             variant="destructive"
             onClick={handleLeave}
             disabled={leaveMutation.isPending || (hasAuditFlags && !acknowledged)}
-            className="min-h-[44px] bg-destructive hover:opacity-90 text-white font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50 rounded-xl"
+            className="min-h-[44px] bg-destructive hover:opacity-90 text-white font-bold active:scale-95 transition-colors cursor-pointer disabled:opacity-50 rounded-xl"
           >
             {leaveMutation.isPending ? (
               <>

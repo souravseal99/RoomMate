@@ -1,9 +1,4 @@
-import {
-  Chore,
-  Expense,
-  HouseholdMember,
-  InventoryItem,
-} from "@generated/prisma";
+import { Chore, Expense, HouseholdMember, InventoryItem } from '@generated/prisma/client';
 
 export interface HouseholdDto {
   name: string;

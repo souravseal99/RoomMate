@@ -132,10 +132,7 @@ export function RoommateBalancesGrid({
               ))}
             </span>
           </div>
-          <Badge
-            variant="secondary"
-            className="text-[11px] text-muted-foreground font-medium shrink-0"
-          >
+          <Badge variant="secondary" className="text-xs text-muted-foreground font-medium shrink-0">
             Graph Debt Minimization
           </Badge>
         </Card>

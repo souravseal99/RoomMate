@@ -1,10 +1,13 @@
-import { StatusCodes } from "http-status-codes";
-import { ApiResponse } from "@common/utils/ApiResponse";
-import { ActivityRepo, CreateActivityDto } from "@src/activities/activity.repo";
-import { HouseholdMemberRepo } from "@src/household-members/householdMember.repo";
-import prisma from "@common/utils/prisma";
-import { ActivityType, Prisma } from "@generated/prisma";
-import { householdEventHub } from "@src/events/householdEventHub";
+import { StatusCodes } from 'http-status-codes';
+import { ApiResponse } from '@common/utils/ApiResponse';
+import { ActivityRepo, CreateActivityDto } from '@src/activities/activity.repo';
+import { HouseholdMemberRepo } from '@src/household-members/householdMember.repo';
+import prisma from '@common/utils/prisma';
+import { ActivityType, Prisma } from '@generated/prisma/client';
+import { householdEventHub } from '@src/events/householdEventHub';
+import { createModuleLogger } from '@common/utils/logger';
+
+const logger = createModuleLogger('activities');
 
 export interface FormattedReactionSummary {
   emoji: string;
@@ -36,34 +39,13 @@ export class ActivityService {
    * Retrieve the household activity feed.
    * Scoped to the requesting household member and applies private recipient filtering.
    */
-  static async getFeed(
-    householdId: string,
-    currentUserId: string,
-    filter?: string,
-  ) {
-    const membership = await HouseholdMemberRepo.isExistingUser(
-      currentUserId,
-      householdId,
-    );
+  static async getFeed(householdId: string, currentUserId: string, filter?: string) {
+    const membership = await HouseholdMemberRepo.isExistingUser(currentUserId, householdId);
     if (!membership) {
-      return ApiResponse.error(
-        "You do not belong to this household",
-        StatusCodes.FORBIDDEN,
-      );
+      return ApiResponse.error('You do not belong to this household', StatusCodes.FORBIDDEN);
     }
 
-    // Auto-seed initial activities from existing household data if empty
-    const count = await ActivityRepo.countByHousehold(householdId);
-    if (count === 0) {
-      await this.seedInitialActivities(householdId, currentUserId);
-    }
-
-    const rawActivities = await ActivityRepo.findFeed(
-      householdId,
-      currentUserId,
-      filter,
-      25,
-    );
+    const rawActivities = await ActivityRepo.findFeed(householdId, currentUserId, filter, 25);
 
     const formatted: FormattedActivityItem[] = rawActivities.map((item) => {
       // Aggregate reactions by emoji
@@ -71,24 +53,21 @@ export class ActivityService {
       let userEmoji: string | null = null;
 
       for (const reaction of item.reactions) {
-        emojiCounts.set(
-          reaction.emoji,
-          (emojiCounts.get(reaction.emoji) || 0) + 1,
-        );
+        emojiCounts.set(reaction.emoji, (emojiCounts.get(reaction.emoji) || 0) + 1);
         if (reaction.userId === currentUserId) {
           userEmoji = reaction.emoji;
         }
       }
 
-      const reactionsSummary: FormattedReactionSummary[] = Array.from(
-        emojiCounts.entries(),
-      ).map(([emoji, count]) => ({
-        emoji,
-        count,
-      }));
+      const reactionsSummary: FormattedReactionSummary[] = Array.from(emojiCounts.entries()).map(
+        ([emoji, count]) => ({
+          emoji,
+          count,
+        })
+      );
 
       // Find dominant emoji (highest count) or fallback
-      let dominant = "❤️";
+      let dominant = '❤️';
       let maxCount = 0;
       for (const [emoji, cnt] of emojiCounts.entries()) {
         if (cnt > maxCount) {
@@ -116,8 +95,8 @@ export class ActivityService {
 
     return ApiResponse.success(
       { activities: formatted },
-      "Activity feed fetched successfully",
-      StatusCodes.OK,
+      'Activity feed fetched successfully',
+      StatusCodes.OK
     );
   }
 
@@ -129,34 +108,22 @@ export class ActivityService {
     householdId: string,
     activityId: string,
     userId: string,
-    emoji: string,
+    emoji: string
   ) {
-    const membership = await HouseholdMemberRepo.isExistingUser(
-      userId,
-      householdId,
-    );
+    const membership = await HouseholdMemberRepo.isExistingUser(userId, householdId);
     if (!membership) {
-      return ApiResponse.error(
-        "You do not belong to this household",
-        StatusCodes.FORBIDDEN,
-      );
+      return ApiResponse.error('You do not belong to this household', StatusCodes.FORBIDDEN);
     }
 
-    if (!emoji || typeof emoji !== "string") {
-      return ApiResponse.error(
-        "A valid emoji string is required",
-        StatusCodes.BAD_REQUEST,
-      );
+    if (!emoji || typeof emoji !== 'string') {
+      return ApiResponse.error('A valid emoji string is required', StatusCodes.BAD_REQUEST);
     }
 
     const cleanEmoji = emoji.trim();
 
-    const activity = await ActivityRepo.findVisibleActivity(
-      householdId,
-      activityId,
-    );
+    const activity = await ActivityRepo.findVisibleActivity(householdId, activityId);
     if (!activity) {
-      return ApiResponse.error("Activity not found", StatusCodes.NOT_FOUND);
+      return ApiResponse.error('Activity not found', StatusCodes.NOT_FOUND);
     }
 
     const existing = await ActivityRepo.findUserReaction(activityId, userId);
@@ -175,8 +142,7 @@ export class ActivityService {
     }
 
     // Return updated reaction stats for the activity
-    const updatedReactions =
-      await ActivityRepo.getReactionsByActivity(activityId);
+    const updatedReactions = await ActivityRepo.getReactionsByActivity(activityId);
     const emojiCounts = new Map<string, number>();
     let userEmoji: string | null = null;
 
@@ -187,14 +153,14 @@ export class ActivityService {
       }
     }
 
-    const summary: FormattedReactionSummary[] = Array.from(
-      emojiCounts.entries(),
-    ).map(([em, cnt]) => ({
-      emoji: em,
-      count: cnt,
-    }));
+    const summary: FormattedReactionSummary[] = Array.from(emojiCounts.entries()).map(
+      ([em, cnt]) => ({
+        emoji: em,
+        count: cnt,
+      })
+    );
 
-    let dominant = "❤️";
+    let dominant = '❤️';
     let max = 0;
     for (const [em, cnt] of emojiCounts.entries()) {
       if (cnt > max) {
@@ -205,7 +171,7 @@ export class ActivityService {
 
     householdEventHub.publish({
       householdId,
-      action: "REACTION_TOGGLED",
+      action: 'REACTION_TOGGLED',
       payload: { actorId: userId, activityId, emoji: cleanEmoji },
     });
 
@@ -218,8 +184,8 @@ export class ActivityService {
         userReacted: Boolean(userEmoji),
         reactions: summary,
       },
-      "Reaction updated successfully",
-      StatusCodes.OK,
+      'Reaction updated successfully',
+      StatusCodes.OK
     );
   }
 
@@ -230,7 +196,7 @@ export class ActivityService {
     try {
       return await ActivityRepo.create(data);
     } catch (err) {
-      console.error("Failed to log household activity:", err);
+      logger.error({ err }, 'Failed to log household activity');
       return null;
     }
   }
@@ -238,7 +204,7 @@ export class ActivityService {
   static async removeChoreActivity(
     householdId: string,
     choreId: string,
-    choreDescription?: string,
+    choreDescription?: string
   ): Promise<void> {
     try {
       await prisma.activity.deleteMany({
@@ -248,7 +214,7 @@ export class ActivityService {
           OR: [
             {
               metadata: {
-                path: ["choreId"],
+                path: ['choreId'],
                 equals: choreId,
               },
             },
@@ -263,81 +229,7 @@ export class ActivityService {
         },
       });
     } catch (err) {
-      console.warn("[ActivityService] removeChoreActivity failed:", err);
-    }
-  }
-
-  /**
-   * Auto-seed realistic initial activities from existing household records
-   * so the activity pulse is never an empty void on initial render.
-   */
-  private static async seedInitialActivities(
-    householdId: string,
-    currentUserId: string,
-  ) {
-    try {
-      const members = await prisma.householdMember.findMany({
-        where: { householdId },
-        include: { user: true },
-        take: 5,
-      });
-
-      if (members.length === 0) return;
-
-      const actor1 = members[0].user;
-      const actor2 = members.length > 1 ? members[1].user : actor1;
-      const actor3 = members.length > 2 ? members[2].user : actor1;
-
-      // 1. Initial Expense
-      const act1 = await ActivityRepo.create({
-        householdId,
-        userId: actor1.userId,
-        type: ActivityType.EXPENSE,
-        title: `${actor1.name.split(" ")[0]} logged $42.50 Whole Foods`,
-        description: "8m ago · Groceries & coffee",
-        metadata: {
-          amount: 42.5,
-          merchant: "Whole Foods",
-          category: "Groceries & coffee",
-        },
-      });
-
-      // 2. Initial Completed Chore
-      const act2 = await ActivityRepo.create({
-        householdId,
-        userId: actor2.userId,
-        type: ActivityType.CHORE_COMPLETED,
-        title: `${actor2.name.split(" ")[0]} stamped Brita Refill`,
-        description: "+10 House Karma awarded · 45m ago",
-        metadata: {
-          karma: 10,
-          choreName: "Brita Refill",
-        },
-      });
-
-      // 3. Initial Settlement
-      const act3 = await ActivityRepo.create({
-        householdId,
-        userId: actor3.userId,
-        type: ActivityType.SETTLEMENT,
-        title: `${actor3.name.split(" ")[0]} settled $25.00 with ${actor1.name.split(" ")[0]}`,
-        description: "Yesterday · ACH Transfer",
-        metadata: {
-          amount: 25.0,
-          recipientName: actor1.name.split(" ")[0],
-          method: "ACH Transfer",
-        },
-      });
-
-      // Add default reactions
-      await ActivityRepo.createReaction(act1.activityId, actor1.userId, "❤️");
-      if (actor2.userId !== actor1.userId) {
-        await ActivityRepo.createReaction(act1.activityId, actor2.userId, "❤️");
-      }
-      await ActivityRepo.createReaction(act2.activityId, actor1.userId, "👏");
-      await ActivityRepo.createReaction(act3.activityId, actor1.userId, "🤝");
-    } catch (err) {
-      console.error("Failed to seed initial activities:", err);
+      logger.warn({ err }, 'removeChoreActivity failed');
     }
   }
 }

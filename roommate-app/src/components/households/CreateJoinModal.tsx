@@ -33,7 +33,7 @@ export default function CreateJoinModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground border-border w-full max-w-lg p-0 overflow-hidden shadow-2xl rounded-2xl flex flex-col max-h-[92vh]">
+      <DialogContent className="bg-card text-foreground border-border w-full max-w-lg p-0 overflow-hidden shadow-2xl rounded-xl flex flex-col max-h-[92vh]">
         <DialogTitle className="sr-only">
           {activeTab === 'create' ? 'Create a Living Space' : 'Join an Existing Living Space'}
         </DialogTitle>
@@ -45,7 +45,7 @@ export default function CreateJoinModal({
               type="button"
               variant={activeTab === 'create' ? 'default' : 'ghost'}
               onClick={() => setActiveTab('create')}
-              className={`flex-1 min-h-[44px] h-auto py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`flex-1 min-h-[44px] h-auto py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 activeTab === 'create'
                   ? 'bg-card text-foreground shadow-xs hover:bg-card hover:text-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-surface-container'
@@ -58,7 +58,7 @@ export default function CreateJoinModal({
               type="button"
               variant={activeTab === 'join' ? 'default' : 'ghost'}
               onClick={() => setActiveTab('join')}
-              className={`flex-1 min-h-[44px] h-auto py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`flex-1 min-h-[44px] h-auto py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 activeTab === 'join'
                   ? 'bg-card text-foreground shadow-xs hover:bg-card hover:text-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-surface-container'

@@ -111,11 +111,11 @@ function ExpenseViewer({ handleDeleteExpense }: ExpenseViewerProps) {
                     </TableCell>
                     <TableCell>
                       {isExpenseSettled(expense) ? (
-                        <span className="inline-flex items-center rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-300">
+                        <span className="inline-flex items-center rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-primary border border-primary/30">
                           Settled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2.5 py-0.5 text-xs font-semibold text-amber-800 border border-amber-300">
+                        <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive border border-destructive/30">
                           Pending
                         </span>
                       )}

@@ -44,7 +44,7 @@ export function RoommateBalanceCard({
 
   return (
     <Card
-      className={`rounded-2xl p-4 flex flex-col justify-between gap-3 border-border shadow-xs transition-all select-none ${
+      className={`rounded-xl p-4 flex flex-col justify-between gap-3 border-border shadow-xs transition-colors select-none ${
         isSettled
           ? 'bg-card/70 opacity-80'
           : 'bg-card hover:border-border/80 hover:-translate-y-0.5'
@@ -65,7 +65,7 @@ export function RoommateBalanceCard({
               {isCurrentUser && (
                 <Badge
                   variant="secondary"
-                  className="text-[10px] px-1.5 py-0 rounded text-muted-foreground font-medium"
+                  className="text-xs px-1.5 py-0 rounded text-muted-foreground font-medium"
                 >
                   You
                 </Badge>
@@ -121,7 +121,7 @@ export function RoommateBalanceCard({
       {/* Progress Line */}
       <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${
+          className={`h-full rounded-full transition-colors duration-500 ${
             owesYou ? 'bg-primary' : youOwe ? 'bg-destructive' : 'bg-surface-container'
           }`}
           style={{
@@ -150,11 +150,11 @@ export function RoommateBalanceCard({
           {isSettling ? 'Settling...' : `Settle ${formatCurrency(debtAmount)}`}
         </Button>
       ) : owesYou ? (
-        <div className="w-full py-2 min-h-[44px] flex items-center justify-center text-center text-[11px] text-muted-foreground font-medium bg-surface-container-low/50 rounded-xl border border-border/50">
+        <div className="w-full py-2 min-h-[44px] flex items-center justify-center text-center text-xs text-muted-foreground font-medium bg-surface-container-low/50 rounded-xl border border-border/50">
           Awaiting roommate payment
         </div>
       ) : (
-        <div className="w-full py-2 min-h-[44px] flex items-center justify-center text-center text-[11px] text-muted-foreground/80 font-medium">
+        <div className="w-full py-2 min-h-[44px] flex items-center justify-center text-center text-xs text-muted-foreground/80 font-medium">
           Zero pending debt
         </div>
       )}

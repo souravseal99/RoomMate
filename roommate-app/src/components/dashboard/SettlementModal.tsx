@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import useHousehold from '@/hooks/useHousehold';
 import { useCreateSettlementMutation } from '@/hooks/queries/useExpenseQueries';
 import { PaymentLinkActions } from '@/components/expenses/PaymentLinkActions';
+import { formatCurrency } from '@/utils/utils';
 import type { UserPaymentHandles } from '@/types/householdTypes';
 
 interface SettlementModalProps {
@@ -32,10 +33,10 @@ interface SettlementModalProps {
 export function SettlementModal({
   isOpen,
   onClose,
-  recipientName = 'Alex Chen',
-  recipientSubtext = 'Downtown #4B',
-  amount = 15.0,
-  paymentMethod = 'Default House Checking',
+  recipientName = '',
+  recipientSubtext = '',
+  amount = 0,
+  paymentMethod = 'Off-app payment',
   fromUserId,
   toUserId,
   recipientPaymentHandles,
@@ -45,14 +46,22 @@ export function SettlementModal({
   const resolvedCurrency =
     currency ||
     (typeof window !== 'undefined' ? localStorage.getItem('roommate_currency') || 'USD' : 'USD');
-  const formattedAmount = `${resolvedCurrency} ${amount.toFixed(2)}`;
+  const displayName = recipientName.trim() || 'Roommate';
+  const formattedAmount = formatCurrency(amount);
   const resolvedPaymentHandles =
     recipientPaymentHandles ||
     householdMembers.find((member) => member.userId === toUserId)?.user?.paymentHandles;
   const createSettlementMutation = useCreateSettlementMutation();
 
   const handleConfirm = async () => {
-    if (activeHouseholdId && fromUserId && toUserId && Number.isFinite(amount) && amount > 0) {
+    if (
+      activeHouseholdId &&
+      fromUserId &&
+      toUserId &&
+      recipientName.trim() &&
+      Number.isFinite(amount) &&
+      amount > 0
+    ) {
       try {
         await createSettlementMutation.mutateAsync({
           householdId: activeHouseholdId,
@@ -61,11 +70,12 @@ export function SettlementModal({
           amount,
         });
         onClose();
-        toast.success(`Settled ${formattedAmount} with ${recipientName}! Ledger updated.`, {
-          icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
+        toast.success(`Recorded ${formattedAmount} payment with ${displayName}.`, {
+          icon: <CheckCircle2 className="w-4 h-4 text-primary" />,
         });
-      } catch (error: any) {
-        toast.error(error?.response?.data?.message || 'Failed to record settlement');
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        toast.error(err?.response?.data?.message || 'Failed to record settlement');
       }
     } else {
       toast.error('Unable to record settlement. Check the recipient and amount.');
@@ -74,56 +84,52 @@ export function SettlementModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md w-full bg-card text-foreground rounded-2xl p-6 border-border shadow-2xl">
+      <DialogContent className="max-w-md w-full bg-card text-foreground rounded-xl p-6 border-border shadow-none max-h-[90vh] overflow-y-auto overflow-x-hidden">
         {/* Header */}
-        <DialogHeader className="space-y-1.5 pb-2 border-b border-border/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-              <Banknote className="w-5 h-5 stroke-[2.2]" />
+        <DialogHeader className="space-y-1.5 pb-2 border-b border-border/60 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+              <Banknote className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
             </div>
-            <div>
-              <DialogTitle className="font-bold text-base text-foreground tracking-tight">
-                Settle with {recipientName}
+            <div className="min-w-0">
+              <DialogTitle className="font-display font-semibold text-base text-foreground tracking-tight truncate">
+                Settle with {displayName}
               </DialogTitle>
-              <DialogDescription className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
-                Direct Household Transfer
+              <DialogDescription className="text-xs text-muted-foreground truncate">
+                Record an off-app payment in the ledger
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         {/* Transfer Breakdown Card */}
-        <Card className="rounded-xl bg-surface-container border-border/80 shadow-none">
+        <Card className="rounded-xl bg-surface-container border-border shadow-none p-0 gap-0 min-w-0">
           <CardContent className="p-4 space-y-3">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase font-mono">
-                Recipient
-              </span>
-              <span className="font-bold text-foreground">
-                {recipientName}{' '}
-                <span className="font-normal text-muted-foreground">({recipientSubtext})</span>
-              </span>
-            </div>
-
-            <Separator className="bg-border/40" />
-
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase font-mono">
-                Outstanding Tab
-              </span>
-              <span className="font-mono font-bold text-primary text-lg tabular-nums">
-                ${formattedAmount}
+            <div className="flex justify-between items-center text-xs gap-3">
+              <span className="text-muted-foreground font-medium">Recipient</span>
+              <span className="font-semibold text-foreground text-right truncate">
+                {displayName}
+                {recipientSubtext ? (
+                  <span className="font-normal text-muted-foreground"> ({recipientSubtext})</span>
+                ) : null}
               </span>
             </div>
 
-            <Separator className="bg-border/40" />
+            <Separator className="bg-border/60" />
 
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase font-mono">
-                Payment Method
+            <div className="flex justify-between items-center text-xs gap-3">
+              <span className="text-muted-foreground font-medium">Amount to record</span>
+              <span className="font-display font-semibold text-primary text-lg tabular-nums">
+                {formattedAmount}
               </span>
-              <span className="font-semibold text-secondary flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5" />
+            </div>
+
+            <Separator className="bg-border/60" />
+
+            <div className="flex justify-between items-center text-xs gap-3">
+              <span className="text-muted-foreground font-medium">Method</span>
+              <span className="font-medium text-foreground flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                 <span>{paymentMethod}</span>
               </span>
             </div>
@@ -134,7 +140,7 @@ export function SettlementModal({
           handles={resolvedPaymentHandles}
           amount={amount}
           currency={resolvedCurrency}
-          recipientName={recipientName}
+          recipientName={displayName}
         />
 
         {/* Action Controls */}
@@ -143,7 +149,7 @@ export function SettlementModal({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-xl font-semibold text-xs border-border bg-surface-container hover:bg-surface-container-high transition-all"
+            className="min-h-11 px-4 rounded-lg font-medium text-sm border-border bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer"
           >
             Cancel
           </Button>
@@ -156,15 +162,16 @@ export function SettlementModal({
               !activeHouseholdId ||
               !fromUserId ||
               !toUserId ||
+              !recipientName.trim() ||
               !Number.isFinite(amount) ||
               amount <= 0
             }
-            className="flex-1 min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-11 px-4 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {createSettlementMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
-            <span>Confirm &amp; Record {formattedAmount}</span>
+            <span>Mark paid · {formattedAmount}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

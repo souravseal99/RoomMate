@@ -5,18 +5,50 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function dateFormatterUtc(date: string) {
+export function dateFormatterUtc(date: string, locale?: string) {
   const dateObj = new Date(date);
-  const formattedDate = dateObj.toLocaleDateString('en-IN');
-  return formattedDate;
+  const resolvedLocale =
+    locale || (typeof navigator !== 'undefined' && navigator.language) || 'en-IN';
+  return dateObj.toLocaleDateString(resolvedLocale, { timeZone: 'UTC' });
 }
 
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-IN', {
+const CURRENCY_LOCALE_MAP: Record<string, string> = {
+  INR: 'en-IN',
+  USD: 'en-US',
+  EUR: 'en-IE',
+  GBP: 'en-GB',
+  CAD: 'en-CA',
+  AUD: 'en-AU',
+};
+
+export function getPreferredCurrency(): string {
+  if (typeof window === 'undefined') return 'INR';
+  return window.localStorage.getItem('roommate_currency') || 'INR';
+}
+
+export function getCurrencySymbol(currency?: string): string {
+  const code = (currency || getPreferredCurrency()).toUpperCase();
+  const locale = CURRENCY_LOCALE_MAP[code] || 'en-IN';
+  const parts = new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    currency: code,
+    currencyDisplay: 'narrowSymbol',
+  }).formatToParts(0);
+  return parts.find((part) => part.type === 'currency')?.value || code;
+}
+
+export function formatCurrency(
+  amount: number,
+  currency?: string,
+  maximumFractionDigits = 2
+): string {
+  const code = (currency || getPreferredCurrency()).toUpperCase();
+  const locale = CURRENCY_LOCALE_MAP[code] || 'en-IN';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: code,
+    minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+    maximumFractionDigits,
   }).format(amount);
 }
 

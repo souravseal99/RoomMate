@@ -30,12 +30,12 @@ type Props = {
 };
 
 const CATEGORY_PRESETS = [
-  { label: 'Groceries', icon: ShoppingCart, color: 'text-amber-500' },
+  { label: 'Groceries', icon: ShoppingCart, color: 'text-primary' },
   { label: 'Utilities', icon: Zap, color: 'text-sky-500' },
-  { label: 'Rent', icon: Home, color: 'text-indigo-500' },
+  { label: 'Rent', icon: Home, color: 'text-primary' },
   { label: 'Takeout', icon: Utensils, color: 'text-orange-500' },
-  { label: 'Supplies', icon: Package, color: 'text-purple-500' },
-  { label: 'Cleaning', icon: Sparkles, color: 'text-emerald-500' },
+  { label: 'Supplies', icon: Package, color: 'text-primary' },
+  { label: 'Cleaning', icon: Sparkles, color: 'text-primary' },
 ];
 
 export default function AddExpenseForm({
@@ -163,7 +163,7 @@ export default function AddExpenseForm({
         <form id="add-expense-form" onSubmit={handleSubmit} className="grid gap-4 py-1 select-none">
           {/* Category Preset Chips */}
           <div className="space-y-1.5">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
               Quick Preset Category
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -175,7 +175,7 @@ export default function AddExpenseForm({
                     key={preset.label}
                     type="button"
                     onClick={() => handlePresetClick(preset.label)}
-                    className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 justify-center transition-all cursor-pointer active:scale-95 border ${
+                    className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 justify-center transition-colors cursor-pointer active:scale-95 border ${
                       isSelected
                         ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                         : 'bg-card hover:bg-surface-container border-border/80 text-foreground'
@@ -249,7 +249,7 @@ export default function AddExpenseForm({
               </div>
               <span className="font-mono font-extrabold text-sm text-primary tabular-nums">
                 ${splitAmount}{' '}
-                <span className="text-[10px] text-muted-foreground font-normal">/ person</span>
+                <span className="text-xs text-muted-foreground font-normal">/ person</span>
               </span>
             </div>
           )}
@@ -275,11 +275,11 @@ export default function AddExpenseForm({
               <Label className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5 font-mono">
                 <Users className="w-3.5 h-3.5 text-primary" /> Split With
               </Label>
-              <div className="flex rounded-lg bg-surface-container p-0.5 border border-border/50 text-[11px] font-bold">
+              <div className="flex rounded-lg bg-surface-container p-0.5 border border-border/50 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => handleSplitModeChange('ALL')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     splitMode === 'ALL'
                       ? 'bg-card text-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -290,7 +290,7 @@ export default function AddExpenseForm({
                 <button
                   type="button"
                   onClick={() => handleSplitModeChange('CUSTOM')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     splitMode === 'CUSTOM'
                       ? 'bg-card text-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -310,7 +310,7 @@ export default function AddExpenseForm({
                     key={member.key}
                     type="button"
                     onClick={() => toggleMember(member.key)}
-                    className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-95 ${
+                    className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-colors cursor-pointer active:scale-95 ${
                       isChecked
                         ? 'bg-primary/10 border-primary/40 text-foreground'
                         : 'bg-card border-border/60 text-muted-foreground hover:bg-surface-container'
@@ -318,7 +318,7 @@ export default function AddExpenseForm({
                   >
                     <span className="text-xs font-semibold truncate">{member.value}</span>
                     <div
-                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-all ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
                         isChecked
                           ? 'bg-primary border-primary text-primary-foreground'
                           : 'border-border'

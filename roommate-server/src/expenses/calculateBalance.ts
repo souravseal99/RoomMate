@@ -1,4 +1,4 @@
-import ExpenseDto from "@src/common/dtos/ExpenseDto";
+import ExpenseDto from '@src/common/dtos/ExpenseDto';
 
 export interface BalanceEntry {
   userId: string;
@@ -15,10 +15,7 @@ export interface Settlement {
 }
 
 export default function calculateBalance(expenses: ExpenseDto[]) {
-  const balances: Record<
-    string,
-    { userId: string; name: string; balance: number }
-  > = {};
+  const balances: Record<string, { userId: string; name: string; balance: number }> = {};
 
   expenses.forEach((exp) => {
     const payer = exp?.paidBy;
@@ -47,6 +44,17 @@ export default function calculateBalance(expenses: ExpenseDto[]) {
   });
 
   return Object.values(balances);
+}
+
+export function splitAmountEvenly(totalAmount: number, count: number): number[] {
+  if (count <= 0) return [];
+  const totalMinor = Math.round(totalAmount * 100);
+  const baseMinor = Math.floor(totalMinor / count);
+  const remainderMinor = totalMinor - baseMinor * count;
+  return Array.from(
+    { length: count },
+    (_, idx) => (baseMinor + (idx < remainderMinor ? 1 : 0)) / 100
+  );
 }
 
 export function calculateSettlements(balances: BalanceEntry[]): Settlement[] {

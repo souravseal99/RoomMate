@@ -1,154 +1,130 @@
-import { RotateCw, ArrowRight, Trophy, Flame } from 'lucide-react';
 import type { ChoreItem } from '@/types/choreTypes';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { getInitials } from '@/utils/utils';
 
 interface FlatmateScore {
-  name: string;
+  id: string;
+  firstName: string;
   initials: string;
   avatarBg: string;
-  completedText: string;
-  dutyBadge: string;
-  statusText: string;
-  statusColor: string;
+  summary: string;
+  badge: string;
 }
 
 interface FridgeMagnetStandingsProps {
   currentUserName?: string;
+  currentUserId?: string | null;
+  members?: Array<{ id: string; name: string }>;
   chores?: ChoreItem[];
   onOpenDutyCharter: () => void;
 }
 
 export function FridgeMagnetStandings({
-  currentUserName = 'Sourav',
+  currentUserName = 'You',
+  currentUserId,
+  members = [],
   chores = [],
   onOpenDutyCharter,
 }: FridgeMagnetStandingsProps) {
-  // Compute flatmate accomplishments from chores
-  const myCompletedCount = chores.filter(
-    (c) =>
-      c.completed &&
-      c.assignedToName &&
-      (c.assignedToName.toLowerCase().includes('you') ||
-        c.assignedToName.toLowerCase().includes(currentUserName.toLowerCase()))
-  ).length;
+  const totalCompleted = chores.filter((c) => c.completed).length;
 
-  const roster: FlatmateScore[] = [
-    {
-      name: `${currentUserName} (You)`,
-      initials: currentUserName.slice(0, 2).toUpperCase(),
-      avatarBg: 'bg-primary text-primary-foreground',
-      completedText: `${myCompletedCount > 0 ? myCompletedCount : 3} finished this cycle`,
-      dutyBadge: 'Active',
-      statusText: 'Completed',
-      statusColor: 'text-primary font-bold',
-    },
-    {
-      name: 'Sarah Lin',
-      initials: 'SL',
-      avatarBg: 'bg-secondary text-secondary-foreground',
-      completedText: '2 covered • Coffee Station',
-      dutyBadge: '1 Turn Left',
-      statusText: 'On Track',
-      statusColor: 'text-muted-foreground',
-    },
-    {
-      name: 'Leo Keller',
-      initials: 'LK',
-      avatarBg: 'bg-surface-container text-foreground',
-      completedText: '2 covered • Entryway',
-      dutyBadge: 'All Set',
-      statusText: 'Done',
-      statusColor: 'text-emerald-600 dark:text-emerald-400 font-semibold',
-    },
-    {
-      name: 'Alex Chen',
-      initials: 'AC',
-      avatarBg: 'bg-secondary text-secondary-foreground',
-      completedText: 'Compost & Boxes',
-      dutyBadge: 'Up Next',
-      statusText: 'Tomorrow 7 AM',
-      statusColor: 'text-destructive font-bold',
-    },
-  ];
+  const roster: FlatmateScore[] = members.map((member, index) => {
+    const isSelf = !!currentUserId && member.id === currentUserId;
+    const rawName = (isSelf ? member.name || currentUserName : member.name) || 'Flatmate';
+    const firstName = rawName.split(' ')[0];
+    const memberChores = chores.filter(
+      (c) =>
+        c.assignedToId === member.id ||
+        (member.name && c.assignedToName?.toLowerCase() === member.name.toLowerCase())
+    );
+    const doneCount = memberChores.filter((c) => c.completed).length;
+    const pendingCount = memberChores.filter((c) => !c.completed).length;
+
+    return {
+      id: member.id,
+      firstName,
+      initials: getInitials(rawName),
+      avatarBg: isSelf
+        ? 'bg-primary text-primary-foreground'
+        : index % 2 === 0
+          ? 'bg-secondary text-secondary-foreground'
+          : 'bg-surface-container-high text-foreground',
+      summary: `${doneCount} done · ${pendingCount} pending`,
+      badge: pendingCount > 0 ? `${pendingCount} Left` : 'All Set',
+    };
+  });
 
   return (
-    <Card className="bg-card p-5 rounded-2xl border-border/70 shadow-xs flex flex-col gap-4">
-      {/* Header */}
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border/50 pb-3 space-y-0">
-        <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Trophy className="w-4 h-4 stroke-[2.2]" />
-          </span>
-          <CardTitle className="font-display font-bold text-sm sm:text-base text-foreground">
-            Fridge Magnet Standings
-          </CardTitle>
-        </div>
+    <Card className="bg-card p-5 rounded-xl border border-border shadow-none flex flex-col gap-4">
+      <CardHeader className="p-0 flex flex-row items-center justify-between space-y-0 gap-2">
+        <CardTitle className="font-display font-semibold text-base text-foreground truncate">
+          <h2>Fridge Magnet Standings</h2>
+        </CardTitle>
         <Badge
           variant="outline"
-          className="text-[10px] font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-full border-primary/20 flex items-center gap-1"
+          className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border-primary/25 tabular-nums shrink-0"
         >
-          <Flame className="w-3 h-3 fill-primary text-primary" />
-          14-DAY RECORD
+          {totalCompleted} Done
         </Badge>
       </CardHeader>
 
-      <CardContent className="p-0 flex flex-col gap-4">
-        {/* Flatmate Roster Rows */}
-        <div className="flex flex-col gap-2.5">
-          {roster.map((flatmate) => (
-            <div
-              key={flatmate.name}
-              className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low/60 border border-border/40 hover:bg-surface-container-low transition-colors"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Avatar className="w-8 h-8 shrink-0">
-                  <AvatarFallback className={`text-xs font-bold ${flatmate.avatarBg}`}>
-                    {flatmate.initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-display font-semibold text-xs sm:text-sm text-foreground truncate">
-                    {flatmate.name}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground truncate">
-                    {flatmate.completedText}
-                  </span>
+      <CardContent className="p-0 flex flex-col gap-3">
+        {roster.length === 0 ? (
+          <div className="p-4 rounded-lg bg-surface-container/40 border border-dashed border-border text-center text-xs text-muted-foreground">
+            No flatmate roster available yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            {roster.map((flatmate) => (
+              <div
+                key={flatmate.id}
+                className="flex flex-col justify-between p-3 rounded-lg bg-surface-container/50 border border-border gap-2.5 min-w-0"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Avatar className="w-7 h-7 shrink-0">
+                    <AvatarFallback className={`text-xs font-semibold ${flatmate.avatarBg}`}>
+                      {flatmate.initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <Badge
+                    variant="outline"
+                    className="text-xs font-medium px-2 py-0.5 rounded-full bg-card border-border text-foreground tabular-nums shrink-0"
+                  >
+                    {flatmate.badge}
+                  </Badge>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {flatmate.firstName}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate tabular-nums">
+                    {flatmate.summary}
+                  </p>
                 </div>
               </div>
-
-              <div className="flex flex-col items-end shrink-0 pl-2">
-                <span className={`text-xs ${flatmate.statusColor}`}>{flatmate.dutyBadge}</span>
-                <span className="text-[10px] text-muted-foreground">{flatmate.statusText}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Sunday Auto-Rota Card */}
-        <Card className="p-4 rounded-xl bg-surface-container text-foreground flex flex-col gap-2 border-border/50 shadow-none">
-          <div className="flex items-center gap-2">
-            <RotateCw className="w-4 h-4 text-primary shrink-0" />
-            <span className="font-display font-bold text-xs sm:text-sm">
-              Sunday Auto-Rota Switch
-            </span>
+            ))}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Next weekly chore shuffle happens Sunday during coffee at 10:00 AM. Any unfinished tasks
-            roll forward smoothly.
-          </p>
+        )}
+
+        {/* Horizontal Sunday Auto-Rota Strip */}
+        <div className="p-3.5 rounded-lg bg-surface-container/60 border border-border flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">Sunday Auto-Rota Switch</h3>
+            <p className="text-xs text-muted-foreground">Shuffles Sundays at 10:00 AM.</p>
+          </div>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={onOpenDutyCharter}
-            className="text-xs text-primary font-bold hover:underline inline-flex items-center gap-1 self-start pt-1 p-0 h-auto cursor-pointer"
+            className="rm-press min-h-11 px-3.5 rounded-lg bg-card border-border text-xs font-medium text-foreground hover:bg-surface-container cursor-pointer shrink-0"
           >
-            <span>View Household Chore Charter</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            View Charter
           </Button>
-        </Card>
+        </div>
       </CardContent>
     </Card>
   );
