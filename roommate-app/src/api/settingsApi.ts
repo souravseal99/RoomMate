@@ -1,4 +1,5 @@
 import api from '@/api/axios';
+import { ledgerRangeSuffix, type LedgerDateRange } from '@/utils/ledgerDateRange';
 
 export interface UserPreferences {
   paymentHandles?: {
@@ -70,42 +71,34 @@ export const savePreferencesLocally = (prefs: UserPreferences) => {
 export const exportHouseholdLedger = async (
   householdId: string,
   format: 'csv' | 'json',
-  householdName = 'Household'
+  householdName = 'Household',
+  range: LedgerDateRange = {}
 ) => {
+  const params = { format, ...range };
+  const endpoint = `/household/export/${householdId}`;
+  let blob: Blob;
   if (format === 'csv') {
-    const response = await api.get(`/household/export/${householdId}?format=csv`, {
-      responseType: 'blob',
-    });
-
-    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }));
-    const link = document.createElement('a');
-    link.href = url;
-    const sanitizedName = householdName.toLowerCase().replace(/\s+/g, '-');
-    link.setAttribute(
-      'download',
-      `ledger-${sanitizedName}-${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-    return;
+    // The shared Api wrapper returns the response body, not AxiosResponse.
+    blob = await api.get<Blob>(endpoint, { params, responseType: 'blob' });
+    if (!(blob instanceof Blob)) throw new Error('Invalid CSV export response');
+  } else {
+    const response = await api.get<{ data: unknown }>(endpoint, { params });
+    if (!response?.data) throw new Error('Invalid JSON export response');
+    blob = new Blob([JSON.stringify(response.data, null, 2)], { type: 'application/json' });
   }
 
-  const response = await api.get(`/household/export/${householdId}?format=json`);
-  const dataStr =
-    'data:text/json;charset=utf-8,' +
-    encodeURIComponent(JSON.stringify(response.data.data, null, 2));
+  const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.href = dataStr;
-  const sanitizedName = householdName.toLowerCase().replace(/\s+/g, '-');
-  link.setAttribute(
-    'download',
-    `ledger-${sanitizedName}-${new Date().toISOString().slice(0, 10)}.json`
-  );
+  link.href = url;
+  const sanitizedName = householdName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  link.download = `ledger-${sanitizedName}-${new Date().toISOString().slice(0, 10)}${ledgerRangeSuffix(range)}.${format}`;
   document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  }
 };
 
 export const checkHealthLatency = async (): Promise<{ status: string; latencyMs: number }> => {
