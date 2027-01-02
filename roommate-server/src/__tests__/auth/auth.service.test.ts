@@ -345,6 +345,7 @@ describe("AuthService", () => {
         expect.any(Date),
         "valid_refresh_token",
         expect.any(Date),
+        true,
       );
       expect(result).toMatchObject({
         status: StatusCodes.OK,

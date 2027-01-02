@@ -12,8 +12,11 @@ import {
   AlertTriangle,
   LogOut,
   Laptop,
+  Smartphone,
+  Tablet,
   Check,
 } from 'lucide-react';
+import type { UserSession } from '@/api/userApi';
 import useAuth from '@/hooks/useAuth';
 import useHousehold from '@/hooks/useHousehold';
 import {
@@ -49,6 +52,29 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+
+function sessionDeviceIcon(deviceType?: string | null) {
+  if (deviceType === 'Mobile') return Smartphone;
+  if (deviceType === 'Tablet') return Tablet;
+  return Laptop;
+}
+
+function formatSessionDevice(session: UserSession): string {
+  const device =
+    session.deviceType && session.deviceType !== 'Unknown' ? session.deviceType : 'Device';
+  const browser = session.browser && session.browser !== 'Unknown' ? session.browser : '';
+  const os = session.os && session.os !== 'Unknown' ? session.os : '';
+  const primary = [device, browser].filter(Boolean).join(' · ');
+  return os ? `${primary} (${os})` : primary;
+}
+
+function formatSessionActivity(session: UserSession): string {
+  const timestamp = session.lastActiveAt || session.createdAt;
+  if (!timestamp) return 'Activity time unavailable';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return 'Activity time unavailable';
+  return `Last active ${date.toLocaleString()}`;
+}
 
 export default function Profile() {
   const { name: authName, email: authEmail } = useAuth();
@@ -442,32 +468,39 @@ export default function Profile() {
                   1 Active Device Session
                 </div>
               ) : (
-                sessions.map((s, idx) => (
-                  <div
-                    key={s.sessionId}
-                    className="p-3 rounded-xl bg-surface-container-low border border-border/50 flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Laptop className="w-4 h-4 text-primary shrink-0" />
-                      <div>
-                        <p className="font-semibold text-foreground">
-                          {idx === 0 ? 'Current Browser Session' : 'Active Session'}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Logged in {new Date(s.createdAt).toLocaleDateString()}
-                        </p>
+                sessions.map((s, idx) => {
+                  const isCurrent = s.isCurrent ?? idx === 0;
+                  const DeviceIcon = sessionDeviceIcon(s.deviceType);
+                  return (
+                    <div
+                      key={s.sessionId}
+                      className="p-3 rounded-xl bg-surface-container-low border border-border/50 flex items-center justify-between text-xs gap-3"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <DeviceIcon className="w-4 h-4 text-primary shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground truncate">
+                            {isCurrent
+                              ? `Current Session · ${formatSessionDevice(s)}`
+                              : formatSessionDevice(s)}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {s.approxLocation ? `${s.approxLocation} · ` : ''}
+                            {formatSessionActivity(s)}
+                          </p>
+                        </div>
                       </div>
+                      {isCurrent && (
+                        <Badge
+                          variant="outline"
+                          className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px] font-bold shrink-0"
+                        >
+                          Active Now
+                        </Badge>
+                      )}
                     </div>
-                    {idx === 0 && (
-                      <Badge
-                        variant="outline"
-                        className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px] font-bold"
-                      >
-                        Active Now
-                      </Badge>
-                    )}
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </Card>

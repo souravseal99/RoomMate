@@ -21,6 +21,13 @@ export interface UserProfileResponse {
 export interface UserSession {
   sessionId: string;
   userId: string;
+  deviceType?: string | null;
+  browser?: string | null;
+  os?: string | null;
+  ipAddress?: string | null;
+  approxLocation?: string | null;
+  lastActiveAt?: string | null;
+  isCurrent?: boolean;
   createdAt: string;
   expiresAt: string;
   rotatedAt?: string;
