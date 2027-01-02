@@ -100,17 +100,31 @@ export function sanitizeClientIp(raw?: string | null): string | null {
   return isIpv6 ? ip : null;
 }
 
+/**
+ * Extracts a client IP from proxy headers. Only call this when the request came through a trusted
+ * reverse proxy (see SessionMetadataOptions.trustProxy), because clients can set these headers.
+ * Prefers single-value headers and, for X-Forwarded-For, the right-most valid entry, which is the
+ * address appended by the nearest proxy rather than a client-supplied left-most value.
+ */
 export function getClientIp(headers: HeaderMap): string | null {
+  const single = sanitizeClientIp(
+    headerValue(headers, "cf-connecting-ip") ??
+      headerValue(headers, "x-real-ip"),
+  );
+  if (single) {
+    return single;
+  }
   const forwarded = headerValue(headers, "x-forwarded-for");
   if (forwarded) {
-    for (const part of forwarded.split(",")) {
-      const ip = sanitizeClientIp(part);
+    const parts = forwarded.split(",");
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const ip = sanitizeClientIp(parts[i]);
       if (ip) {
         return ip;
       }
     }
   }
-  return sanitizeClientIp(headerValue(headers, "x-real-ip"));
+  return null;
 }
 
 function sanitizeLocationPart(value?: string): string {
@@ -141,15 +155,44 @@ export function getApproxLocation(headers: HeaderMap): string | null {
   return parts.join(", ");
 }
 
-export function buildSessionMetadata(request: {
+export interface SessionMetadataRequest {
   headers?: HeaderMap;
-}): SessionMetadata {
+  socket?: { remoteAddress?: string | null };
+  connection?: { remoteAddress?: string | null };
+  ip?: string | null;
+}
+
+export interface SessionMetadataOptions {
+  /** Trust X-Forwarded-For/X-Real-IP/CF-Connecting-IP and geo headers from a reverse proxy. */
+  trustProxy?: boolean;
+}
+
+export function buildSessionMetadata(
+  request: SessionMetadataRequest,
+  options: SessionMetadataOptions = {},
+): SessionMetadata {
   const headers = request.headers ?? {};
   const parsed = parseUserAgent(headerValue(headers, "user-agent"));
+  const peerIp = sanitizeClientIp(
+    request.socket?.remoteAddress ??
+      request.connection?.remoteAddress ??
+      request.ip,
+  );
+
+  if (options.trustProxy === true) {
+    return {
+      ...parsed,
+      ipAddress: getClientIp(headers) ?? peerIp,
+      approxLocation: getApproxLocation(headers),
+      lastActiveAt: new Date(),
+    };
+  }
+
+  // Direct clients can spoof forwarding and geo headers: ignore them unless a trusted proxy is set.
   return {
     ...parsed,
-    ipAddress: getClientIp(headers),
-    approxLocation: getApproxLocation(headers),
+    ipAddress: peerIp,
+    approxLocation: null,
     lastActiveAt: new Date(),
   };
 }

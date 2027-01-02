@@ -79,24 +79,54 @@ describe("sanitizeClientIp", () => {
 });
 
 describe("getClientIp", () => {
-  it("uses the first valid forwarded address", () => {
+  it("uses the right-most valid forwarded address added by the nearest proxy", () => {
     expect(getClientIp({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" })).toBe(
-      "203.0.113.5",
+      "10.0.0.1",
     );
+    expect(
+      getClientIp({
+        "x-forwarded-for": "198.51.100.1, 203.0.113.5, 10.0.0.1",
+      }),
+    ).toBe("10.0.0.1");
   });
 
   it("skips invalid forwarded entries", () => {
     expect(getClientIp({ "x-forwarded-for": "garbage, 203.0.113.5" })).toBe(
       "203.0.113.5",
     );
+    expect(getClientIp({ "x-forwarded-for": "203.0.113.5, garbage" })).toBe(
+      "203.0.113.5",
+    );
   });
 
-  it("falls back to x-real-ip", () => {
-    expect(getClientIp({ "x-real-ip": "198.51.100.9" })).toBe("198.51.100.9");
+  it("prefers single-value proxy headers", () => {
+    expect(
+      getClientIp({
+        "cf-connecting-ip": "198.51.100.9",
+        "x-real-ip": "203.0.113.5",
+        "x-forwarded-for": "192.0.2.1",
+      }),
+    ).toBe("198.51.100.9");
+    expect(
+      getClientIp({
+        "x-real-ip": "203.0.113.5",
+        "x-forwarded-for": "192.0.2.1",
+      }),
+    ).toBe("203.0.113.5");
+  });
+
+  it("ignores invalid single-value headers and falls back", () => {
+    expect(
+      getClientIp({
+        "cf-connecting-ip": "not-an-ip",
+        "x-forwarded-for": "203.0.113.5",
+      }),
+    ).toBe("203.0.113.5");
   });
 
   it("returns null when no valid address exists", () => {
     expect(getClientIp({})).toBeNull();
+    expect(getClientIp({ "x-forwarded-for": "garbage" })).toBeNull();
   });
 });
 
@@ -122,15 +152,19 @@ describe("getApproxLocation", () => {
 });
 
 describe("buildSessionMetadata", () => {
-  it("builds metadata from request headers", () => {
-    const metadata = buildSessionMetadata({
-      headers: {
-        "user-agent": MAC_CHROME_UA,
-        "x-forwarded-for": "203.0.113.5",
-        "cf-ipcity": "Mumbai",
-        "cf-ipcountry": "IN",
+  it("uses proxy headers only when trustProxy is enabled", () => {
+    const metadata = buildSessionMetadata(
+      {
+        headers: {
+          "user-agent": MAC_CHROME_UA,
+          "x-forwarded-for": "203.0.113.5",
+          "cf-ipcity": "Mumbai",
+          "cf-ipcountry": "IN",
+        },
+        socket: { remoteAddress: "10.0.0.2" },
       },
-    });
+      { trustProxy: true },
+    );
 
     expect(metadata.deviceType).toBe("Desktop");
     expect(metadata.browser).toBe("Chrome");
@@ -138,5 +172,77 @@ describe("buildSessionMetadata", () => {
     expect(metadata.ipAddress).toBe("203.0.113.5");
     expect(metadata.approxLocation).toBe("Mumbai, IN");
     expect(metadata.lastActiveAt).toBeInstanceOf(Date);
+  });
+
+  it("ignores spoofed forwarding and geo headers from direct clients", () => {
+    const metadata = buildSessionMetadata({
+      headers: {
+        "user-agent": IPHONE_UA,
+        "x-forwarded-for": "198.51.100.1",
+        "x-real-ip": "198.51.100.2",
+        "cf-connecting-ip": "198.51.100.3",
+        "cf-ipcity": "Fake City",
+        "cf-ipcountry": "XX",
+        "x-vercel-ip-city": "Fake City",
+        "x-vercel-ip-country": "XX",
+      },
+      socket: { remoteAddress: "203.0.113.9" },
+    });
+
+    expect(metadata.deviceType).toBe("Mobile");
+    expect(metadata.browser).toBe("Safari");
+    expect(metadata.os).toBe("iOS");
+    expect(metadata.ipAddress).toBe("203.0.113.9");
+    expect(metadata.approxLocation).toBeNull();
+  });
+
+  it("trusts proxy headers only by default when explicitly enabled", () => {
+    const metadata = buildSessionMetadata(
+      { headers: { "x-forwarded-for": "198.51.100.1" } },
+      { trustProxy: false },
+    );
+    expect(metadata.ipAddress).toBeNull();
+    expect(metadata.approxLocation).toBeNull();
+  });
+
+  it("handles missing, invalid and malicious metadata safely", () => {
+    const missing = buildSessionMetadata({ headers: {} });
+    expect(missing).toMatchObject({
+      deviceType: "Unknown",
+      browser: "Unknown",
+      os: "Unknown",
+      ipAddress: null,
+      approxLocation: null,
+    });
+
+    const invalidProxy = buildSessionMetadata(
+      {
+        headers: {
+          "x-forwarded-for": ["not-an-ip", "also bad"],
+          "x-real-ip": "<script>alert(1)</script>",
+          "cf-ipcity": "<b>Mumbai\r\n\tCity</b>",
+          "cf-ipcountry": "I".repeat(100),
+          "user-agent": ["\u0000".repeat(50)],
+        },
+        socket: { remoteAddress: "2001:db8::1" },
+      },
+      { trustProxy: true },
+    );
+    expect(invalidProxy.ipAddress).toBe("2001:db8::1");
+    expect(invalidProxy.approxLocation).not.toContain("<");
+    expect(invalidProxy.approxLocation).not.toContain("\n");
+    expect((invalidProxy.approxLocation ?? "").length).toBeLessThanOrEqual(123);
+
+    const longLocation = buildSessionMetadata(
+      {
+        headers: {
+          "x-vercel-ip-city": "A".repeat(200),
+          "x-vercel-ip-country": "US",
+        },
+        ip: "203.0.113.7",
+      },
+      { trustProxy: true },
+    );
+    expect(longLocation.approxLocation).toBe("A".repeat(60) + ", US");
   });
 });

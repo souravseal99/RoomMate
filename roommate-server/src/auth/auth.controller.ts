@@ -7,6 +7,7 @@ import {
   refreshTokenSetter,
 } from "./refreshTokenSetter";
 import { buildSessionMetadata } from "./deviceInfo";
+import { TRUST_PROXY } from "@common/config";
 
 export class AuthController {
   static async register(request: Request, response: Response) {
@@ -24,7 +25,7 @@ export class AuthController {
       email,
       password,
       sessionId,
-      buildSessionMetadata(request),
+      buildSessionMetadata(request, { trustProxy: TRUST_PROXY }),
     );
 
     const authData = data as {
@@ -67,7 +68,7 @@ export class AuthController {
       password,
       sessionId,
       rememberMe === true,
-      buildSessionMetadata(request),
+      buildSessionMetadata(request, { trustProxy: TRUST_PROXY }),
     );
 
     const authData = data as {
